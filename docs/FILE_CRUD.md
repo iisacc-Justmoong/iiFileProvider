@@ -22,16 +22,14 @@
 
 ## 적용된 도메인
 
-| SDK | provider가 소유하는 파일 작업 | 도메인에 유지되는 책임 |
-| --- | --- | --- |
-| iiSharedCanvas | SQLite 작업 파일, 네이티브 스냅샷 읽기·백업, 미디어 입출력, 타임라인 패키지 공개 | `.iisc` 형식, 레코드/체크섬, 편집·렌더링·충돌 판정 |
-| iiGeneralDocument | PDF 읽기·검증 후 원자 출력, DOCX/ODT 읽기 장치, DOCX/ODT/FODT 공개, DOC 변환 결과 복사 | PDF/ZIP/XML 코덱, 문서 검증, Thinking Space/HTML/XML 바이트 직렬화 |
-| iiCSMIDI | MIDI 생성·읽기·바이트 비교 후 갱신 | SMF 이벤트와 작성자 메타데이터 |
-| iiPaintEngine | 이미지 읽기 장치, 이미지 writer의 원자 출력 | 래스터 편집·색 공간·이미지 코덱 |
-| iiXml | 두 파일 파서의 파일 읽기 | XML 토큰화·검증 |
-| iiSocietyHelper | 미디어 원본 읽기, 선택된 URL로 스트리밍 내보내기 | 이미지/MP4 유효성 검사, 내보내기 위치·사용자 오류 표시 |
-| iiHtmlBlock | 선택된 iiXml 패키지를 유지하여 provider 의존성이 이전 설치로 바뀌지 않도록 함 | HTML 블록 모델·문자열 변환 |
-| Congregation | `.iisc` 및 `.vrc` 읽기·원자 저장·최근 문서 삭제 | iiSharedCanvas 및 최근 작업 코덱, 세션 복구 검증, owner-only 권한 정책 |
+- SDK: iiSharedCanvas; provider가 소유하는 파일 작업: SQLite 작업 파일, 네이티브 스냅샷 읽기·백업, 미디어 입출력, 타임라인 패키지 공개; 도메인에 유지되는 책임: `.iisc` 형식, 레코드/체크섬, 편집·렌더링·충돌 판정
+- SDK: iiGeneralDocument; provider가 소유하는 파일 작업: PDF 읽기·검증 후 원자 출력, DOCX/ODT 읽기 장치, DOCX/ODT/FODT 공개, DOC 변환 결과 복사; 도메인에 유지되는 책임: PDF/ZIP/XML 코덱, 문서 검증, Thinking Space/HTML/XML 바이트 직렬화
+- SDK: iiCSMIDI; provider가 소유하는 파일 작업: MIDI 생성·읽기·바이트 비교 후 갱신; 도메인에 유지되는 책임: SMF 이벤트와 작성자 메타데이터
+- SDK: iiPaintEngine; provider가 소유하는 파일 작업: 이미지 읽기 장치, 이미지 writer의 원자 출력; 도메인에 유지되는 책임: 래스터 편집·색 공간·이미지 코덱
+- SDK: iiXml; provider가 소유하는 파일 작업: 두 파일 파서의 파일 읽기; 도메인에 유지되는 책임: XML 토큰화·검증
+- SDK: iiSocietyHelper; provider가 소유하는 파일 작업: 미디어 원본 읽기, 선택된 URL로 스트리밍 내보내기; 도메인에 유지되는 책임: 이미지/MP4 유효성 검사, 내보내기 위치·사용자 오류 표시
+- SDK: iiHtmlBlock; provider가 소유하는 파일 작업: 선택된 iiXml 패키지를 유지하여 provider 의존성이 이전 설치로 바뀌지 않도록 함; 도메인에 유지되는 책임: HTML 블록 모델·문자열 변환
+- SDK: Congregation; provider가 소유하는 파일 작업: `.iisc` 및 `.vrc` 읽기·원자 저장·최근 문서 삭제; 도메인에 유지되는 책임: iiSharedCanvas 및 최근 작업 코덱, 세션 복구 검증, owner-only 권한 정책
 
 Thinking Space처럼 이미 바이트 코덱인 파일은 다음과 같이 조합한다. provider에 상위 타입 등록이나 include가 필요하지 않다.
 

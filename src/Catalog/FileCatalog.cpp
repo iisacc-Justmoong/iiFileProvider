@@ -534,6 +534,23 @@ PRAGMA application_id=0x49494643; PRAGMA user_version=1;
         if (!q.row()) return {}; return entry(q);
     }
     CatalogFile require(const std::string &key) const { const auto value = find(normalized(key, 128, false, true)); if (!value) fail("file key is not registered"); return *value; }
+    // Validate the original catalog and exact companion without requiring the
+    // native leaf to retain its identity after the caller's replacement.
+    CatalogFile replacementGuard(const CatalogReplacementGuard &guard) const {
+        const auto item=require(guard.key);
+        if (item.path!=guard.path || item.revision!=guard.revision || item.contentVersion!=guard.contentVersion ||
+            guard.identity.empty() || isPackage(item.index)) fail("replacement catalog revision conflict");
+        Statement original(db,"SELECT identity FROM files WHERE id=?"); original.bind(1,item.index);
+        if (!original.row() || original.text(0)!=guard.identity) fail("replacement catalog identity conflict");
+        auto target=classificationPath(item.path);
+        const auto status=fs::symlink_status(target);
+        if (!fs::exists(status) && !fs::is_symlink(status)) target=nativePath(pathText(path(item.path))+companionSuffix);
+        if (target!=guard.companion || smallRead(target)!=guard.document) fail("replacement companion changed");
+        const auto stored=companion(target), expected=Json::parse(document(item));
+        for (const auto *field:{"format","schema","fileKey","revision","metadata","collections"})
+            if (stored.at(field)!=expected.at(field)) fail("replacement companion differs from its catalog owner");
+        return item;
+    }
     void annotations(std::int64_t id, const std::string &path, const FileMetadata &metadata) {
         auto j = metadataJson(metadata); j["collections"] = Json::array();
         Statement update(db, "UPDATE files SET rating=?,color=?,title=?,metadata=? WHERE id=?"); update.bind(1, std::int64_t(metadata.rating)); update.bind(2, std::int64_t(colorValue(metadata.color))); update.bind(3, metadata.title); update.bind(4, j.dump()); update.bind(5, id); update.done();
@@ -812,6 +829,20 @@ std::optional<CatalogFile> FileCatalog::lookup(const std::string &key) const {
 std::optional<CatalogFile> FileCatalog::lookupPath(const std::string &path) const {
     const auto relative = relativePath(path); std::lock_guard lock(d->mutex); d->intact(); Transaction transaction(d->db, false); auto result = d->find(relative, true); transaction.commit(); return result;
 }
+std::optional<CatalogFile> FileCatalog::lookupIdentity(const std::string &path) const {
+    const auto relative=relativePath(path);
+    std::lock_guard lock(d->mutex);d->intact();
+    const auto candidate=d->path(relative);
+    const auto status=fs::symlink_status(candidate);
+    const auto physical=fs::is_directory(status)?inspectPackage(candidate):inspect(candidate);
+    Transaction transaction(d->db,false);
+    std::optional<CatalogFile> result;
+    {
+        Statement identity(d->db,"SELECT key FROM files WHERE identity=?");identity.bind(1,physical.identity);
+        if(identity.row())result=d->find(identity.text(0));
+    }
+    transaction.commit();return result;
+}
 bool FileCatalog::matchesIdentity(const std::string &key, const std::string &path) const {
     const auto relative = relativePath(path);
     std::lock_guard lock(d->mutex); d->intact(); const auto record = d->require(key);
@@ -819,6 +850,50 @@ bool FileCatalog::matchesIdentity(const std::string &key, const std::string &pat
     const auto current = d->isPackage(record.index) ? inspectPackage(candidate) : inspect(candidate);
     Statement identity(d->db, "SELECT identity FROM files WHERE id=?"); identity.bind(1, record.index);
     return identity.row() && identity.text(0) == current.identity;
+}
+CatalogReplacementGuard FileCatalog::prepareReplacement(const std::string &key) const {
+    std::lock_guard lock(d->mutex);d->intact();Transaction transaction(d->db,false);
+    const auto item=d->require(key);
+    if (d->isPackage(item.index)) fail("package replacement is not supported");
+    const auto physical=inspect(d->path(item.path));
+    Statement original(d->db,"SELECT identity FROM files WHERE id=?");original.bind(1,item.index);
+    if (!original.row() || original.text(0)!=physical.identity || item.contentVersion!=physical.version)
+        fail("original replacement identity or version changed");
+    auto target=d->classificationPath(item.path);
+    const auto status=fs::symlink_status(target);
+    if (!fs::exists(status) && !fs::is_symlink(status)) target=nativePath(pathText(d->path(item.path))+companionSuffix);
+    CatalogReplacementGuard guard{item.key,item.path,physical.identity,item.contentVersion,smallRead(target),target,item.revision};
+    (void)d->replacementGuard(guard);
+    if (inspect(d->path(item.path)).version!=physical.version) fail("original changed during replacement preparation");
+    transaction.commit();return guard;
+}
+CatalogReplacementState FileCatalog::inspectReplacement(const CatalogReplacementGuard &guard) const {
+    std::lock_guard lock(d->mutex);d->intact();Transaction transaction(d->db,false);
+    (void)d->replacementGuard(guard);
+    const auto state=inspect(d->path(guard.path));
+    if (inspect(d->path(guard.path)).version!=state.version) fail("replacement changed during inspection");
+    (void)d->replacementGuard(guard);
+    transaction.commit();return {state.identity,state.version,state.size};
+}
+MetadataWrite FileCatalog::rebindReplacement(const CatalogReplacementGuard &guard,const CatalogReplacementState &candidate) {
+    std::lock_guard lock(d->mutex);d->writable();
+    {
+        Transaction transaction(d->db);
+        const auto item=d->replacementGuard(guard);
+        const auto state=inspect(d->path(item.path));
+        if (candidate.identity.empty() || state.identity!=candidate.identity || state.version!=candidate.contentVersion || state.size!=candidate.size)
+            fail("replacement candidate changed");
+        if (item.revision>=std::uint64_t(std::numeric_limits<std::int64_t>::max())) fail("classification revision exhausted");
+        Statement update(d->db,"UPDATE files SET identity=?,size=?,modified=?,stamp=?,revision=revision+1 WHERE id=? AND revision=?");
+        update.bind(1,state.identity);update.bind(2,integer(state.size));update.bind(3,state.modified);update.bind(4,state.version);
+        update.bind(5,item.index);update.bind(6,integer(item.revision));update.done();
+        if (sqlite3_changes(d->db)!=1) fail("replacement classification changed");
+        Statement pending(d->db,"INSERT OR IGNORE INTO pending VALUES(?)");pending.bind(1,item.index);pending.done();
+        if (inspect(d->path(item.path)).version!=state.version || smallRead(guard.companion)!=guard.document)
+            fail("replacement changed during catalog update");
+        d->bump();transaction.commit();
+    }
+    return d->publishResult(guard.key);
 }
 CatalogEntryKind FileCatalog::itemKind(const std::string &key) const {
     std::lock_guard lock(d->mutex);d->intact();Transaction transaction(d->db,false);
@@ -877,6 +952,17 @@ FilePage FileCatalog::search(const FileFilter &input, const std::optional<FileCu
     transaction.commit(); return page;
 }
 std::uint64_t FileCatalog::count() const { std::lock_guard lock(d->mutex); d->intact(); return std::uint64_t(scalar(d->db, "SELECT count(*) FROM files")); }
+void FileCatalog::forget(const std::string &key,std::uint64_t expected) {
+    std::lock_guard lock(d->mutex);d->writable();
+    exec(d->db,"PRAGMA secure_delete=ON");
+    Transaction transaction(d->db);
+    const auto file=d->require(normalized(key,128,false,true));
+    if (!expected || file.revision!=expected) fail("classification revision conflict");
+    {Statement remove(d->db,"DELETE FROM search_fts WHERE rowid=?");remove.bind(1,file.index);remove.done();}
+    {Statement remove(d->db,"DELETE FROM files WHERE id=?");remove.bind(1,file.index);remove.done();
+     if (sqlite3_changes(d->db)!=1) fail("classification changed during removal");}
+    d->bump();transaction.commit();
+}
 FileCollection FileCatalog::createCollection(const std::string &input) {
     const auto name = normalized(input, 512, false, true); std::lock_guard lock(d->mutex); d->writable(); Transaction transaction(d->db);
     if (scalar(d->db, "SELECT count(*) FROM collections") >= 4096) fail("collection count exceeds limit");

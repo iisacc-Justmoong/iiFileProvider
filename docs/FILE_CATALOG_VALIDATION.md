@@ -10,17 +10,15 @@ SQLite 3.27 or newer with FTS5. Qt-free Release and the existing Qt 6.8.3 adapte
 both build. The CLI is a native Mach-O arm64 executable linked to SQLite, libc++
 and libSystem; Qt and an interpreter are absent from its runtime dependencies.
 
-| Validation | Result |
-| --- | --- |
-| Native Release classification/provision/temporary admission | 6 / 6 passed |
-| Provider full source suite | 21 / 25 passed; four existing packaging/snapshot checks remain unresolved |
-| Installed Qt API and Catalog consumers | 7 / 7 passed |
-| Independent installed native Catalog consumer | 1 / 1 passed |
-| Independent installed native Objects consumer | 1 / 1 passed |
-| Society Helper source suite | 11 / 11 passed |
-| Society Helper installed consumers | 9 / 9 passed |
-| Final Helper filesystem/export checks against updated provider | source 1 / 1; installed 1 / 1 passed |
-| SDK dependency graph and protected storage boundaries | 32 SDK declarations form a DAG; no upward provider edges |
+- Validation: Native Release classification/provision/temporary admission; Result: 6 / 6 passed
+- Validation: Provider full source suite; Result: 21 / 25 passed; four existing packaging/snapshot checks remain unresolved
+- Validation: Installed Qt API and Catalog consumers; Result: 7 / 7 passed
+- Validation: Independent installed native Catalog consumer; Result: 1 / 1 passed
+- Validation: Independent installed native Objects consumer; Result: 1 / 1 passed
+- Validation: Society Helper source suite; Result: 11 / 11 passed
+- Validation: Society Helper installed consumers; Result: 9 / 9 passed
+- Validation: Final Helper filesystem/export checks against updated provider; Result: source 1 / 1; installed 1 / 1 passed
+- Validation: SDK dependency graph and protected storage boundaries; Result: 32 SDK declarations form a DAG; no upward provider edges
 
 Functional evidence includes 513-file transactional registration, compound
 filters and keyset pages, Unicode normalization, persistent collections/filters,

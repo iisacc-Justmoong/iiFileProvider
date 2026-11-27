@@ -9,6 +9,11 @@
 #include <FileSearchIndex.h>
 #endif
 
+#if defined(IISDK_IMPORT_IIFILEPROVIDER_DIRECTORY_METADATA)
+#include <DirectoryMetadataIndex.h>
+#include <DirectoryMetadataIndexC.h>
+#endif
+
 #if defined(IISDK_IMPORT_IIFILEPROVIDER_COMPATIBILITY)
 #include <iiFileProviderCompatibility.h>
 #endif
@@ -26,10 +31,15 @@
 #include <iiFileProviderDatabase.h>
 #include <iiFileProviderNativeDevice.h>
 #include <iiFileProviderNativeDirectory.h>
+#if defined(IIFILEPROVIDER_HAS_DOCUMENT_WORKFLOWS)
+#include <DocumentWorkflows.h>
+#include <DocumentWorkflowsC.h>
+#endif
 #endif
 
 #if defined(IISDK_IMPORT_IIFILEPROVIDER_OBJECTS)
 #include <ObjectStore.h>
+#include <ObjectStoreC.h>
 #include <ObjectSource.h>
 #include <ObjectPackager.h>
 #include <OntologyFileSystem.h>

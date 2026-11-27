@@ -5,12 +5,10 @@
 
 Markdown is the maintained human source. Agent JSON is a structured, source-traceable projection.
 
-| Document | Agent JSON |
-| --- | --- |
-| [`AGENT.md`](../AGENT.md) | [JSON](entrypoints/AGENT.agent.json) |
-| [`README.md`](../README.md) | [JSON](entrypoints/README.agent.json) |
-| [`docs/BLOB_RANGES.md`](BLOB_RANGES.md) | [JSON](BLOB_RANGES.agent.json) |
-| [`docs/DIRECTORY_PUBLICATION.md`](DIRECTORY_PUBLICATION.md) | [JSON](DIRECTORY_PUBLICATION.agent.json) |
-| [`docs/TIMESTAMP_SAFETY.md`](TIMESTAMP_SAFETY.md) | [JSON](TIMESTAMP_SAFETY.agent.json) |
-| [`docs/documentation-structure.md`](documentation-structure.md) | [JSON](documentation-structure.agent.json) |
+- Document: [`AGENT.md`](../AGENT.md); Agent JSON: [JSON](Entrypoints/AGENT.agent.json)
+- Document: [`README.md`](../README.md); Agent JSON: [JSON](Entrypoints/README.agent.json)
+- Document: [`docs/BLOB_RANGES.md`](BLOB_RANGES.md); Agent JSON: [JSON](BLOB_RANGES.agent.json)
+- Document: [`docs/DIRECTORY_PUBLICATION.md`](DIRECTORY_PUBLICATION.md); Agent JSON: [JSON](DIRECTORY_PUBLICATION.agent.json)
+- Document: [`docs/TIMESTAMP_SAFETY.md`](TIMESTAMP_SAFETY.md); Agent JSON: [JSON](TIMESTAMP_SAFETY.agent.json)
+- Document: [`docs/documentation-structure.md`](documentation-structure.md); Agent JSON: [JSON](documentation-structure.agent.json)
 <!-- workspace-docs:document-map:end -->

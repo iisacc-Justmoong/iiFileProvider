@@ -64,13 +64,11 @@ the independent `.iisacc.json` classification document and its catalog journal.
 
 ## Content support and limits
 
-| Backend | Content preview |
-| --- | --- |
-| Portable C++23 | PNG/JPEG/BMP/GIF and supported stb raster inputs, with 16-Mpixel allocation admission; UTF-8 text/JSON; PCM16 and float32 WAVE waveforms |
-| Apple native | Image I/O aspect-fit thumbnails with orientation; other available system PDF/movie/office thumbnail providers through Quick Look Thumbnailing |
-| Swift source-only bridge | Native Image I/O thumbnails and UTF-8 text/information cards using the same portable schema |
-| iiSocietyHelper domain adapter | Bounded, read-only IISC frame-0 composites through the existing iiSharedCanvas renderer and PNG encoder |
-| Unsupported, corrupt or over-budget content | Explicit `information` card; never labeled as a rendered image/document |
+- Backend: Portable C++23; Content preview: PNG/JPEG/BMP/GIF and supported stb raster inputs, with 16-Mpixel allocation admission; UTF-8 text/JSON; PCM16 and float32 WAVE waveforms
+- Backend: Apple native; Content preview: Image I/O aspect-fit thumbnails with orientation; other available system PDF/movie/office thumbnail providers through Quick Look Thumbnailing
+- Backend: Swift source-only bridge; Content preview: Native Image I/O thumbnails and UTF-8 text/information cards using the same portable schema
+- Backend: iiSocietyHelper domain adapter; Content preview: Bounded, read-only IISC frame-0 composites through the existing iiSharedCanvas renderer and PNG encoder
+- Backend: Unsupported, corrupt or over-budget content; Content preview: Explicit `information` card; never labeled as a rendered image/document
 
 Previews fit within 512 × 512, the document is at most 2 MiB and encoded preview
 bytes at most 1 MiB. Image/document decoding is admitted only up to 32 MiB source

@@ -18,12 +18,10 @@ RAW 객체에 대한 `reviseFile()`은 원본 변경을 막기 위해 거부한�
 
 ## 바이너리 diff와 메타데이터 diff
 
-| API | 반환 값 | 의미 |
-| --- | --- | --- |
-| `history(key, afterVersion, limit)` | `ObjectRecord` 목록 | 객체별 버전·작업자·세션·검증 체인 |
-| `diff(key, version)` | `ObjectChange` 목록 | 직전 버전 대비 청크 오프셋, 전후 해시·크기 |
-| `metadataDiff(key, version)` | `MetadataChange` 목록 | 직전 버전 대비 분류 메타데이터 변경 |
-| `journal(query)` | `ObjectJournalEntry` 목록 | 모든 객체의 영속 작업 순서와 조회 커서 |
+- API: `history(key, afterVersion, limit)`; 반환 값: `ObjectRecord` 목록; 의미: 객체별 버전·작업자·세션·검증 체인
+- API: `diff(key, version)`; 반환 값: `ObjectChange` 목록; 의미: 직전 버전 대비 청크 오프셋, 전후 해시·크기
+- API: `metadataDiff(key, version)`; 반환 값: `MetadataChange` 목록; 의미: 직전 버전 대비 분류 메타데이터 변경
+- API: `journal(query)`; 반환 값: `ObjectJournalEntry` 목록; 의미: 모든 객체의 영속 작업 순서와 조회 커서
 
 바이너리 diff는 최소 텍스트 줄 차이가 아닌 가역 청크 차이이다. 메타데이터 편집이나 이동의 바이너리 diff는 비어 있다. `MetadataChange::pointer`는 `FileMetadata` JSON 루트 기준 JSON Pointer이며 필드 이름의 `~`와 `/`를 각각 `~0`, `~1`로 이스케이프한다. `beforeJson`·`afterJson`은 JSON 값의 문자열 표현이고 `std::nullopt`는 해당 값의 부재이다. 문자열 `"null"`이나 JSON `null`과 부재를 혼동하면 안 된다. 배열은 요소 인덱스 편집 대신 배열 전체의 전후 값을 반환한다. 첫 버전은 빈 문서와 비교하므로 분류 필드의 최초 추가를 반환한다.
 

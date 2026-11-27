@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "README.md",
-    "sha256": "ac070dd966b0d46a4e1730e0c713baead41b3d997d943c6019a7e7975e992d27",
-    "bytes": 25214,
-    "line_count": 363,
+    "sha256": "5ab6b17c9fd9052a99db0dc84303b471078f51be37a0eb0f5f236a22529f134a",
+    "bytes": 25611,
+    "line_count": 371,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -1325,6 +1325,36 @@
       "start_line": 363,
       "end_line": 363,
       "raw": "<!-- workspace-docs:readme:end -->\n"
+    },
+    {
+      "id": "b000173",
+      "kind": "blank",
+      "start_line": 364,
+      "end_line": 364,
+      "raw": "\n"
+    },
+    {
+      "id": "b000174",
+      "kind": "heading",
+      "start_line": 365,
+      "end_line": 365,
+      "raw": "## Explicit document workflows\n",
+      "level": 2,
+      "title": "Explicit document workflows"
+    },
+    {
+      "id": "b000175",
+      "kind": "blank",
+      "start_line": 366,
+      "end_line": 366,
+      "raw": "\n"
+    },
+    {
+      "id": "b000176",
+      "kind": "paragraph",
+      "start_line": 367,
+      "end_line": 371,
+      "raw": "The optional native document workflow API provides separate save/export naming,\nscoped document access and cooperative locks, chunked writes, atomic commits,\nlinked-asset probes and raw or versioned preset storage. C++ and Python callers\nsupply paths, handles, limits and a native library explicitly. See\n[document workflow contracts](docs/DOCUMENT_WORKFLOWS.md).\n"
     }
   ],
   "outline": [
@@ -1463,6 +1493,14 @@
       "title": "Child projects",
       "anchor": "child-projects",
       "start_line": 358
+    },
+    {
+      "block_id": "b000174",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "Explicit document workflows",
+      "anchor": "explicit-document-workflows",
+      "start_line": 365
     }
   ],
   "indexes": {
@@ -1814,13 +1852,20 @@
         "target": "Native/README.md",
         "kind": "relative",
         "line": 362
+      },
+      {
+        "block_id": "b000176",
+        "label": "document workflow contracts",
+        "target": "docs/DOCUMENT_WORKFLOWS.md",
+        "kind": "relative",
+        "line": 371
       }
     ],
     "tables": []
   },
   "provenance": {
     "generator": "workspace-docs",
-    "version": "1.0.0",
+    "version": "1.0.0+manual-compatible",
     "profile": "lossless-blocks-v1",
     "derived": true
   }

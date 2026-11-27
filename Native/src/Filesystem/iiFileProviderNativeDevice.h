@@ -1,6 +1,7 @@
 #pragma once
 #include "iiFileProviderNative.h"
 #include <cstdio>
+#include <stop_token>
 
 namespace iiFileProvider::native {
 struct OpenOptions {
@@ -42,6 +43,12 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
+
+/// Calculate SHA-256 from the device's current position through end-of-file
+/// or at most maximumBytes, using a bounded buffer. Cancellation raises an
+/// error and returns no digest; the caller validates its expected byte count.
+[[nodiscard]] IIFILEPROVIDER_NATIVE_EXPORT std::string sha256Stream(Device &device,
+    std::uint64_t maximumBytes,std::stop_token cancellation = {});
 
 // Publication never silently falls back to an in-place write. An explicit
 // permission override is used by AtomicSave's setPermissions contract.

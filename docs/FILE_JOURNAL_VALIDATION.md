@@ -6,17 +6,15 @@
 
 ## 결과
 
-| 검증 | 결과 | 근거 |
-| --- | --- | --- |
-| 새 공개 API의 최초 실패 확인 | 예상대로 컴파일 실패 | `build/journal-red-contract.log`의 미구현 타입·메서드 오류 |
-| 전체 Release 빌드 | 성공 | `build/journal-configure.log`, `build/journal-build.log` |
-| 모듈 전체 CTest | 42개 항목의 최종 결과 통과 | 최초 병렬 40/42, 시간 초과 2개를 동일 조건에서 순차 재검증하여 2/2 통과 |
-| Qt·Native·CoreIO 없는 독립 빌드 | 성공, 관련 테스트 6/6 통과 | `build/journal-qt-free-*.log` |
-| 설치 헤더·라이브러리만 사용하는 별도 소비자 | 4개 항목의 최종 결과 통과 | 최초 3/4, 시간 초과 1개를 순차 재검증하여 1/1 통과 |
-| 번들 SQLite 빌드·설치·재배치 | 성공, 내부 소비자 3/3 통과 | `build/journal-portable-ctest.log`, `build/portable-sqlite/consumer/build/Testing/Temporary/LastTest.log` |
-| Qt 없는 실행 파일 의존성 | 확인 | 독립 테스트와 설치 소비자 `otool -L`에 시스템 SQLite·libc++·libSystem만 존재 |
-| SDK 의존성 방향 | 통과 | 전체 CTest의 `iiFileProvider.dependency_direction` |
-| SDK·Product 파일 생성 경계 감사 | 통과 | 전체 CTest의 `iiFileProvider.workspace_creation` |
+- 검증: 새 공개 API의 최초 실패 확인; 결과: 예상대로 컴파일 실패; 근거: `build/journal-red-contract.log`의 미구현 타입·메서드 오류
+- 검증: 전체 Release 빌드; 결과: 성공; 근거: `build/journal-configure.log`, `build/journal-build.log`
+- 검증: 모듈 전체 CTest; 결과: 42개 항목의 최종 결과 통과; 근거: 최초 병렬 40/42, 시간 초과 2개를 동일 조건에서 순차 재검증하여 2/2 통과
+- 검증: Qt·Native·CoreIO 없는 독립 빌드; 결과: 성공, 관련 테스트 6/6 통과; 근거: `build/journal-qt-free-*.log`
+- 검증: 설치 헤더·라이브러리만 사용하는 별도 소비자; 결과: 4개 항목의 최종 결과 통과; 근거: 최초 3/4, 시간 초과 1개를 순차 재검증하여 1/1 통과
+- 검증: 번들 SQLite 빌드·설치·재배치; 결과: 성공, 내부 소비자 3/3 통과; 근거: `build/journal-portable-ctest.log`, `build/portable-sqlite/consumer/build/Testing/Temporary/LastTest.log`
+- 검증: Qt 없는 실행 파일 의존성; 결과: 확인; 근거: 독립 테스트와 설치 소비자 `otool -L`에 시스템 SQLite·libc++·libSystem만 존재
+- 검증: SDK 의존성 방향; 결과: 통과; 근거: 전체 CTest의 `iiFileProvider.dependency_direction`
+- 검증: SDK·Product 파일 생성 경계 감사; 결과: 통과; 근거: 전체 CTest의 `iiFileProvider.workspace_creation`
 
 독립 빌드의 6개 항목은 `object_journal`, `object_journal_storage`, `object_metadata_limits`, `object_read_only`, `object_index`, `object_store`이다. 설치 소비자는 `objects.installed`와 앞의 신규 회귀 테스트 3개를 실행한다. 번들 SQLite 소비자는 Catalog 분류·검색·영속성, RAW·diff·journal·세션의 설치 API, 스키마 3→4 이전·이력 보존을 각각 실행한다.
 

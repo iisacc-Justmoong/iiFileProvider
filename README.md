@@ -361,3 +361,11 @@ Source and adjacent headers are grouped by responsibility under `src/` and `Nati
 - [`SDK/iiFileProvider/example/CoreIO`](example/CoreIO/README.md)
 - [`SDK/iiFileProvider/Native`](Native/README.md)
 <!-- workspace-docs:readme:end -->
+
+## Explicit document workflows
+
+The optional native document workflow API provides separate save/export naming,
+scoped document access and cooperative locks, chunked writes, atomic commits,
+linked-asset probes and raw or versioned preset storage. C++ and Python callers
+supply paths, handles, limits and a native library explicitly. See
+[document workflow contracts](docs/DOCUMENT_WORKFLOWS.md).

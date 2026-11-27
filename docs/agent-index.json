@@ -13,15 +13,15 @@
     {
       "document_id": "urn:iisacc:document:74eaed03ecb19e8ef24aa347b6ad6d36cb83f8c617fecf938ba37bb07df93996",
       "source": "AGENT.md",
-      "agent_json": "docs/entrypoints/AGENT.agent.json",
+      "agent_json": "docs/Entrypoints/AGENT.agent.json",
       "source_sha256": "4eef0f96be3ff785cc8cc02ab18ac9d73f2d961a20c8b92627c12b32ec2d7ed5",
       "role": "instructions"
     },
     {
       "document_id": "urn:iisacc:document:5797ead501c746517216ed8d6d5630cfdbb91260e8c50f5e0d6c85a3fba0d996",
       "source": "README.md",
-      "agent_json": "docs/entrypoints/README.agent.json",
-      "source_sha256": "ac070dd966b0d46a4e1730e0c713baead41b3d997d943c6019a7e7975e992d27",
+      "agent_json": "docs/Entrypoints/README.agent.json",
+      "source_sha256": "5ab6b17c9fd9052a99db0dc84303b471078f51be37a0eb0f5f236a22529f134a",
       "role": "overview"
     },
     {
@@ -29,6 +29,20 @@
       "source": "docs/BuildLayout.md",
       "agent_json": "docs/BuildLayout.agent.json",
       "source_sha256": "8c0e8e74b14bc97102a308a42b656279aa2f38bd4179e159903510ee040cae87",
+      "role": "guide"
+    },
+    {
+      "document_id": "urn:iisacc:document:082206996b8dfd4f7155aa5953298cad2a73e02f15ec36eb58c21d4b40cdc671",
+      "source": "docs/DIRECTORY_METADATA_PATHS.md",
+      "agent_json": "docs/DIRECTORY_METADATA_PATHS.agent.json",
+      "source_sha256": "7871d80a2754ad34645b8544efccc628000a4586fe6501a22b03815ec7750787",
+      "role": "guide"
+    },
+    {
+      "document_id": "urn:iisacc:document:1a9d8d90b512d2f16f24931f287f52cbd538cdb4cffb1fb18ae63c6b774c3fa6",
+      "source": "docs/DOCUMENT_WORKFLOWS.md",
+      "agent_json": "docs/DOCUMENT_WORKFLOWS.agent.json",
+      "source_sha256": "09aa7da8703094ff107175372abb0fd325caf5fd110eed514016df4e9764db39",
       "role": "guide"
     },
     {
@@ -42,49 +56,49 @@
       "document_id": "urn:iisacc:document:7603e69623c58c3e259f133ee8c08b6351dd668903ad08f0fa9732fa61e57f00",
       "source": "docs/FILE_AUTHOR_CONTRACT.md",
       "agent_json": "docs/FILE_AUTHOR_CONTRACT.agent.json",
-      "source_sha256": "0b59d02d577c00b33307e1c89950bd8b0b9485302cda0a3a168e785577ebf0cb",
+      "source_sha256": "52aeea6c4e5b240efd161be7fb1b438fcaa4f49502bf1ddf7691d6438989fee2",
       "role": "reference"
     },
     {
       "document_id": "urn:iisacc:document:a35b0a9ddf67ee6f094cb6329e20f6ebdeca82c401926dd007bf9aae78cad6b1",
       "source": "docs/FILE_CATALOG.md",
       "agent_json": "docs/FILE_CATALOG.agent.json",
-      "source_sha256": "4554b77149d54ca1e9abff57f746bb8611ae68c3ddde6bed14901e78d5e5abd8",
+      "source_sha256": "177a0f0618b45b6a15fb1e026982cb50841d069555a116e225b861102f43a446",
       "role": "guide"
     },
     {
       "document_id": "urn:iisacc:document:79537d387f05ab62ac57fd93ed54ef535704b8188dbbb323bdac701d76b47bfe",
       "source": "docs/FILE_CATALOG_VALIDATION.md",
       "agent_json": "docs/FILE_CATALOG_VALIDATION.agent.json",
-      "source_sha256": "001c06243ba6b6d623400ef7a1fdbcede31dd2c0a534a8d253a7c140a7e3b74d",
+      "source_sha256": "33823b592d95e3d0e9d50747aac5172f05725ffb2ac5a3b4d481dd29b5ebdfe3",
       "role": "guide"
     },
     {
       "document_id": "urn:iisacc:document:10a186224d385c0b168deb6e4fb4afdc643fefa6ee23bdf9b40c4a77dda68e20",
       "source": "docs/FILE_CREATION_VALIDATION.md",
       "agent_json": "docs/FILE_CREATION_VALIDATION.agent.json",
-      "source_sha256": "a439b1eed7309936c839864f18d783f234d8e71501774cfa70aa0999a26b04f8",
+      "source_sha256": "8ae7f0a89dc6f598a0f6ec8bde92e5b5708c6a69cb7dbe30f4fa775db2982cb4",
       "role": "guide"
     },
     {
       "document_id": "urn:iisacc:document:6c5faebb6e4f8bae438a5ae1328390dbb74582c9f7f6796a1f75eb4feda85ffd",
       "source": "docs/FILE_CRUD.md",
       "agent_json": "docs/FILE_CRUD.agent.json",
-      "source_sha256": "a78b657deb79d05dd3944589a5d1712004d517c407b6d899435bd44bf49e310a",
+      "source_sha256": "004dbc1d36eca115f7518b6e72401af63513178182581d04e9274310c5680b87",
       "role": "guide"
     },
     {
       "document_id": "urn:iisacc:document:a385ed591114cc4e5d5ba920bcecb5853ac40c101654bd4830c8f48c69dc2098",
       "source": "docs/FILE_JOURNAL.md",
       "agent_json": "docs/FILE_JOURNAL.agent.json",
-      "source_sha256": "3d645a9be3468251b79731a01ab82db1f5b82ea7d17ecee9f65a5fb6b1335eb5",
+      "source_sha256": "13e2cb35a4be38d073e1394c7413aaaaf92e96e174981adf0b15c098a8f37afe",
       "role": "guide"
     },
     {
       "document_id": "urn:iisacc:document:e95c33f3bf49f533922dfae6606a549b9a1baaee17e73fad85a0fed946da11ff",
       "source": "docs/FILE_JOURNAL_VALIDATION.md",
       "agent_json": "docs/FILE_JOURNAL_VALIDATION.agent.json",
-      "source_sha256": "4400daffea129ad4e57142f3698e13e3f7df4a39faa42d6b2e7c2c308c605a57",
+      "source_sha256": "4fe47e1e8ce281243441186cc6a919007cfef24d197bd35cd492e427fa2e6b21",
       "role": "guide"
     },
     {
@@ -98,21 +112,21 @@
       "document_id": "urn:iisacc:document:c0316af2f1f4b539b401a3c2e1babead6251ba1e6c44cda3a8a9f297301e9286",
       "source": "docs/FILE_OWNERSHIP.md",
       "agent_json": "docs/FILE_OWNERSHIP.agent.json",
-      "source_sha256": "e804e2703427a31959c4a4e85f7d01ae47d37ae0f579c79c1b68a89c6d8778b8",
+      "source_sha256": "9362c56bec3412a60c28337abb5c2d6baefc0a2060ee5561d61304f7773514f5",
       "role": "guide"
     },
     {
       "document_id": "urn:iisacc:document:0a94fb336fb20197cdb71ead05408810ad26627b866f70e39a32d3ed0f83b00a",
       "source": "docs/FILE_PRESENTATION.md",
       "agent_json": "docs/FILE_PRESENTATION.agent.json",
-      "source_sha256": "61f16d3d0b08263e024255e05905a2dbb3aa9946ad5f7ce2d3e7808e433b69f7",
+      "source_sha256": "bdc37ea8344afd81c6d85b18deede57e1f4f00c2845c854f6a3f1002a2a76601",
       "role": "guide"
     },
     {
       "document_id": "urn:iisacc:document:9ecf111baa8f2bf7b626ced5e985e24f99b8ae7cdc0fcbf41bda5d08e992feab",
       "source": "docs/FILE_PRESENTATION_VALIDATION.md",
       "agent_json": "docs/FILE_PRESENTATION_VALIDATION.agent.json",
-      "source_sha256": "d049b70a865603d069ee12166e501fbf05f00e863420872be2c11d96618f8b63",
+      "source_sha256": "60f9e7b6d2f074c3c7bd6978ddfbe2313e7d935b7074c2978b910c4f46319904",
       "role": "guide"
     },
     {
@@ -154,35 +168,35 @@
       "document_id": "urn:iisacc:document:5fa35b371b92dec3c6e958e8c29b67a97760b5d36e3d9f138ec4d78a2dbc896a",
       "source": "docs/OBJECT_STORE.md",
       "agent_json": "docs/OBJECT_STORE.agent.json",
-      "source_sha256": "230afd0833e9e51b7d3a2c77659c0eceff88306339cdae42465b7e4eafbb639e",
+      "source_sha256": "d8376cc7319b43df10a87f4a31bbaee11d17fec8f4af042256c5ac482c81207f",
       "role": "guide"
     },
     {
       "document_id": "urn:iisacc:document:c10dff2f7cb3c2d9412464ba07a36c319f0f57a3ccf36691691d48fa3193b5be",
       "source": "docs/OBJECT_STORE_PROGRESS.md",
       "agent_json": "docs/OBJECT_STORE_PROGRESS.agent.json",
-      "source_sha256": "0cb636efd71146429abebe120896192f1105b7bfffba7c12dec003f389a7f82d",
+      "source_sha256": "b0e095be8b35209d3c57be707bfad377ae7685afb35e8c132419b67acbaad648",
       "role": "guide"
     },
     {
       "document_id": "urn:iisacc:document:4426116061d7c2cd6ef074175d7a9459cacde6c65e1427a85bf70d2c8100b276",
       "source": "docs/ONTOLOGY_FILESYSTEM.md",
       "agent_json": "docs/ONTOLOGY_FILESYSTEM.agent.json",
-      "source_sha256": "2243560efb18c4f9b133dcd0f65d5237299036f1eb066d542f40d3a3c0fb7190",
+      "source_sha256": "f5f979d61509581f08dee4ca873587e0902635612a40149acfa290334caa94e6",
       "role": "guide"
     },
     {
       "document_id": "urn:iisacc:document:ab9c308d89f025a9bf245d28a95c0bb0cd618b76c7e2176995ca454585b6f7fa",
       "source": "docs/ONTOLOGY_VALIDATION.md",
       "agent_json": "docs/ONTOLOGY_VALIDATION.agent.json",
-      "source_sha256": "e5cb7ffbd50d5a84dbe8a3f26f04f30caf9665577e7630f94e8111bd36c3f53f",
+      "source_sha256": "dc51f744bd56ca5b47e2daf3bc5a8247a180b22c3de36f0dadd7b9174e43a0db",
       "role": "guide"
     },
     {
       "document_id": "urn:iisacc:document:9246f1a21110babc48a872e56f39a83abf4126b41a5eaf3a16ad45d973d3bcad",
       "source": "docs/OWNED_FILE_IO.md",
       "agent_json": "docs/OWNED_FILE_IO.agent.json",
-      "source_sha256": "00c80a3a6b2664024a2ed572c6aa674193db1fd13bc828d5c3e076538d8ead5d",
+      "source_sha256": "03bbdb73ca29211a8da16a2a2267bee29cf9160b12e5662e66ec65b276088bf4",
       "role": "guide"
     },
     {
@@ -203,7 +217,7 @@
       "document_id": "urn:iisacc:document:c0e65809de0516f804d0676b41f27be6b1b92e29197bf5811dccdf108b32d4bf",
       "source": "docs/README.md",
       "agent_json": "docs/README.agent.json",
-      "source_sha256": "a5cb6a84167b853bd89f21326acc7b5d5573bdf563cfcf1bcae4b3b9c8583edf",
+      "source_sha256": "1c6da8fc78c7067595e96e45158c45f5a36dc98880ab3ecdf64556a14a87446a",
       "role": "overview"
     },
     {
@@ -245,13 +259,13 @@
       "document_id": "urn:iisacc:document:53a782686edd4f0e231d5d8efb8c95ee11cbce1703153d14e08361a20cd8d8ec",
       "source": "docs/documentation-structure.md",
       "agent_json": "docs/documentation-structure.agent.json",
-      "source_sha256": "94436f18eb280c87d5f15ced676f5b12e84e10fbbdede1472899f5e9bb303138",
+      "source_sha256": "1618aeaab5b9943b9fe9894f039b90059c694ad50a1209cb096c9032d10a99d8",
       "role": "guide"
     },
     {
       "document_id": "urn:iisacc:document:3b8af4f83e5d362a279bf7ada903ad564fc9cc87872b00acea715ca9d8a861b8",
       "source": "example/README.md",
-      "agent_json": "docs/mirrors/example/README.agent.json",
+      "agent_json": "docs/Mirrors/Example/README.agent.json",
       "source_sha256": "97a037fbff0fd1a51c02dd9c9747fddfb7c3764a5b21bbdb77b462e72f804720",
       "role": "overview"
     }

@@ -38,6 +38,11 @@ if (!published.succeeded) throw std::runtime_error(published.message);
 - 일반 flush는 라이브러리 버퍼를 처리한다. flush(true)는 파일의 디스크 동기화를
   요청한다. AtomicSave는 파일 동기화와 descriptor 닫기에 성공한 뒤 게시한다.
 
+`native::sha256Stream`은 열린 `Device`의 현재 위치부터 지정된 최대 바이트 또는
+끝까지 작은 고정 크기 버퍼로 읽어 SHA-256을 계산한다. 취소되면 해시를 반환하지 않으며 원본의 복사본이나
+청크를 파일에 기록하지 않는다. 파일이 읽는 동안 교체되거나 변경되지 않았는지의
+검증과 장치 위치 관리는 호출자가 담당한다.
+
 ## 안전 저장 계약
 
 AtomicSave는 부모 디렉터리를 임의로 생성하지 않는다. 같은 디렉터리에 배타적으로
@@ -103,14 +108,12 @@ private map, 취소·소멸·실패 저장, no-replace 게시·rename, 빌린 st
 최종 소스로 macOS arm64의 Qt 어댑터와 Native를 다시 빌드했다. 아래 검사는 서로
 겹치는 항목을 포함하므로 합산한 고유 테스트 수로 해석하지 않는다.
 
-| 검사 | 결과 | 증거 |
-| --- | --- | --- |
-| 최종 변경 관련 Qt·Native 회귀 검사 | 12/12 통과 | `qt-verified-tests.xml` |
-| Qt 없이 구성한 Native 전체 검사 | 6/6 통과 | `native-verified-tests.xml` |
-| AddressSanitizer·UndefinedBehaviorSanitizer 장치·접근 조정 검사 | 2/2 통과 | `sanitized-verified-tests.xml` |
-| 설치 위치를 옮긴 Native 소비자 | 2/2 통과 | `native-consumer-verified-tests.xml` |
-| 설치 위치를 옮긴 Qt 소비자 | 8/8 통과 | `qt-consumer-verified-tests.xml` |
-| 전체 회귀 검사 체크포인트 | 47/48 통과 | `qt-tests.xml` |
+- 검사: 최종 변경 관련 Qt·Native 회귀 검사; 결과: 12/12 통과; 증거: `qt-verified-tests.xml`
+- 검사: Qt 없이 구성한 Native 전체 검사; 결과: 6/6 통과; 증거: `native-verified-tests.xml`
+- 검사: AddressSanitizer·UndefinedBehaviorSanitizer 장치·접근 조정 검사; 결과: 2/2 통과; 증거: `sanitized-verified-tests.xml`
+- 검사: 설치 위치를 옮긴 Native 소비자; 결과: 2/2 통과; 증거: `native-consumer-verified-tests.xml`
+- 검사: 설치 위치를 옮긴 Qt 소비자; 결과: 8/8 통과; 증거: `qt-consumer-verified-tests.xml`
+- 검사: 전체 회귀 검사 체크포인트; 결과: 47/48 통과; 증거: `qt-tests.xml`
 
 전체 검사에서 실패한 `iiFileProvider.workspace_creation`은 워크스페이스 파일 생성
 감사이다. iiActorObject의 예제 네 파일과 iiVisualCodec의 예제·USD 구현 두 파일에서

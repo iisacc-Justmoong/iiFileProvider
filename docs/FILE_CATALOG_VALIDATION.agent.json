@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/FILE_CATALOG_VALIDATION.md",
-    "sha256": "001c06243ba6b6d623400ef7a1fdbcede31dd2c0a534a8d253a7c140a7e3b74d",
-    "bytes": 4070,
-    "line_count": 71,
+    "sha256": "33823b592d95e3d0e9d50747aac5172f05725ffb2ac5a3b4d481dd29b5ebdfe3",
+    "bytes": 4185,
+    "line_count": 69,
     "encoding": "utf-8",
     "language": "en"
   },
@@ -68,93 +68,98 @@
     },
     {
       "id": "b000007",
-      "kind": "table",
       "start_line": 13,
-      "end_line": 23,
-      "raw": "| Validation | Result |\n| --- | --- |\n| Native Release classification/provision/temporary admission | 6 / 6 passed |\n| Provider full source suite | 21 / 25 passed; four existing packaging/snapshot checks remain unresolved |\n| Installed Qt API and Catalog consumers | 7 / 7 passed |\n| Independent installed native Catalog consumer | 1 / 1 passed |\n| Independent installed native Objects consumer | 1 / 1 passed |\n| Society Helper source suite | 11 / 11 passed |\n| Society Helper installed consumers | 9 / 9 passed |\n| Final Helper filesystem/export checks against updated provider | source 1 / 1; installed 1 / 1 passed |\n| SDK dependency graph and protected storage boundaries | 32 SDK declarations form a DAG; no upward provider edges |\n",
-      "columns": [
-        "Validation",
-        "Result"
-      ],
-      "rows": [
-        [
-          "Native Release classification/provision/temporary admission",
-          "6 / 6 passed"
-        ],
-        [
-          "Provider full source suite",
-          "21 / 25 passed; four existing packaging/snapshot checks remain unresolved"
-        ],
-        [
-          "Installed Qt API and Catalog consumers",
-          "7 / 7 passed"
-        ],
-        [
-          "Independent installed native Catalog consumer",
-          "1 / 1 passed"
-        ],
-        [
-          "Independent installed native Objects consumer",
-          "1 / 1 passed"
-        ],
-        [
-          "Society Helper source suite",
-          "11 / 11 passed"
-        ],
-        [
-          "Society Helper installed consumers",
-          "9 / 9 passed"
-        ],
-        [
-          "Final Helper filesystem/export checks against updated provider",
-          "source 1 / 1; installed 1 / 1 passed"
-        ],
-        [
-          "SDK dependency graph and protected storage boundaries",
-          "32 SDK declarations form a DAG; no upward provider edges"
-        ]
+      "end_line": 21,
+      "raw": "- Validation: Native Release classification/provision/temporary admission; Result: 6 / 6 passed\n- Validation: Provider full source suite; Result: 21 / 25 passed; four existing packaging/snapshot checks remain unresolved\n- Validation: Installed Qt API and Catalog consumers; Result: 7 / 7 passed\n- Validation: Independent installed native Catalog consumer; Result: 1 / 1 passed\n- Validation: Independent installed native Objects consumer; Result: 1 / 1 passed\n- Validation: Society Helper source suite; Result: 11 / 11 passed\n- Validation: Society Helper installed consumers; Result: 9 / 9 passed\n- Validation: Final Helper filesystem/export checks against updated provider; Result: source 1 / 1; installed 1 / 1 passed\n- Validation: SDK dependency graph and protected storage boundaries; Result: 32 SDK declarations form a DAG; no upward provider edges\n",
+      "kind": "list",
+      "items": [
+        {
+          "marker": "-",
+          "text": "Validation: Native Release classification/provision/temporary admission; Result: 6 / 6 passed",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "Validation: Provider full source suite; Result: 21 / 25 passed; four existing packaging/snapshot checks remain unresolved",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "Validation: Installed Qt API and Catalog consumers; Result: 7 / 7 passed",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "Validation: Independent installed native Catalog consumer; Result: 1 / 1 passed",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "Validation: Independent installed native Objects consumer; Result: 1 / 1 passed",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "Validation: Society Helper source suite; Result: 11 / 11 passed",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "Validation: Society Helper installed consumers; Result: 9 / 9 passed",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "Validation: Final Helper filesystem/export checks against updated provider; Result: source 1 / 1; installed 1 / 1 passed",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "Validation: SDK dependency graph and protected storage boundaries; Result: 32 SDK declarations form a DAG; no upward provider edges",
+          "checked": null
+        }
       ]
     },
     {
       "id": "b000008",
       "kind": "blank",
-      "start_line": 24,
-      "end_line": 24,
+      "start_line": 22,
+      "end_line": 22,
       "raw": "\n"
     },
     {
       "id": "b000009",
       "kind": "paragraph",
-      "start_line": 25,
-      "end_line": 32,
+      "start_line": 23,
+      "end_line": 30,
       "raw": "Functional evidence includes 513-file transactional registration, compound\nfilters and keyset pages, Unicode normalization, persistent collections/filters,\noriginal byte preservation, stale-writer rejection, a sparse 8,589,934,609-byte\nlogical file with bounded range reads, portable annotation import, pending\ncompanion recovery, foreign database/companion preservation, private path checks,\nordinary hidden configuration files, and native CLI operations. The sparse-file\nfixture verifies 64-bit indexing and bounded provision, not a physical 8 GiB\ncopy-throughput benchmark.\n"
     },
     {
       "id": "b000010",
       "kind": "blank",
-      "start_line": 33,
-      "end_line": 33,
+      "start_line": 31,
+      "end_line": 31,
       "raw": "\n"
     },
     {
       "id": "b000011",
       "kind": "paragraph",
-      "start_line": 34,
-      "end_line": 39,
+      "start_line": 32,
+      "end_line": 37,
       "raw": "Concurrent first temporary admission was reproduced as ENOENT while the pinned\nparent inode still matched the live directory. A bounded retry preserves the\nno-follow/identity checks. The regression now passes eight simultaneous shared\nwriters in each of 32 fresh directories. Catalog writers wait up to 30 seconds\nthrough durable external-storage flush contention, then retain error/revision\nchecks rather than silently overwriting another edit.\n"
     },
     {
       "id": "b000012",
       "kind": "blank",
-      "start_line": 40,
-      "end_line": 40,
+      "start_line": 38,
+      "end_line": 38,
       "raw": "\n"
     },
     {
       "id": "b000013",
       "kind": "heading",
-      "start_line": 41,
-      "end_line": 41,
+      "start_line": 39,
+      "end_line": 39,
       "raw": "## Remaining full-suite failures\n",
       "level": 2,
       "title": "Remaining full-suite failures"
@@ -162,15 +167,15 @@
     {
       "id": "b000014",
       "kind": "blank",
-      "start_line": 42,
-      "end_line": 42,
+      "start_line": 40,
+      "end_line": 40,
       "raw": "\n"
     },
     {
       "id": "b000015",
       "kind": "list",
-      "start_line": 43,
-      "end_line": 46,
+      "start_line": 41,
+      "end_line": 44,
       "raw": "- `iiFileProvider.object_audit`\n- `iiFileProvider.object_snapshot_batch`\n- `iiFileProvider.object_package_cli`\n- `iiFileProvider.object_packager`\n",
       "items": [
         {
@@ -198,29 +203,29 @@
     {
       "id": "b000016",
       "kind": "blank",
-      "start_line": 47,
-      "end_line": 47,
+      "start_line": 45,
+      "end_line": 45,
       "raw": "\n"
     },
     {
       "id": "b000017",
       "kind": "paragraph",
-      "start_line": 48,
-      "end_line": 55,
+      "start_line": 46,
+      "end_line": 53,
       "raw": "The original ObjectSource implementation and all four regression sources match\nthe task-start backup. Failures include changed-source stamps during snapshot or\naudit and an extra same-content revision during resume. A separate synthetic\nprobe observed a delayed ctime change and a provenance attribute after an initial\nnative clone. This observation does not establish every failure's cause. The\nruntime stamp checks and existing test expectations were preserved. The full\nsuite is not green; this report does not claim packaging health or whole-SDK\nrelease readiness.\n"
     },
     {
       "id": "b000018",
       "kind": "blank",
-      "start_line": 56,
-      "end_line": 56,
+      "start_line": 54,
+      "end_line": 54,
       "raw": "\n"
     },
     {
       "id": "b000019",
       "kind": "heading",
-      "start_line": 57,
-      "end_line": 57,
+      "start_line": 55,
+      "end_line": 55,
       "raw": "## Installation and execution boundary\n",
       "level": 2,
       "title": "Installation and execution boundary"
@@ -228,29 +233,29 @@
     {
       "id": "b000020",
       "kind": "blank",
-      "start_line": 58,
-      "end_line": 58,
+      "start_line": 56,
+      "end_line": 56,
       "raw": "\n"
     },
     {
       "id": "b000021",
       "kind": "paragraph",
-      "start_line": 59,
-      "end_line": 64,
+      "start_line": 57,
+      "end_line": 62,
       "raw": "Verified prefixes are `build/metadata-catalog/install`,\n`build/metadata-catalog/native/install`, and the sibling Helper's\n`build/file-provider-metadata/install`. Global `~/.local` installations, installed\nproduct apps and live Society stores/processes were not replaced or restarted.\nWindows/Linux/Android/iOS/WASM execution and Android document-picker URI writing\nremain unverified. No all-platform runtime completion is claimed.\n"
     },
     {
       "id": "b000022",
       "kind": "blank",
-      "start_line": 65,
-      "end_line": 65,
+      "start_line": 63,
+      "end_line": 63,
       "raw": "\n"
     },
     {
       "id": "b000023",
       "kind": "paragraph",
-      "start_line": 66,
-      "end_line": 71,
+      "start_line": 64,
+      "end_line": 69,
       "raw": "Machine-readable results, binary/source SHA-256 values and exact JUnit paths are\nin [the verification record](../build/metadata-catalog/verification.json).\nThe API/storage contract is [FILE_CATALOG.md](FILE_CATALOG.md); ongoing file I/O\nownership is [FILE_OWNERSHIP.md](FILE_OWNERSHIP.md). The ownership policy and guarded\nadapters do not constitute an exhaustive migration of every historical writer in\nevery Product/Service repository.\n"
     }
   ],
@@ -269,7 +274,7 @@
       "level": 2,
       "title": "Remaining full-suite failures",
       "anchor": "remaining-full-suite-failures",
-      "start_line": 41
+      "start_line": 39
     },
     {
       "block_id": "b000019",
@@ -277,14 +282,14 @@
       "level": 2,
       "title": "Installation and execution boundary",
       "anchor": "installation-and-execution-boundary",
-      "start_line": 57
+      "start_line": 55
     }
   ],
   "indexes": {
     "directive_candidates": [
       {
         "block_id": "b000023",
-        "line": 70,
+        "line": 68,
         "text": "adapters do not constitute an exhaustive migration of every historical writer in",
         "basis": "lexical_match",
         "context": "paragraph"
@@ -304,70 +309,24 @@
         "label": "the verification record",
         "target": "../build/metadata-catalog/verification.json",
         "kind": "relative",
-        "line": 67
+        "line": 65
       },
       {
         "block_id": "b000023",
         "label": "FILE_CATALOG.md",
         "target": "FILE_CATALOG.md",
         "kind": "relative",
-        "line": 68
+        "line": 66
       },
       {
         "block_id": "b000023",
         "label": "FILE_OWNERSHIP.md",
         "target": "FILE_OWNERSHIP.md",
         "kind": "relative",
-        "line": 69
+        "line": 67
       }
     ],
-    "tables": [
-      {
-        "block_id": "b000007",
-        "columns": [
-          "Validation",
-          "Result"
-        ],
-        "rows": [
-          [
-            "Native Release classification/provision/temporary admission",
-            "6 / 6 passed"
-          ],
-          [
-            "Provider full source suite",
-            "21 / 25 passed; four existing packaging/snapshot checks remain unresolved"
-          ],
-          [
-            "Installed Qt API and Catalog consumers",
-            "7 / 7 passed"
-          ],
-          [
-            "Independent installed native Catalog consumer",
-            "1 / 1 passed"
-          ],
-          [
-            "Independent installed native Objects consumer",
-            "1 / 1 passed"
-          ],
-          [
-            "Society Helper source suite",
-            "11 / 11 passed"
-          ],
-          [
-            "Society Helper installed consumers",
-            "9 / 9 passed"
-          ],
-          [
-            "Final Helper filesystem/export checks against updated provider",
-            "source 1 / 1; installed 1 / 1 passed"
-          ],
-          [
-            "SDK dependency graph and protected storage boundaries",
-            "32 SDK declarations form a DAG; no upward provider edges"
-          ]
-        ]
-      }
-    ]
+    "tables": []
   },
   "provenance": {
     "generator": "workspace-docs",

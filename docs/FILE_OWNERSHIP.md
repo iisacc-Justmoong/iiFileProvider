@@ -5,14 +5,12 @@ opening, streaming, staging and publication. Products and format SDKs delegate
 these operations to provider APIs rather than independently opening final output
 files. Format validation/serialization remains with each domain SDK.
 
-| Caller need | Provider API | Caller responsibility |
-| --- | --- | --- |
-| Native classified files | `FileCatalog::createFileWith`, `createFile`, `importFile`, `registerFiles` | Metadata, collections, encoder, pending companion recovery |
-| Classified search/provision | `FileCatalog::search`, `lookup`, `read` | UI, transport authority, bounded result consumption |
-| Existing Qt codecs | `File::openRead`, `writeWith`, `create`, `update`, `copyToUrl` | Domain validation/serialization, optional catalog registration |
-| Path-only external codecs | `StagedFile`, `File::publish` | Write borrowed temporary path, validate before publication |
-| Society object packages | `iiFileProvider::Objects` | Domain objects, authors, sessions, synchronization authority |
-| Domain SQLite schemas | `Database`, `Statement`, `Transaction` | Schema, record semantics, domain revision rules |
+- Caller need: Native classified files; Provider API: `FileCatalog::createFileWith`, `createFile`, `importFile`, `registerFiles`; Caller responsibility: Metadata, collections, encoder, pending companion recovery
+- Caller need: Classified search/provision; Provider API: `FileCatalog::search`, `lookup`, `read`; Caller responsibility: UI, transport authority, bounded result consumption
+- Caller need: Existing Qt codecs; Provider API: `File::openRead`, `writeWith`, `create`, `update`, `copyToUrl`; Caller responsibility: Domain validation/serialization, optional catalog registration
+- Caller need: Path-only external codecs; Provider API: `StagedFile`, `File::publish`; Caller responsibility: Write borrowed temporary path, validate before publication
+- Caller need: Society object packages; Provider API: `iiFileProvider::Objects`; Caller responsibility: Domain objects, authors, sessions, synchronization authority
+- Caller need: Domain SQLite schemas; Provider API: `Database`, `Statement`, `Transaction`; Caller responsibility: Schema, record semantics, domain revision rules
 
 The direction is `product -> domain/transport SDK -> iiFileProvider`. Native
 Catalog/Objects/Temporary have no Qt dependency; existing adapters retain Qt Core.
@@ -50,17 +48,15 @@ evidence. A local build alone does not imply product deployment or device proof.
 
 ## Native and platform adapters
 
-| Need | Entry point | Behavior |
-| --- | --- | --- |
-| Qt-free streams and descriptors | `iiFileProvider::Native`, `iiFileProviderStorage.h` | C++23, native platform calls, append/seek/exclusive/no-follow flags retained |
-| Complete native output | `native::StagedFile`, `native::File::write` | Suffix-preserving private path, publish on success, discard unsuccessful stages |
-| Existing Qt devices | `FileDevice`, `SaveFile`, `Directory`, `TemporaryFile`, `TemporaryDirectory`, `LockFile` | Preserve Qt errors, permissions, attributes and stream behavior inside the provider |
-| Image serialization | `File::saveImage` | Caller-owned image codec, provider-owned atomic stream |
-| Existing Qt SQL schemas | `File::prepareDatabase` | Reserve an empty missing database without truncating existing bytes before the domain driver opens it |
-| Native SQL schemas | `native::openDatabase` | Provider opens storage; caller retains schema and query semantics |
-| Python model workers | `ii_file_provider` | Native C ABI creation/publication, owned streams and codec staging |
-| Native Swift | `iiFileProviderSwift` | Compile `IisaccFileProvider.swift` from the installed SDK |
-| Android services | `FileStorage`, `iiFileProvider_add_android_storage` | Existing OS bridge retains granted content URIs and descriptor flags |
+- Need: Qt-free streams and descriptors; Entry point: `iiFileProvider::Native`, `iiFileProviderStorage.h`; Behavior: C++23, native platform calls, append/seek/exclusive/no-follow flags retained
+- Need: Complete native output; Entry point: `native::StagedFile`, `native::File::write`; Behavior: Suffix-preserving private path, publish on success, discard unsuccessful stages
+- Need: Existing Qt devices; Entry point: `FileDevice`, `SaveFile`, `Directory`, `TemporaryFile`, `TemporaryDirectory`, `LockFile`; Behavior: Preserve Qt errors, permissions, attributes and stream behavior inside the provider
+- Need: Image serialization; Entry point: `File::saveImage`; Behavior: Caller-owned image codec, provider-owned atomic stream
+- Need: Existing Qt SQL schemas; Entry point: `File::prepareDatabase`; Behavior: Reserve an empty missing database without truncating existing bytes before the domain driver opens it
+- Need: Native SQL schemas; Entry point: `native::openDatabase`; Behavior: Provider opens storage; caller retains schema and query semantics
+- Need: Python model workers; Entry point: `ii_file_provider`; Behavior: Native C ABI creation/publication, owned streams and codec staging
+- Need: Native Swift; Entry point: `iiFileProviderSwift`; Behavior: Compile `IisaccFileProvider.swift` from the installed SDK
+- Need: Android services; Entry point: `FileStorage`, `iiFileProvider_add_android_storage`; Behavior: Existing OS bridge retains granted content URIs and descriptor flags
 
 The native API imports no Qt and introduces no common VM/interpreter for app
 logic. Python support serves existing model workers through a compiled storage

@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.31)
+project(iiFileProviderDocumentConsumer LANGUAGES CXX)
+find_package(iiFileProviderNative CONFIG REQUIRED)
+add_executable(document_workflows_consumer main.cpp)
+target_link_libraries(document_workflows_consumer PRIVATE iiFileProvider::Native)
+enable_testing()
+add_test(NAME document_workflows_consumer COMMAND document_workflows_consumer)
