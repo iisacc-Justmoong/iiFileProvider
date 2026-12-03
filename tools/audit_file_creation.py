@@ -178,33 +178,57 @@ def rg_sources(paths):
             for path in batch: yield path, None, str(error)
 
 
+def rg_candidates(paths):
+    """Search only caller-selected files, returning matches or a bounded error."""
+    pattern = (r"QSaveFile|QTemporaryFile|QTemporaryDir|QLockFile|QFile|\bstd::(?:ofstream|fstream)\b|"
+               r"create_director|copy_file|create_hard_link|\bfs::rename|std::filesystem::rename|fopen|"
+               r"mkdir|O_CREAT|CreateDirectory|NtCreateFile|sqlite3_open|sqlite3.connect|tempfile\.|"
+               r"write_text|write_bytes|\.save\(|\bopen\([^\n]*[\x27\x22][wax]|createFile|createDirectory|"
+               r"copyItem|FileOutputStream|AtomicFile|writeFile|createWritable|OpenOptions|File::create")
+    matches = set()
+    for offset in range(0, len(paths), 128):
+        batch = paths[offset:offset+128]
+        result = subprocess.run(["rg", "--files-with-matches", "--null", "--no-ignore", pattern,
+                                 "--", *(str(path) for path in batch)], capture_output=True, timeout=30)
+        if result.returncode not in (0, 1):
+            raise OSError(result.stderr.decode("utf-8", "replace") or "native candidate search failed")
+        matches.update(os.fsdecode(value) for value in result.stdout.split(b"\0") if value)
+    return matches
+
+
 def audit(root):
     root = root.resolve()
     counts = Counter()
     violations, unreadable = [], []
-    # Native rg scans candidate tokens without opening every renderer/model
-    # implementation in Python. The fallback retains standalone portability.
-    candidates = None
-    if shutil.which("rg"):
-        query = ["rg", "--files-with-matches", "--hidden", "--no-ignore",
-                 r"QSaveFile|QTemporaryFile|QTemporaryDir|QLockFile|QFile|\bstd::(?:ofstream|fstream)\b|create_director|copy_file|create_hard_link|\bfs::rename|std::filesystem::rename|fopen|mkdir|O_CREAT|CreateDirectory|NtCreateFile|sqlite3_open|sqlite3.connect|tempfile\.|write_text|write_bytes|\.save\(|\bopen\([^\n]*[\x27\x22][wax]|createFile|createDirectory|copyItem|FileOutputStream|AtomicFile|writeFile|createWritable|OpenOptions|File::create",
-                 "SDK", "Product"]
-        for extension in EXTENSIONS:
-            query += ["-g", "*" + extension]
-        for name in EXCLUDED:
-            query += ["-g", "!**/" + name + "/**"]
-        query += ["-g", "!**/build*/**", "-g", "!**/cmake-build*/**"]
-        result = subprocess.run(query, cwd=root, capture_output=True, text=True)
-        if result.returncode not in (0, 1):
-            return {"counts": {}, "violations": [], "unreadable": [result.stderr]}
-        candidates = {str(root / path) for path in result.stdout.splitlines()}
-    selected = []
+    runtime = []
+    native = bool(shutil.which("rg"))
+    # Enumerate and classify once before asking rg to read anything. The old
+    # recursive search scanned hidden recovery trees and fixtures that sources()
+    # would later discard, even though none could affect the audit result.
     for path in sources(root):
         relative = path.relative_to(root)
         kind = category(relative)
         counts[kind] += 1
         if kind != "runtime":
             continue
+        try:
+            info = path.lstat()
+            # Recursive rg does not follow file symlinks. Preserve that
+            # behavior when replacing it with explicitly named inputs.
+            if native and not stat.S_ISREG(info.st_mode):
+                continue
+            runtime.append(path)
+        except OSError as error:
+            unreadable.append(f"{relative}: {error}")
+    candidates = None
+    if native:
+        try:
+            candidates = rg_candidates(runtime)
+        except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+            return {"counts": dict(counts), "violations": [], "unreadable": [*unreadable, str(error)]}
+    selected = []
+    for path in runtime:
+        relative = path.relative_to(root)
         if candidates is not None and str(path) not in candidates:
             continue
         try:

@@ -39,6 +39,11 @@ the TLS FTP host are runtime scope even when kept under a tools directory. Exter
 files or private directories. The gate is a source boundary check, not a syscall
 sandbox for arbitrary shell commands or OS-managed stores.
 
+네이티브 후보 검색은 먼저 기존 `sources()` 열거·분류를 적용한 뒤 런타임 후보
+파일만 제한된 묶음으로 전달한다. 따라서 검사 결과에 쓰이지 않는 숨김 복구
+디렉터리나 테스트·도구 파일을 선행 검색에서 열지 않는다. `.Deprecated` 제품과
+런타임 Python 작업자는 기존과 같이 검사하며, 검색 실패는 확인 불가로 보고한다.
+
 `tests/dependency_direction.py` rejects upward edges and SDK cycles, including
 Native/Catalog/Temporary component dependencies. New file-producing features
 must select a provider entry point and retain domain regression coverage.

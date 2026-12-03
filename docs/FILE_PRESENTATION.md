@@ -46,6 +46,12 @@ changes and normalizes only the provider's recorded attribute publication.
 Replication hashing and chunk reads therefore retain content-version checks
 without restarting when this process merely embeds a preview.
 
+Windows 파일 변경 순서는 `FSCTL_READ_FILE_USN_DATA`의 버전 2와 3 응답에서
+읽는다. 반환 길이와 레코드 길이, 버전, 양수 USN을 확인하며 잘리거나 알 수 없는
+응답은 순서 정보 없음으로 처리한다. 파일 시스템이 저널을 제공하지 않는 경우에도
+기존 파일 식별자와 변경 시각을 사용한다. 이 응답의 바이트 형식은 Windows SDK
+타입 정의의 제공 여부와 무관하게 해석하므로 MSVC와 MinGW에서 같은 계약을 쓴다.
+
 Change-token publication and lookup coordinate by native identity, including
 hard links. The bounded lock set may serialize unrelated identities that share a
 lock, but an extended-attribute write no longer holds the shared token-map lock

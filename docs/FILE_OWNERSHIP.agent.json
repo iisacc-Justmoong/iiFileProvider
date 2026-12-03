@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/FILE_OWNERSHIP.md",
-    "sha256": "9362c56bec3412a60c28337abb5c2d6baefc0a2060ee5561d61304f7773514f5",
-    "bytes": 7321,
-    "line_count": 97,
+    "sha256": "0163b3b13a6bbd3d4a37b6115fd60e247b3ec0cc23175a6ee1a48df86cc71629",
+    "bytes": 7747,
+    "line_count": 102,
     "encoding": "utf-8",
     "language": "en"
   },
@@ -155,53 +155,67 @@
       "raw": "\n"
     },
     {
-      "id": "b000015",
       "kind": "paragraph",
       "start_line": 42,
-      "end_line": 44,
-      "raw": "`tests/dependency_direction.py` rejects upward edges and SDK cycles, including\nNative/Catalog/Temporary component dependencies. New file-producing features\nmust select a provider entry point and retain domain regression coverage.\n"
+      "end_line": 45,
+      "raw": "네이티브 후보 검색은 먼저 기존 `sources()` 열거·분류를 적용한 뒤 런타임 후보\n파일만 제한된 묶음으로 전달한다. 따라서 검사 결과에 쓰이지 않는 숨김 복구\n디렉터리나 테스트·도구 파일을 선행 검색에서 열지 않는다. `.Deprecated` 제품과\n런타임 Python 작업자는 기존과 같이 검사하며, 검색 실패는 확인 불가로 보고한다.\n",
+      "id": "b000015"
     },
     {
       "id": "b000016",
       "kind": "blank",
-      "start_line": 45,
-      "end_line": 45,
+      "start_line": 46,
+      "end_line": 46,
       "raw": "\n"
     },
     {
       "id": "b000017",
       "kind": "paragraph",
-      "start_line": 46,
-      "end_line": 47,
-      "raw": "Source tests, installed native/Qt consumers and integration tests are distinct\nevidence. A local build alone does not imply product deployment or device proof.\n"
+      "start_line": 47,
+      "end_line": 49,
+      "raw": "`tests/dependency_direction.py` rejects upward edges and SDK cycles, including\nNative/Catalog/Temporary component dependencies. New file-producing features\nmust select a provider entry point and retain domain regression coverage.\n"
     },
     {
       "id": "b000018",
-      "kind": "blank",
-      "start_line": 48,
-      "end_line": 48,
-      "raw": "\n"
-    },
-    {
-      "id": "b000019",
-      "kind": "heading",
-      "start_line": 49,
-      "end_line": 49,
-      "raw": "## Native and platform adapters\n",
-      "level": 2,
-      "title": "Native and platform adapters"
-    },
-    {
-      "id": "b000020",
       "kind": "blank",
       "start_line": 50,
       "end_line": 50,
       "raw": "\n"
     },
     {
-      "id": "b000021",
+      "id": "b000019",
+      "kind": "paragraph",
       "start_line": 51,
-      "end_line": 59,
+      "end_line": 52,
+      "raw": "Source tests, installed native/Qt consumers and integration tests are distinct\nevidence. A local build alone does not imply product deployment or device proof.\n"
+    },
+    {
+      "id": "b000020",
+      "kind": "blank",
+      "start_line": 53,
+      "end_line": 53,
+      "raw": "\n"
+    },
+    {
+      "id": "b000021",
+      "kind": "heading",
+      "start_line": 54,
+      "end_line": 54,
+      "raw": "## Native and platform adapters\n",
+      "level": 2,
+      "title": "Native and platform adapters"
+    },
+    {
+      "id": "b000022",
+      "kind": "blank",
+      "start_line": 55,
+      "end_line": 55,
+      "raw": "\n"
+    },
+    {
+      "id": "b000023",
+      "start_line": 56,
+      "end_line": 64,
       "raw": "- Need: Qt-free streams and descriptors; Entry point: `iiFileProvider::Native`, `iiFileProviderStorage.h`; Behavior: C++23, native platform calls, append/seek/exclusive/no-follow flags retained\n- Need: Complete native output; Entry point: `native::StagedFile`, `native::File::write`; Behavior: Suffix-preserving private path, publish on success, discard unsuccessful stages\n- Need: Existing Qt devices; Entry point: `FileDevice`, `SaveFile`, `Directory`, `TemporaryFile`, `TemporaryDirectory`, `LockFile`; Behavior: Preserve Qt errors, permissions, attributes and stream behavior inside the provider\n- Need: Image serialization; Entry point: `File::saveImage`; Behavior: Caller-owned image codec, provider-owned atomic stream\n- Need: Existing Qt SQL schemas; Entry point: `File::prepareDatabase`; Behavior: Reserve an empty missing database without truncating existing bytes before the domain driver opens it\n- Need: Native SQL schemas; Entry point: `native::openDatabase`; Behavior: Provider opens storage; caller retains schema and query semantics\n- Need: Python model workers; Entry point: `ii_file_provider`; Behavior: Native C ABI creation/publication, owned streams and codec staging\n- Need: Native Swift; Entry point: `iiFileProviderSwift`; Behavior: Compile `IisaccFileProvider.swift` from the installed SDK\n- Need: Android services; Entry point: `FileStorage`, `iiFileProvider_add_android_storage`; Behavior: Existing OS bridge retains granted content URIs and descriptor flags\n",
       "kind": "list",
       "items": [
@@ -253,48 +267,34 @@
       ]
     },
     {
-      "id": "b000022",
-      "kind": "blank",
-      "start_line": 60,
-      "end_line": 60,
-      "raw": "\n"
-    },
-    {
-      "id": "b000023",
-      "kind": "paragraph",
-      "start_line": 61,
-      "end_line": 66,
-      "raw": "The native API imports no Qt and introduces no common VM/interpreter for app\nlogic. Python support serves existing model workers through a compiled storage\nlibrary. Android Java support is an OS bridge for existing services. Core Values\nand PhotoLibrary Albums retain their independent dependency boundaries.\nThe Swift package contains architecture-independent source. iOS helpers locate\nit outside the target sysroot and compile it with the selected native toolchain.\n"
-    },
-    {
       "id": "b000024",
       "kind": "blank",
-      "start_line": 67,
-      "end_line": 67,
+      "start_line": 65,
+      "end_line": 65,
       "raw": "\n"
     },
     {
       "id": "b000025",
-      "kind": "heading",
-      "start_line": 68,
-      "end_line": 68,
-      "raw": "## AI output and control files\n",
-      "level": 2,
-      "title": "AI output and control files"
+      "kind": "paragraph",
+      "start_line": 66,
+      "end_line": 71,
+      "raw": "The native API imports no Qt and introduces no common VM/interpreter for app\nlogic. Python support serves existing model workers through a compiled storage\nlibrary. Android Java support is an OS bridge for existing services. Core Values\nand PhotoLibrary Albums retain their independent dependency boundaries.\nThe Swift package contains architecture-independent source. iOS helpers locate\nit outside the target sysroot and compile it with the selected native toolchain.\n"
     },
     {
       "id": "b000026",
       "kind": "blank",
-      "start_line": 69,
-      "end_line": 69,
+      "start_line": 72,
+      "end_line": 72,
       "raw": "\n"
     },
     {
       "id": "b000027",
-      "kind": "paragraph",
-      "start_line": 70,
+      "kind": "heading",
+      "start_line": 73,
       "end_line": 73,
-      "raw": "PNG generation, video frames, PCM/WAV, JSON reports, checkpoint conversion and\nmodel archives use owned streams or staging. Generation History stays PNG;\neditor persistence owns IISC conversion. Sampling, encoding and validation remain\nwith model/format modules. Path-only encoders borrow the provider's output path.\n"
+      "raw": "## AI output and control files\n",
+      "level": 2,
+      "title": "AI output and control files"
     },
     {
       "id": "b000028",
@@ -305,40 +305,54 @@
     },
     {
       "id": "b000029",
-      "kind": "fenced_code",
+      "kind": "paragraph",
       "start_line": 75,
+      "end_line": 78,
+      "raw": "PNG generation, video frames, PCM/WAV, JSON reports, checkpoint conversion and\nmodel archives use owned streams or staging. Generation History stays PNG;\neditor persistence owns IISC conversion. Sampling, encoding and validation remain\nwith model/format modules. Path-only encoders borrow the provider's output path.\n"
+    },
+    {
+      "id": "b000030",
+      "kind": "blank",
+      "start_line": 79,
       "end_line": 79,
+      "raw": "\n"
+    },
+    {
+      "id": "b000031",
+      "kind": "fenced_code",
+      "start_line": 80,
+      "end_line": 84,
       "raw": "```python\nfrom ii_file_provider import staged_path\nwith staged_path(output_png, overwrite=False) as temporary:\n    image.save(temporary, format=\"PNG\")\n```\n",
       "language": "python",
       "code": "from ii_file_provider import staged_path\nwith staged_path(output_png, overwrite=False) as temporary:\n    image.save(temporary, format=\"PNG\")\n",
       "closed": true
     },
     {
-      "id": "b000030",
-      "kind": "blank",
-      "start_line": 80,
-      "end_line": 80,
-      "raw": "\n"
-    },
-    {
-      "id": "b000031",
-      "kind": "paragraph",
-      "start_line": 81,
-      "end_line": 90,
-      "raw": "`IIFILEPROVIDER_NATIVE_LIBRARY` selects the native library explicitly;\n`IIFILEPROVIDER_PREFIX` selects its installed support files. Missing native\nsupport is an error, never a fallback to an independent final-file writer.\nTemporary-directory cleanup is idempotent and tolerates completed stages moving\nto their final names. Staged destinations are resolved when the stage is reserved,\nso an encoder changing the current directory cannot redirect publication.\nThe native CMake package exports its Python support and license directories.\nAI runtime packages include that adapter and the native shared library; macOS\nworkers can discover a bundled versioned library in `Contents/Frameworks` without\nrelying on a developer's global SDK installation.\n"
-    },
-    {
       "id": "b000032",
       "kind": "blank",
-      "start_line": 91,
-      "end_line": 91,
+      "start_line": 85,
+      "end_line": 85,
       "raw": "\n"
     },
     {
       "id": "b000033",
       "kind": "paragraph",
-      "start_line": 92,
-      "end_line": 97,
+      "start_line": 86,
+      "end_line": 95,
+      "raw": "`IIFILEPROVIDER_NATIVE_LIBRARY` selects the native library explicitly;\n`IIFILEPROVIDER_PREFIX` selects its installed support files. Missing native\nsupport is an error, never a fallback to an independent final-file writer.\nTemporary-directory cleanup is idempotent and tolerates completed stages moving\nto their final names. Staged destinations are resolved when the stage is reserved,\nso an encoder changing the current directory cannot redirect publication.\nThe native CMake package exports its Python support and license directories.\nAI runtime packages include that adapter and the native shared library; macOS\nworkers can discover a bundled versioned library in `Contents/Frameworks` without\nrelying on a developer's global SDK installation.\n"
+    },
+    {
+      "id": "b000034",
+      "kind": "blank",
+      "start_line": 96,
+      "end_line": 96,
+      "raw": "\n"
+    },
+    {
+      "id": "b000035",
+      "kind": "paragraph",
+      "start_line": 97,
+      "end_line": 102,
       "raw": "`.iisacc-temporary.lock`, `.iisacc-file-provider` and `.iifile-stage-*` are control\nartifacts. Lease sentinels persist to preserve interprocess lock identity. Python\nworkers use `provider.iterdir`/`rglob` to omit them from media/model payloads.\nPortable `.iisacc.json` companions remain transferable file metadata. Internal\nlogs and databases do not gain user collections implicitly; owners explicitly\nregister user-visible classified results in Catalog.\n"
     }
   ],
@@ -352,24 +366,31 @@
       "start_line": 1
     },
     {
-      "block_id": "b000019",
+      "block_id": "b000021",
       "parent_id": "b000001",
       "level": 2,
       "title": "Native and platform adapters",
       "anchor": "native-and-platform-adapters",
-      "start_line": 49
+      "start_line": 54
     },
     {
-      "block_id": "b000025",
+      "block_id": "b000027",
       "parent_id": "b000001",
       "level": 2,
       "title": "AI output and control files",
       "anchor": "ai-output-and-control-files",
-      "start_line": 68
+      "start_line": 73
     }
   ],
   "indexes": {
     "directive_candidates": [
+      {
+        "block_id": "b000005",
+        "line": 11,
+        "text": "- Caller need: Path-only external codecs; Provider API: `StagedFile`, `File::publish`; Caller responsibility: Write borrowed temporary path, validate before publication",
+        "basis": "lexical_match",
+        "context": "list"
+      },
       {
         "block_id": "b000007",
         "line": 17,
@@ -392,22 +413,36 @@
         "context": "paragraph"
       },
       {
-        "block_id": "b000015",
-        "line": 44,
+        "block_id": "b000011",
+        "line": 31,
+        "text": "API transfers only supplied bytes.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000017",
+        "line": 49,
         "text": "must select a provider entry point and retain domain regression coverage.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000031",
-        "line": 83,
-        "text": "support is an error, never a fallback to an independent final-file writer.",
+        "block_id": "b000029",
+        "line": 78,
+        "text": "with model/format modules. Path-only encoders borrow the provider's output path.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000033",
-        "line": 96,
+        "line": 88,
+        "text": "support is an error, never a fallback to an independent final-file writer.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000035",
+        "line": 101,
         "text": "logs and databases do not gain user collections implicitly; owners explicitly",
         "basis": "lexical_match",
         "context": "paragraph"
@@ -426,7 +461,7 @@
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true

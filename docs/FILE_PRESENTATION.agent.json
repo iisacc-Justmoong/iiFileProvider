@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/FILE_PRESENTATION.md",
-    "sha256": "bdc37ea8344afd81c6d85b18deede57e1f4f00c2845c854f6a3f1002a2a76601",
-    "bytes": 13921,
-    "line_count": 216,
+    "sha256": "df5a47b08be6233cd62a48833a6523e4e9acb8a12b56fa977bae5166a141ff54",
+    "bytes": 14446,
+    "line_count": 222,
     "encoding": "utf-8",
     "language": "en"
   },
@@ -156,53 +156,67 @@
       "raw": "\n"
     },
     {
-      "id": "b000017",
       "kind": "paragraph",
       "start_line": 49,
-      "end_line": 54,
-      "raw": "Change-token publication and lookup coordinate by native identity, including\nhard links. The bounded lock set may serialize unrelated identities that share a\nlock, but an extended-attribute write no longer holds the shared token-map lock\nwhile the filesystem is working. Readers of the same identity still wait until\npublication and token bookkeeping finish; source replacement and later external\nchanges remain subject to the existing identity, timestamp and version checks.\n"
+      "end_line": 53,
+      "raw": "Windows 파일 변경 순서는 `FSCTL_READ_FILE_USN_DATA`의 버전 2와 3 응답에서\n읽는다. 반환 길이와 레코드 길이, 버전, 양수 USN을 확인하며 잘리거나 알 수 없는\n응답은 순서 정보 없음으로 처리한다. 파일 시스템이 저널을 제공하지 않는 경우에도\n기존 파일 식별자와 변경 시각을 사용한다. 이 응답의 바이트 형식은 Windows SDK\n타입 정의의 제공 여부와 무관하게 해석하므로 MSVC와 MinGW에서 같은 계약을 쓴다.\n",
+      "id": "b000017"
     },
     {
       "id": "b000018",
       "kind": "blank",
-      "start_line": 55,
-      "end_line": 55,
+      "start_line": 54,
+      "end_line": 54,
       "raw": "\n"
     },
     {
       "id": "b000019",
       "kind": "paragraph",
-      "start_line": 56,
-      "end_line": 63,
-      "raw": "Derived companions are published with owner-only read/write permission so their\nembedded content does not broaden filesystem access. The original source bytes\nand permission bits are retained. Native metadata\npublication can change ctime/change-time. Single-file Catalog creation/import/\nregistration therefore enriches **before** recording the physical catalog\nversion. Annotation edits keep the existing strict revision/content checks.\nEditable keywords, ratings, labels, collections and custom annotations remain in\nthe independent `.iisacc.json` classification document and its catalog journal.\n"
+      "start_line": 55,
+      "end_line": 60,
+      "raw": "Change-token publication and lookup coordinate by native identity, including\nhard links. The bounded lock set may serialize unrelated identities that share a\nlock, but an extended-attribute write no longer holds the shared token-map lock\nwhile the filesystem is working. Readers of the same identity still wait until\npublication and token bookkeeping finish; source replacement and later external\nchanges remain subject to the existing identity, timestamp and version checks.\n"
     },
     {
       "id": "b000020",
       "kind": "blank",
-      "start_line": 64,
-      "end_line": 64,
+      "start_line": 61,
+      "end_line": 61,
       "raw": "\n"
     },
     {
       "id": "b000021",
+      "kind": "paragraph",
+      "start_line": 62,
+      "end_line": 69,
+      "raw": "Derived companions are published with owner-only read/write permission so their\nembedded content does not broaden filesystem access. The original source bytes\nand permission bits are retained. Native metadata\npublication can change ctime/change-time. Single-file Catalog creation/import/\nregistration therefore enriches **before** recording the physical catalog\nversion. Annotation edits keep the existing strict revision/content checks.\nEditable keywords, ratings, labels, collections and custom annotations remain in\nthe independent `.iisacc.json` classification document and its catalog journal.\n"
+    },
+    {
+      "id": "b000022",
+      "kind": "blank",
+      "start_line": 70,
+      "end_line": 70,
+      "raw": "\n"
+    },
+    {
+      "id": "b000023",
       "kind": "heading",
-      "start_line": 65,
-      "end_line": 65,
+      "start_line": 71,
+      "end_line": 71,
       "raw": "## Content support and limits\n",
       "level": 2,
       "title": "Content support and limits"
     },
     {
-      "id": "b000022",
+      "id": "b000024",
       "kind": "blank",
-      "start_line": 66,
-      "end_line": 66,
+      "start_line": 72,
+      "end_line": 72,
       "raw": "\n"
     },
     {
-      "id": "b000023",
-      "start_line": 67,
-      "end_line": 71,
+      "id": "b000025",
+      "start_line": 73,
+      "end_line": 77,
       "raw": "- Backend: Portable C++23; Content preview: PNG/JPEG/BMP/GIF and supported stb raster inputs, with 16-Mpixel allocation admission; UTF-8 text/JSON; PCM16 and float32 WAVE waveforms\n- Backend: Apple native; Content preview: Image I/O aspect-fit thumbnails with orientation; other available system PDF/movie/office thumbnail providers through Quick Look Thumbnailing\n- Backend: Swift source-only bridge; Content preview: Native Image I/O thumbnails and UTF-8 text/information cards using the same portable schema\n- Backend: iiSocietyHelper domain adapter; Content preview: Bounded, read-only IISC frame-0 composites through the existing iiSharedCanvas renderer and PNG encoder\n- Backend: Unsupported, corrupt or over-budget content; Content preview: Explicit `information` card; never labeled as a rendered image/document\n",
       "kind": "list",
       "items": [
@@ -234,65 +248,51 @@
       ]
     },
     {
-      "id": "b000024",
-      "kind": "blank",
-      "start_line": 72,
-      "end_line": 72,
-      "raw": "\n"
-    },
-    {
-      "id": "b000025",
-      "kind": "paragraph",
-      "start_line": 73,
-      "end_line": 82,
-      "raw": "Previews fit within 512 × 512, the document is at most 2 MiB and encoded preview\nbytes at most 1 MiB. Image/document decoding is admitted only up to 32 MiB source\nsize; file details and information cards also work for larger ordinary files\nwithout reading the whole payload. Text cards use a bounded leading excerpt.\nWaveforms describe whether they cover all samples or only the leading sample\nwindow. Apple Quick Look requests are cancelled after a three-second wait.\nFormat availability depends on the actual platform codecs; unsupported formats\nkeep their real original bytes and truthful information-card state.\nAn information card written by the source-only Swift bridge receives one native\ndecoder attempt when opened by a C++ consumer; usable previews remain reusable.\n"
-    },
-    {
       "id": "b000026",
       "kind": "blank",
-      "start_line": 83,
-      "end_line": 83,
+      "start_line": 78,
+      "end_line": 78,
       "raw": "\n"
     },
     {
       "id": "b000027",
+      "kind": "paragraph",
+      "start_line": 79,
+      "end_line": 88,
+      "raw": "Previews fit within 512 × 512, the document is at most 2 MiB and encoded preview\nbytes at most 1 MiB. Image/document decoding is admitted only up to 32 MiB source\nsize; file details and information cards also work for larger ordinary files\nwithout reading the whole payload. Text cards use a bounded leading excerpt.\nWaveforms describe whether they cover all samples or only the leading sample\nwindow. Apple Quick Look requests are cancelled after a three-second wait.\nFormat availability depends on the actual platform codecs; unsupported formats\nkeep their real original bytes and truthful information-card state.\nAn information card written by the source-only Swift bridge receives one native\ndecoder attempt when opened by a C++ consumer; usable previews remain reusable.\n"
+    },
+    {
+      "id": "b000028",
+      "kind": "blank",
+      "start_line": 89,
+      "end_line": 89,
+      "raw": "\n"
+    },
+    {
+      "id": "b000029",
       "kind": "heading",
-      "start_line": 84,
-      "end_line": 84,
+      "start_line": 90,
+      "end_line": 90,
       "raw": "## Native API and creation lifecycle\n",
       "level": 2,
       "title": "Native API and creation lifecycle"
     },
     {
-      "id": "b000028",
-      "kind": "blank",
-      "start_line": 85,
-      "end_line": 85,
-      "raw": "\n"
-    },
-    {
-      "id": "b000029",
-      "kind": "fenced_code",
-      "start_line": 86,
-      "end_line": 95,
-      "raw": "```cpp\n#include <iiFileProviderNative.h>\n#include <iiFileProviderPresentation.h>\nusing iiFileProvider::native::File;\nusing iiFileProvider::native::Presentation;\n\nFile::write(destination, encodedBytes);       // atomic save, then automatic enqueue\nauto record = Presentation::prepare(destination); // explicit synchronous result\nauto cached = Presentation::load(destination);    // read-only, rejects stale data\n```\n",
-      "language": "cpp",
-      "code": "#include <iiFileProviderNative.h>\n#include <iiFileProviderPresentation.h>\nusing iiFileProvider::native::File;\nusing iiFileProvider::native::Presentation;\n\nFile::write(destination, encodedBytes);       // atomic save, then automatic enqueue\nauto record = Presentation::prepare(destination); // explicit synchronous result\nauto cached = Presentation::load(destination);    // read-only, rejects stale data\n",
-      "closed": true
-    },
-    {
       "id": "b000030",
       "kind": "blank",
-      "start_line": 96,
-      "end_line": 96,
+      "start_line": 91,
+      "end_line": 91,
       "raw": "\n"
     },
     {
       "id": "b000031",
-      "kind": "paragraph",
-      "start_line": 97,
+      "kind": "fenced_code",
+      "start_line": 92,
       "end_line": 101,
-      "raw": "Use `find_package(iiFileProviderNative 0.7 CONFIG REQUIRED)` and link\n`iiFileProvider::Native`. The component is compiled C++23, with native Apple/JNI\nadapters where applicable, and has no Qt or higher SDK dependency. Its existing\nPython worker bridge calls this compiled component; it is not a new application\nruntime or an interpreter implementation of presentation.\n"
+      "raw": "```cpp\n#include <iiFileProviderNative.h>\n#include <iiFileProviderPresentation.h>\nusing iiFileProvider::native::File;\nusing iiFileProvider::native::Presentation;\n\nFile::write(destination, encodedBytes);       // atomic save, then automatic enqueue\nauto record = Presentation::prepare(destination); // explicit synchronous result\nauto cached = Presentation::load(destination);    // read-only, rejects stale data\n```\n",
+      "language": "cpp",
+      "code": "#include <iiFileProviderNative.h>\n#include <iiFileProviderPresentation.h>\nusing iiFileProvider::native::File;\nusing iiFileProvider::native::Presentation;\n\nFile::write(destination, encodedBytes);       // atomic save, then automatic enqueue\nauto record = Presentation::prepare(destination); // explicit synchronous result\nauto cached = Presentation::load(destination);    // read-only, rejects stale data\n",
+      "closed": true
     },
     {
       "id": "b000032",
@@ -305,180 +305,180 @@
       "id": "b000033",
       "kind": "paragraph",
       "start_line": 103,
-      "end_line": 112,
-      "raw": "Completed `File::write`/publication, native output-stream close/destruction,\ncopy/rename, Qt `File`/`StagedFile`, `FileDevice::close`, `SaveFile::commit`, C\nstaging/copy/publication, and Python buffered-stream close notify the owner.\nSwift write/create/copy/exclusive-document creation and descriptor finalization\ndo the same through the compiled Swift source adapter. Android output stream,\nwritable ParcelFileDescriptor close and AtomicFile completion notify the native\nJNI component. The Android adapter exposes the same `isControlFile` rule without loading JNI for\nread-only name queries. The native library is loaded on the first completed write.\nGranted content URIs remain subject to their document provider; Society's local\nbacking-file close callback supplies the native source path.\n"
+      "end_line": 107,
+      "raw": "Use `find_package(iiFileProviderNative 0.7 CONFIG REQUIRED)` and link\n`iiFileProvider::Native`. The component is compiled C++23, with native Apple/JNI\nadapters where applicable, and has no Qt or higher SDK dependency. Its existing\nPython worker bridge calls this compiled component; it is not a new application\nruntime or an interpreter implementation of presentation.\n"
     },
     {
       "id": "b000034",
       "kind": "blank",
-      "start_line": 113,
-      "end_line": 113,
+      "start_line": 108,
+      "end_line": 108,
       "raw": "\n"
     },
     {
       "id": "b000035",
       "kind": "paragraph",
-      "start_line": 114,
-      "end_line": 121,
-      "raw": "Low-level borrowed descriptors/`FILE*` cannot signal a caller's arbitrary later\nclose automatically. Their consumer calls `Presentation::enqueue` /\n`iifp_present_later` after finalization, or uses a monitored Society root.\nPrivate staging, provider control state, hidden internal trees, logs and database\nbookkeeping do not create recursive previews through generic stream hooks.\nExplicit prepare and managed Society intake can still describe user `.log` and\ndatabase files as assets. An encoder failure before publication queues no final\nasset and preserves an existing destination.\n"
+      "start_line": 109,
+      "end_line": 118,
+      "raw": "Completed `File::write`/publication, native output-stream close/destruction,\ncopy/rename, Qt `File`/`StagedFile`, `FileDevice::close`, `SaveFile::commit`, C\nstaging/copy/publication, and Python buffered-stream close notify the owner.\nSwift write/create/copy/exclusive-document creation and descriptor finalization\ndo the same through the compiled Swift source adapter. Android output stream,\nwritable ParcelFileDescriptor close and AtomicFile completion notify the native\nJNI component. The Android adapter exposes the same `isControlFile` rule without loading JNI for\nread-only name queries. The native library is loaded on the first completed write.\nGranted content URIs remain subject to their document provider; Society's local\nbacking-file close callback supplies the native source path.\n"
     },
     {
       "id": "b000036",
       "kind": "blank",
-      "start_line": 122,
-      "end_line": 122,
+      "start_line": 119,
+      "end_line": 119,
       "raw": "\n"
     },
     {
       "id": "b000037",
       "kind": "paragraph",
-      "start_line": 123,
-      "end_line": 131,
-      "raw": "The C++ worker coalesces pending paths, bounds its queue at 4096 with producer\nbackpressure, and drains accepted writes at normal shutdown. Use\n`waitForIdle(timeout)` / Python `wait_for_presentations()` for a deterministic\ncompletion boundary. `cancelPending(path)` is the lifecycle barrier before\ndeleting an owned temporary tree. Provider temporary directories and Python\ntemporary-directory cleanup use it. `File::remove` removes its owned preview\ncompanion after cancelling work. Unrelated companion files are never overwritten\nor removed. Swift callers have `waitForPresentations()` for an explicit completion\nboundary before disposing of externally managed fixture/output directories.\n"
+      "start_line": 120,
+      "end_line": 127,
+      "raw": "Low-level borrowed descriptors/`FILE*` cannot signal a caller's arbitrary later\nclose automatically. Their consumer calls `Presentation::enqueue` /\n`iifp_present_later` after finalization, or uses a monitored Society root.\nPrivate staging, provider control state, hidden internal trees, logs and database\nbookkeeping do not create recursive previews through generic stream hooks.\nExplicit prepare and managed Society intake can still describe user `.log` and\ndatabase files as assets. An encoder failure before publication queues no final\nasset and preserves an existing destination.\n"
     },
     {
       "id": "b000038",
       "kind": "blank",
-      "start_line": 132,
-      "end_line": 132,
+      "start_line": 128,
+      "end_line": 128,
       "raw": "\n"
     },
     {
       "id": "b000039",
       "kind": "paragraph",
-      "start_line": 133,
-      "end_line": 139,
-      "raw": "`FileCatalog::presentationDocument(key)` and the compiled CLI's\n`presentation KEY` command expose verified detail/preview JSON. The metadata-only\n`registerFiles()` batch retains its no-payload-read contract; use native intake or\nenqueue completed assets when combining batch indexing with presentation.\nCore writable file Channels notify on successful final close, and native\nServerHost uploads notify after publishing the complete destination. Atomic\nCore publication already uses the notifying provider rename operation.\n"
+      "start_line": 129,
+      "end_line": 137,
+      "raw": "The C++ worker coalesces pending paths, bounds its queue at 4096 with producer\nbackpressure, and drains accepted writes at normal shutdown. Use\n`waitForIdle(timeout)` / Python `wait_for_presentations()` for a deterministic\ncompletion boundary. `cancelPending(path)` is the lifecycle barrier before\ndeleting an owned temporary tree. Provider temporary directories and Python\ntemporary-directory cleanup use it. `File::remove` removes its owned preview\ncompanion after cancelling work. Unrelated companion files are never overwritten\nor removed. Swift callers have `waitForPresentations()` for an explicit completion\nboundary before disposing of externally managed fixture/output directories.\n"
     },
     {
       "id": "b000040",
       "kind": "blank",
-      "start_line": 140,
-      "end_line": 140,
+      "start_line": 138,
+      "end_line": 138,
       "raw": "\n"
     },
     {
       "id": "b000041",
+      "kind": "paragraph",
+      "start_line": 139,
+      "end_line": 145,
+      "raw": "`FileCatalog::presentationDocument(key)` and the compiled CLI's\n`presentation KEY` command expose verified detail/preview JSON. The metadata-only\n`registerFiles()` batch retains its no-payload-read contract; use native intake or\nenqueue completed assets when combining batch indexing with presentation.\nCore writable file Channels notify on successful final close, and native\nServerHost uploads notify after publishing the complete destination. Atomic\nCore publication already uses the notifying provider rename operation.\n"
+    },
+    {
+      "id": "b000042",
+      "kind": "blank",
+      "start_line": 146,
+      "end_line": 146,
+      "raw": "\n"
+    },
+    {
+      "id": "b000043",
       "kind": "heading",
-      "start_line": 141,
-      "end_line": 141,
+      "start_line": 147,
+      "end_line": 147,
       "raw": "## Society intake and consumers\n",
       "level": 2,
       "title": "Society intake and consumers"
     },
     {
-      "id": "b000042",
-      "kind": "blank",
-      "start_line": 142,
-      "end_line": 142,
-      "raw": "\n"
-    },
-    {
-      "id": "b000043",
-      "kind": "paragraph",
-      "start_line": 143,
-      "end_line": 151,
-      "raw": "Opening a verified SocietyDrive registers the public sections, excluding Deleted,\nwith the native presentation monitor. It keeps the original native directory\nidentity and the expected manifest identity, rejects redirected roots and skips\nprivate/control subtrees. Two stable observations precede external enrichment.\nTraversal is sliced into 128-entry inspections with at most one decoder per slice;\nunfinished traversals continue promptly, and completed passes repeat at two-second\nintervals. The monitor uses one native worker, at most 128 roots and a bounded\nobservation table. It does not require an open Society window when a storage\nconsumer or daemon owns the selected drive.\n"
-    },
-    {
       "id": "b000044",
       "kind": "blank",
-      "start_line": 152,
-      "end_line": 152,
+      "start_line": 148,
+      "end_line": 148,
       "raw": "\n"
     },
     {
       "id": "b000045",
       "kind": "paragraph",
-      "start_line": 153,
-      "end_line": 158,
-      "raw": "The native Apple Files and FSKit bridges also notify the Swift provider after\ncontent replacement and descriptor write/close, including publication by rename.\nThe Qt preview cache consumes provider-generated PNGs. Its thumbnail key uses a\nnative change token normalized across the same process's own attribute writes,\nso a newly embedded thumbnail does not invalidate the other queued requests for\nthe same file. A later external edit still changes the key.\n"
+      "start_line": 149,
+      "end_line": 157,
+      "raw": "Opening a verified SocietyDrive registers the public sections, excluding Deleted,\nwith the native presentation monitor. It keeps the original native directory\nidentity and the expected manifest identity, rejects redirected roots and skips\nprivate/control subtrees. Two stable observations precede external enrichment.\nTraversal is sliced into 128-entry inspections with at most one decoder per slice;\nunfinished traversals continue promptly, and completed passes repeat at two-second\nintervals. The monitor uses one native worker, at most 128 roots and a bounded\nobservation table. It does not require an open Society window when a storage\nconsumer or daemon owns the selected drive.\n"
     },
     {
       "id": "b000046",
       "kind": "blank",
-      "start_line": 159,
-      "end_line": 159,
+      "start_line": 158,
+      "end_line": 158,
       "raw": "\n"
     },
     {
       "id": "b000047",
       "kind": "paragraph",
-      "start_line": 160,
-      "end_line": 165,
-      "raw": "iiSocietyHelper registers its actual IISC decoder through\n`Presentation::setRenderer(\".iisc\", renderer)`. The provider never imports or links\niiSharedCanvas upward. The callback reads a detached bounded preview and supplies\nPNG bytes. The existing Helper preview URL remains a private runtime cache URL,\nnow populated from the provider's embedded result. Canvas edits enqueue a fresh\nprojection after closing their working file.\n"
+      "start_line": 159,
+      "end_line": 164,
+      "raw": "The native Apple Files and FSKit bridges also notify the Swift provider after\ncontent replacement and descriptor write/close, including publication by rename.\nThe Qt preview cache consumes provider-generated PNGs. Its thumbnail key uses a\nnative change token normalized across the same process's own attribute writes,\nso a newly embedded thumbnail does not invalidate the other queued requests for\nthe same file. A later external edit still changes the key.\n"
     },
     {
       "id": "b000048",
       "kind": "blank",
-      "start_line": 166,
-      "end_line": 166,
+      "start_line": 165,
+      "end_line": 165,
       "raw": "\n"
     },
     {
       "id": "b000049",
       "kind": "paragraph",
-      "start_line": 167,
-      "end_line": 179,
-      "raw": "Native 0.8.3 exposes `SourceAccess`, a standard-C++ token keyed by the existing\nfile's native identity. A scoped lock coordinates in-place transactions with\nactual native/GUI reads and descriptor closure; an idle stream holds no lock.\nPresentation intake releases this access across a domain renderer callback. The\ncallback acquires access for copying/reading its source, releases it before\nrendering detached data, and never writes the source. Presentation reacquires\naccess and validates the original source version before publishing. If editing\nchanged the source meanwhile, the obsolete result is rejected. Unrelated files\nand hard links are covered by the source-access regression; a paused renderer\nmust allow a scoped writer and must not publish its old snapshot.\nConcurrent renderers may reuse a current validated projection. Only this\nprovider's normalized attribute publications are accepted as unchanged source\nmetadata; external changes still invalidate the in-flight result.\n"
+      "start_line": 166,
+      "end_line": 171,
+      "raw": "iiSocietyHelper registers its actual IISC decoder through\n`Presentation::setRenderer(\".iisc\", renderer)`. The provider never imports or links\niiSharedCanvas upward. The callback reads a detached bounded preview and supplies\nPNG bytes. The existing Helper preview URL remains a private runtime cache URL,\nnow populated from the provider's embedded result. Canvas edits enqueue a fresh\nprojection after closing their working file.\n"
     },
     {
       "id": "b000050",
       "kind": "blank",
-      "start_line": 180,
-      "end_line": 180,
+      "start_line": 172,
+      "end_line": 172,
       "raw": "\n"
     },
     {
       "id": "b000051",
       "kind": "paragraph",
-      "start_line": 181,
-      "end_line": 188,
-      "raw": "Society's file inspector reads these details asynchronously. In the file list or\ngrid, Space opens/closes the LVRS preview surface; Escape closes it and Open\nretains normal file activation. Only a validated selected local child is read;\ninspection does not download a remote original, and late results from an older\nselection cannot replace the current details. This keyboard interaction is in\nSociety. System Finder support for custom document types additionally requires a\nregistered Quick Look extension; the common presentation document alone does not\nregister one.\n"
+      "start_line": 173,
+      "end_line": 185,
+      "raw": "Native 0.8.3 exposes `SourceAccess`, a standard-C++ token keyed by the existing\nfile's native identity. A scoped lock coordinates in-place transactions with\nactual native/GUI reads and descriptor closure; an idle stream holds no lock.\nPresentation intake releases this access across a domain renderer callback. The\ncallback acquires access for copying/reading its source, releases it before\nrendering detached data, and never writes the source. Presentation reacquires\naccess and validates the original source version before publishing. If editing\nchanged the source meanwhile, the obsolete result is rejected. Unrelated files\nand hard links are covered by the source-access regression; a paused renderer\nmust allow a scoped writer and must not publish its old snapshot.\nConcurrent renderers may reuse a current validated projection. Only this\nprovider's normalized attribute publications are accepted as unchanged source\nmetadata; external changes still invalidate the in-flight result.\n"
     },
     {
       "id": "b000052",
       "kind": "blank",
-      "start_line": 189,
-      "end_line": 189,
+      "start_line": 186,
+      "end_line": 186,
       "raw": "\n"
     },
     {
       "id": "b000053",
+      "kind": "paragraph",
+      "start_line": 187,
+      "end_line": 194,
+      "raw": "Society's file inspector reads these details asynchronously. In the file list or\ngrid, Space opens/closes the LVRS preview surface; Escape closes it and Open\nretains normal file activation. Only a validated selected local child is read;\ninspection does not download a remote original, and late results from an older\nselection cannot replace the current details. This keyboard interaction is in\nSociety. System Finder support for custom document types additionally requires a\nregistered Quick Look extension; the common presentation document alone does not\nregister one.\n"
+    },
+    {
+      "id": "b000054",
+      "kind": "blank",
+      "start_line": 195,
+      "end_line": 195,
+      "raw": "\n"
+    },
+    {
+      "id": "b000055",
       "kind": "heading",
-      "start_line": 190,
-      "end_line": 190,
+      "start_line": 196,
+      "end_line": 196,
       "raw": "## Read-only classification\n",
       "level": 2,
       "title": "Read-only classification"
     },
     {
-      "id": "b000054",
-      "kind": "blank",
-      "start_line": 191,
-      "end_line": 191,
-      "raw": "\n"
-    },
-    {
-      "id": "b000055",
-      "kind": "paragraph",
-      "start_line": 192,
-      "end_line": 200,
-      "raw": "`FileCatalog::classificationDocument(absoluteAssetPath)` exposes the published\nclassification without opening or creating a catalog database and without\nreading the original payload. The bounded companion is parsed and validated by\niiFileProvider itself. The result includes the persistent file key, annotation\nrevision, title, description, keywords, rating, color, custom fields and collection\nkeys/names. Catalog-local paths and unknown document fields are omitted. An empty\nstring means unclassified; malformed, oversized, redirected or concurrently\nchanged data throws. Pending annotation writes still belong to the author's\ncatalog journal; this read-only API reports the portable, published copy.\n"
-    },
-    {
       "id": "b000056",
       "kind": "blank",
-      "start_line": 201,
-      "end_line": 201,
+      "start_line": 197,
+      "end_line": 197,
       "raw": "\n"
     },
     {
       "id": "b000057",
       "kind": "paragraph",
-      "start_line": 202,
+      "start_line": 198,
       "end_line": 206,
-      "raw": "Society's `SharedStorage::fileInformation` combines this projection with the\nverified presentation. Its explicit `ready` / `absent` / `invalid` classification\nstate prevents a damaged annotation from hiding an otherwise readable preview.\nDetails of the native, application and authenticated host interfaces are in\n[Society's file-information contract](../../iiSocietyContainer/docs/FilePresentation.md).\n"
+      "raw": "`FileCatalog::classificationDocument(absoluteAssetPath)` exposes the published\nclassification without opening or creating a catalog database and without\nreading the original payload. The bounded companion is parsed and validated by\niiFileProvider itself. The result includes the persistent file key, annotation\nrevision, title, description, keywords, rating, color, custom fields and collection\nkeys/names. Catalog-local paths and unknown document fields are omitted. An empty\nstring means unclassified; malformed, oversized, redirected or concurrently\nchanged data throws. Pending annotation writes still belong to the author's\ncatalog journal; this read-only API reports the portable, published copy.\n"
     },
     {
       "id": "b000058",
@@ -489,25 +489,39 @@
     },
     {
       "id": "b000059",
-      "kind": "heading",
+      "kind": "paragraph",
       "start_line": 208,
-      "end_line": 208,
+      "end_line": 212,
+      "raw": "Society's `SharedStorage::fileInformation` combines this projection with the\nverified presentation. Its explicit `ready` / `absent` / `invalid` classification\nstate prevents a damaged annotation from hiding an otherwise readable preview.\nDetails of the native, application and authenticated host interfaces are in\n[Society's file-information contract](../../iiSocietyContainer/docs/FilePresentation.md).\n"
+    },
+    {
+      "id": "b000060",
+      "kind": "blank",
+      "start_line": 213,
+      "end_line": 213,
+      "raw": "\n"
+    },
+    {
+      "id": "b000061",
+      "kind": "heading",
+      "start_line": 214,
+      "end_line": 214,
       "raw": "## Verification\n",
       "level": 2,
       "title": "Verification"
     },
     {
-      "id": "b000060",
+      "id": "b000062",
       "kind": "blank",
-      "start_line": 209,
-      "end_line": 209,
+      "start_line": 215,
+      "end_line": 215,
       "raw": "\n"
     },
     {
-      "id": "b000061",
+      "id": "b000063",
       "kind": "paragraph",
-      "start_line": 210,
-      "end_line": 216,
+      "start_line": 216,
+      "end_line": 222,
       "raw": "Native tests cover actual raster-to-PNG conversion, float32 PCM details/waveform,\ndomain renderer registration, external recursive intake, XML escaping, Unicode,\nsame-size/restored-mtime edits, portable embedding, source-byte preservation and\ninvalid-preview rejection. Catalog integration tests cover annotation edits,\nstrict content versions and rollback of derived companions. Source ownership,\npackage consumers, Python, Swift, platform bridges, Society regressions and their\nexact evidence boundaries are recorded in `FILE_PRESENTATION_VALIDATION.md`.\n"
     }
   ],
@@ -529,44 +543,44 @@
       "start_line": 9
     },
     {
-      "block_id": "b000021",
+      "block_id": "b000023",
       "parent_id": "b000001",
       "level": 2,
       "title": "Content support and limits",
       "anchor": "content-support-and-limits",
-      "start_line": 65
+      "start_line": 71
     },
     {
-      "block_id": "b000027",
+      "block_id": "b000029",
       "parent_id": "b000001",
       "level": 2,
       "title": "Native API and creation lifecycle",
       "anchor": "native-api-and-creation-lifecycle",
-      "start_line": 84
+      "start_line": 90
     },
     {
-      "block_id": "b000041",
+      "block_id": "b000043",
       "parent_id": "b000001",
       "level": 2,
       "title": "Society intake and consumers",
       "anchor": "society-intake-and-consumers",
-      "start_line": 141
+      "start_line": 147
     },
     {
-      "block_id": "b000053",
+      "block_id": "b000055",
       "parent_id": "b000001",
       "level": 2,
       "title": "Read-only classification",
       "anchor": "read-only-classification",
-      "start_line": 190
+      "start_line": 196
     },
     {
-      "block_id": "b000059",
+      "block_id": "b000061",
       "parent_id": "b000001",
       "level": 2,
       "title": "Verification",
       "anchor": "verification",
-      "start_line": 208
+      "start_line": 214
     }
   ],
   "indexes": {
@@ -579,51 +593,135 @@
         "context": "paragraph"
       },
       {
-        "block_id": "b000023",
-        "line": 71,
+        "block_id": "b000015",
+        "line": 45,
+        "text": "changes and normalizes only the provider's recorded attribute publication.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000021",
+        "line": 62,
+        "text": "Derived companions are published with owner-only read/write permission so their",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000025",
+        "line": 75,
+        "text": "- Backend: Swift source-only bridge; Content preview: Native Image I/O thumbnails and UTF-8 text/information cards using the same portable schema",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000025",
+        "line": 76,
+        "text": "- Backend: iiSocietyHelper domain adapter; Content preview: Bounded, read-only IISC frame-0 composites through the existing iiSharedCanvas renderer and PNG encoder",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000025",
+        "line": 77,
         "text": "- Backend: Unsupported, corrupt or over-budget content; Content preview: Explicit `information` card; never labeled as a rendered image/document",
         "basis": "lexical_match",
         "context": "list"
       },
       {
-        "block_id": "b000031",
-        "line": 97,
+        "block_id": "b000027",
+        "line": 80,
+        "text": "bytes at most 1 MiB. Image/document decoding is admitted only up to 32 MiB source",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000027",
+        "line": 83,
+        "text": "Waveforms describe whether they cover all samples or only the leading sample",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000027",
+        "line": 87,
+        "text": "An information card written by the source-only Swift bridge receives one native",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000033",
+        "line": 103,
         "text": "Use `find_package(iiFileProviderNative 0.7 CONFIG REQUIRED)` and link",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000035",
-        "line": 118,
-        "text": "bookkeeping do not create recursive previews through generic stream hooks.",
+        "line": 116,
+        "text": "read-only name queries. The native library is loaded on the first completed write.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000037",
-        "line": 129,
+        "line": 124,
+        "text": "bookkeeping do not create recursive previews through generic stream hooks.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000039",
+        "line": 135,
         "text": "companion after cancelling work. Unrelated companion files are never overwritten",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000047",
-        "line": 161,
+        "block_id": "b000041",
+        "line": 140,
+        "text": "`presentation KEY` command expose verified detail/preview JSON. The metadata-only",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000049",
+        "line": 167,
         "text": "`Presentation::setRenderer(\".iisc\", renderer)`. The provider never imports or links",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000049",
-        "line": 172,
+        "block_id": "b000051",
+        "line": 178,
         "text": "rendering detached data, and never writes the source. Presentation reacquires",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000049",
-        "line": 176,
+        "block_id": "b000051",
+        "line": 182,
         "text": "must allow a scoped writer and must not publish its old snapshot.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000051",
+        "line": 183,
+        "text": "Concurrent renderers may reuse a current validated projection. Only this",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000053",
+        "line": 189,
+        "text": "retains normal file activation. Only a validated selected local child is read;",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000057",
+        "line": 206,
+        "text": "catalog journal; this read-only API reports the portable, published copy.",
         "basis": "lexical_match",
         "context": "paragraph"
       }
@@ -631,17 +729,17 @@
     "commands": [],
     "links": [
       {
-        "block_id": "b000057",
+        "block_id": "b000059",
         "label": "Society's file-information contract",
         "target": "../../iiSocietyContainer/docs/FilePresentation.md",
         "kind": "relative",
-        "line": 206
+        "line": 212
       }
     ],
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true
