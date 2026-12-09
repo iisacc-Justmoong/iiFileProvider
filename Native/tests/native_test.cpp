@@ -1,6 +1,7 @@
 #include <fstream>
 #include <iiFileProviderNative.h>
 #include <iostream>
+#include <limits>
 #include <iiFileProviderPresentation.h>
 #include <iiFileProviderStorage.h>
 #include <stdexcept>
@@ -47,6 +48,9 @@ int main(int argc, char **argv) try {
     File::write(path, "changed");
     auto input = File::openRead(path);
     check(input->seek(2) && input->read(5) == "anged");
+    const auto previousPosition = input->pos();
+    check(!input->seek((std::numeric_limits<std::uint64_t>::max)()));
+    check(input->pos() == previousPosition);
     std::filesystem::permissions(path, std::filesystem::perms::owner_read |
                                            std::filesystem::perms::owner_write);
     check(input->seek(0));

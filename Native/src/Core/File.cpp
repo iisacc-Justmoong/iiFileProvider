@@ -8,6 +8,11 @@
 #include <random>
 #include <system_error>
 #ifdef _WIN32
+// Keep Windows' function-like min/max macros out of this translation unit;
+// the file size and seek bounds below use the standard C++ limits interface.
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 #else
 #include <fcntl.h>

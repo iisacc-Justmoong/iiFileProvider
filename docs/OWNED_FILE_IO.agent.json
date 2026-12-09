@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/OWNED_FILE_IO.md",
-    "sha256": "03bbdb73ca29211a8da16a2a2267bee29cf9160b12e5662e66ec65b276088bf4",
-    "bytes": 9887,
-    "line_count": 139,
+    "sha256": "abe525a63b244ab7030749106a7cc7a5b1f6ee0d050877714a2a38d928b91ea3",
+    "bytes": 10702,
+    "line_count": 155,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -452,6 +452,101 @@
       "start_line": 137,
       "end_line": 139,
       "raw": "참조 계약: [Qt 파일 장치](https://doc.qt.io/qt-6.8/qfile.html),\n[Qt 안전 저장](https://doc.qt.io/qt-6.8/qsavefile.html),\n[Qt QIODevice](https://doc.qt.io/qt-6.8/qiodevice.html).\n"
+    },
+    {
+      "id": "b000052",
+      "kind": "blank",
+      "start_line": 140,
+      "end_line": 140,
+      "raw": "\n"
+    },
+    {
+      "id": "b000053",
+      "kind": "blank",
+      "start_line": 141,
+      "end_line": 141,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 142,
+      "end_line": 142,
+      "raw": "## Windows 파일 입출력의 경계\n",
+      "level": 2,
+      "title": "Windows 파일 입출력의 경계",
+      "id": "b000054"
+    },
+    {
+      "id": "b000055",
+      "kind": "blank",
+      "start_line": 143,
+      "end_line": 143,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 144,
+      "end_line": 148,
+      "raw": "Windows 원본 파일은 시스템 헤더의 `min`·`max` 매크로를 자체 구현 파일 안에서\n차단해 표준 라이브러리의 크기·위치 한계를 사용할 수 있도록 한다. 공개 헤더와\n호출자의 매크로 설정은 변경하지 않는다. 읽기 위치가 표현 가능한 범위를 넘으면\n요청을 거부하고 기존 위치를 유지한다. macOS 빌드와 자동 검사 및 Windows CI는\n각각 독립된 검증이며 한 결과를 다른 플랫폼의 성공으로 간주하지 않는다.\n",
+      "id": "b000056"
+    },
+    {
+      "id": "b000057",
+      "kind": "blank",
+      "start_line": 149,
+      "end_line": 149,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 150,
+      "end_line": 150,
+      "raw": "---\n",
+      "id": "b000058"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 151,
+      "end_line": 151,
+      "raw": "수정: Codex (GPT-6) · 2026-12-09 22:56 KST · Windows 헤더 호환과 읽기 위치 경계 계약 기록\n",
+      "id": "b000059"
+    },
+    {
+      "id": "b000060",
+      "kind": "blank",
+      "start_line": 152,
+      "end_line": 152,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 153,
+      "end_line": 153,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000061"
+    },
+    {
+      "id": "b000062",
+      "kind": "blank",
+      "start_line": 154,
+      "end_line": 154,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 155,
+      "end_line": 155,
+      "raw": "- 변경: Codex | 2026-12-09T22:56:00+09:00 | Windows 헤더 호환과 읽기 위치 경계 계약 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-09T22:56:00+09:00 | Windows 헤더 호환과 읽기 위치 경계 계약 기록.",
+          "checked": null
+        }
+      ],
+      "id": "b000063"
     }
   ],
   "outline": [
@@ -502,6 +597,22 @@
       "title": "2026-10-27 검증 결과",
       "anchor": "2026-10-27-검증-결과",
       "start_line": 106
+    },
+    {
+      "block_id": "b000054",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "Windows 파일 입출력의 경계",
+      "anchor": "windows-파일-입출력의-경계",
+      "start_line": 142
+    },
+    {
+      "block_id": "b000061",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 153
     }
   ],
   "indexes": {
@@ -659,6 +770,20 @@
         "text": "전체 SDK의 타겟 링크나 타겟 운영체제에서의 실행 검증을 의미하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
+      },
+      {
+        "block_id": "b000056",
+        "line": 146,
+        "text": "호출자의 매크로 설정은 변경하지 않는다. 읽기 위치가 표현 가능한 범위를 넘으면",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000056",
+        "line": 148,
+        "text": "각각 독립된 검증이며 한 결과를 다른 플랫폼의 성공으로 간주하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
       }
     ],
     "commands": [],
@@ -688,8 +813,8 @@
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
-    "version": "1.0.0+manual-sync",
+    "generator": "codex-document-projection",
+    "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true
   }

@@ -137,3 +137,19 @@ Android Qt 어댑터의 실제 JNI/content URI 분기도 NDK와 Qt Android 헤�
 참조 계약: [Qt 파일 장치](https://doc.qt.io/qt-6.8/qfile.html),
 [Qt 안전 저장](https://doc.qt.io/qt-6.8/qsavefile.html),
 [Qt QIODevice](https://doc.qt.io/qt-6.8/qiodevice.html).
+
+
+## Windows 파일 입출력의 경계
+
+Windows 원본 파일은 시스템 헤더의 `min`·`max` 매크로를 자체 구현 파일 안에서
+차단해 표준 라이브러리의 크기·위치 한계를 사용할 수 있도록 한다. 공개 헤더와
+호출자의 매크로 설정은 변경하지 않는다. 읽기 위치가 표현 가능한 범위를 넘으면
+요청을 거부하고 기존 위치를 유지한다. macOS 빌드와 자동 검사 및 Windows CI는
+각각 독립된 검증이며 한 결과를 다른 플랫폼의 성공으로 간주하지 않는다.
+
+---
+수정: Codex (GPT-6) · 2026-12-09 22:56 KST · Windows 헤더 호환과 읽기 위치 경계 계약 기록
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-09T22:56:00+09:00 | Windows 헤더 호환과 읽기 위치 경계 계약 기록.
