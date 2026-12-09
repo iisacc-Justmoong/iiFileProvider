@@ -15,6 +15,10 @@
 #include <sys/stat.h>
 #ifdef _WIN32
 #include <io.h>
+// Keep Windows macros local to the system header from obscuring std::min.
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 #else
 #include <unistd.h>

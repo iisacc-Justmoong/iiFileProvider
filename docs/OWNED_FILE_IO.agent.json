@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/OWNED_FILE_IO.md",
-    "sha256": "abe525a63b244ab7030749106a7cc7a5b1f6ee0d050877714a2a38d928b91ea3",
-    "bytes": 10702,
-    "line_count": 155,
+    "sha256": "877ebe384f798d3c9799d5b68e1ee9dc790e88b4e7bf398fb4571d618fa61d1d",
+    "bytes": 11050,
+    "line_count": 160,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -486,42 +486,42 @@
     {
       "kind": "paragraph",
       "start_line": 144,
-      "end_line": 148,
-      "raw": "Windows 원본 파일은 시스템 헤더의 `min`·`max` 매크로를 자체 구현 파일 안에서\n차단해 표준 라이브러리의 크기·위치 한계를 사용할 수 있도록 한다. 공개 헤더와\n호출자의 매크로 설정은 변경하지 않는다. 읽기 위치가 표현 가능한 범위를 넘으면\n요청을 거부하고 기존 위치를 유지한다. macOS 빌드와 자동 검사 및 Windows CI는\n각각 독립된 검증이며 한 결과를 다른 플랫폼의 성공으로 간주하지 않는다.\n",
+      "end_line": 149,
+      "raw": "Windows 파일 입출력과 장치 구현은 시스템 헤더의 `min`·`max` 매크로를 각 구현 파일 안에서\n차단해 표준 라이브러리의 크기·위치 한계를 사용할 수 있도록 한다. 공개 헤더와\n호출자의 매크로 설정은 변경하지 않는다. 읽기 위치가 표현 가능한 범위를 넘으면\n요청을 거부하고 기존 위치를 유지한다. 크기를 줄일 때 현재 위치가 끝을 넘으면\n위치를 새 끝에 맞춘다. macOS 빌드와 자동 검사 및 Windows CI는\n각각 독립된 검증이며 한 결과를 다른 플랫폼의 성공으로 간주하지 않는다.\n",
       "id": "b000056"
     },
     {
       "id": "b000057",
       "kind": "blank",
-      "start_line": 149,
-      "end_line": 149,
+      "start_line": 150,
+      "end_line": 150,
       "raw": "\n"
     },
     {
       "kind": "thematic_break",
-      "start_line": 150,
-      "end_line": 150,
+      "start_line": 151,
+      "end_line": 151,
       "raw": "---\n",
       "id": "b000058"
     },
     {
       "kind": "paragraph",
-      "start_line": 151,
-      "end_line": 151,
+      "start_line": 152,
+      "end_line": 152,
       "raw": "수정: Codex (GPT-6) · 2026-12-09 22:56 KST · Windows 헤더 호환과 읽기 위치 경계 계약 기록\n",
       "id": "b000059"
     },
     {
       "id": "b000060",
       "kind": "blank",
-      "start_line": 152,
-      "end_line": 152,
+      "start_line": 153,
+      "end_line": 153,
       "raw": "\n"
     },
     {
       "kind": "heading",
-      "start_line": 153,
-      "end_line": 153,
+      "start_line": 154,
+      "end_line": 154,
       "raw": "## 작성·변경 기록\n",
       "level": 2,
       "title": "작성·변경 기록",
@@ -530,14 +530,14 @@
     {
       "id": "b000062",
       "kind": "blank",
-      "start_line": 154,
-      "end_line": 154,
+      "start_line": 155,
+      "end_line": 155,
       "raw": "\n"
     },
     {
       "kind": "list",
-      "start_line": 155,
-      "end_line": 155,
+      "start_line": 156,
+      "end_line": 156,
       "raw": "- 변경: Codex | 2026-12-09T22:56:00+09:00 | Windows 헤더 호환과 읽기 위치 경계 계약 기록.\n",
       "items": [
         {
@@ -547,6 +547,41 @@
         }
       ],
       "id": "b000063"
+    },
+    {
+      "id": "b000064",
+      "kind": "blank",
+      "start_line": 157,
+      "end_line": 157,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 158,
+      "end_line": 158,
+      "raw": "수정: Codex (GPT-6) · 2026-12-09 23:20 KST · Windows 장치의 매크로 충돌과 크기 변경 위치 계약 추가\n",
+      "id": "b000065"
+    },
+    {
+      "id": "b000066",
+      "kind": "blank",
+      "start_line": 159,
+      "end_line": 159,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 160,
+      "end_line": 160,
+      "raw": "- 변경: Codex | 2026-12-09T23:20:00+09:00 | Windows 장치의 매크로 충돌과 크기 변경 위치 계약 추가.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-09T23:20:00+09:00 | Windows 장치의 매크로 충돌과 크기 변경 위치 계약 추가.",
+          "checked": null
+        }
+      ],
+      "id": "b000067"
     }
   ],
   "outline": [
@@ -612,7 +647,7 @@
       "level": 2,
       "title": "작성·변경 기록",
       "anchor": "작성변경-기록",
-      "start_line": 153
+      "start_line": 154
     }
   ],
   "indexes": {
@@ -780,7 +815,7 @@
       },
       {
         "block_id": "b000056",
-        "line": 148,
+        "line": 149,
         "text": "각각 독립된 검증이며 한 결과를 다른 플랫폼의 성공으로 간주하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
