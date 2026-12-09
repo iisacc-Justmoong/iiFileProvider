@@ -272,9 +272,9 @@ Includes `CMAKE_PREFIX_PATH` installation path and SDK path at Qt. Provides only
 
 SPDX-License-Identifier: Apache-2.0
 
-Self-written code and documents of iiFileProvider are distributed under the Apache License 2.0. The full terms follow [LICENSE](LICENSE).
+iiFileProvider is licensed under the [Apache License 2.0](LICENSE) (SPDX `Apache-2.0`). The copyright notice is `Copyright (c) 2026 iisacc`; attribution is in [NOTICE](NOTICE). See [docs/License.md](docs/License.md) for the Korean statement.
 
-External libraries including Qt and third-party code with separate notices maintain their own licenses. This project's license declaration does not replace the corresponding third-party license.
+External and adapted code retains its original notices, including Qt, utf8proc, nlohmann/json, stb, SQLite, and the MIT-licensed iisacc engineering counterpart.
 
 <a id="계정-프로필-동기화"></a>
 
@@ -369,3 +369,10 @@ scoped document access and cooperative locks, chunked writes, atomic commits,
 linked-asset probes and raw or versioned preset storage. C++ and Python callers
 supply paths, handles, limits and a native library explicitly. See
 [document workflow contracts](docs/DOCUMENT_WORKFLOWS.md).
+
+---
+수정: Codex (GPT-6) · 2026-12-10 02:33 KST · 병합 충돌과 원본 라이선스 고지 보존
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-10T02:33:15+09:00 | 병합 충돌을 정리하고 라이선스 고지를 동기화.

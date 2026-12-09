@@ -13,15 +13,15 @@
     {
       "document_id": "urn:iisacc:document:74eaed03ecb19e8ef24aa347b6ad6d36cb83f8c617fecf938ba37bb07df93996",
       "source": "AGENT.md",
-      "agent_json": "docs/Entrypoints/AGENT.agent.json",
-      "source_sha256": "4eef0f96be3ff785cc8cc02ab18ac9d73f2d961a20c8b92627c12b32ec2d7ed5",
+      "agent_json": "docs/entrypoints/AGENT.agent.json",
+      "source_sha256": "d5cf7b64cdc5f92b364a98381e977116ce29d1e9636feeb15d31a00c1fa5b797",
       "role": "instructions"
     },
     {
       "document_id": "urn:iisacc:document:5797ead501c746517216ed8d6d5630cfdbb91260e8c50f5e0d6c85a3fba0d996",
       "source": "README.md",
-      "agent_json": "docs/Entrypoints/README.agent.json",
-      "source_sha256": "5ab6b17c9fd9052a99db0dc84303b471078f51be37a0eb0f5f236a22529f134a",
+      "agent_json": "docs/entrypoints/README.agent.json",
+      "source_sha256": "ba433c717b242aad1a83ed36adddbbac66f38dbfe42682bfb05430ee1f8fead2",
       "role": "overview"
     },
     {
@@ -217,7 +217,7 @@
       "document_id": "urn:iisacc:document:c0e65809de0516f804d0676b41f27be6b1b92e29197bf5811dccdf108b32d4bf",
       "source": "docs/README.md",
       "agent_json": "docs/README.agent.json",
-      "source_sha256": "1c6da8fc78c7067595e96e45158c45f5a36dc98880ab3ecdf64556a14a87446a",
+      "source_sha256": "a6d7f7364df33e7205157aec25723a94efe852cc278742b97b5edb0908cc0fee",
       "role": "overview"
     },
     {
@@ -265,9 +265,16 @@
     {
       "document_id": "urn:iisacc:document:3b8af4f83e5d362a279bf7ada903ad564fc9cc87872b00acea715ca9d8a861b8",
       "source": "example/README.md",
-      "agent_json": "docs/Mirrors/Example/README.agent.json",
+      "agent_json": "docs/mirrors/example/README.agent.json",
       "source_sha256": "97a037fbff0fd1a51c02dd9c9747fddfb7c3764a5b21bbdb77b462e72f804720",
       "role": "overview"
+    },
+    {
+      "document_id": "urn:iisacc:document:280077cc630a61f00e9a6d6dce62d9cb6b9549aea11a71e08d88ab1b3783ef22",
+      "source": "docs/License.md",
+      "agent_json": "docs/License.agent.json",
+      "source_sha256": "8578fa4d953fb9096ccac2230b7dbb1379626fb23c3f223d03fdf7a135fcd4c7",
+      "role": "guide"
     }
   ],
   "layout": {
@@ -278,7 +285,7 @@
     "source_authority": "markdown"
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true

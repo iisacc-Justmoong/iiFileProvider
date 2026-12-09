@@ -13,15 +13,15 @@
     {
       "document_id": "urn:iisacc:document:157aa969ca216318f3dd79b7e5eda59f01899165873ab39ac76fdafa9e1c0bb8",
       "source": "AGENT.md",
-      "agent_json": "docs/Entrypoints/AGENT.agent.json",
+      "agent_json": "docs/entrypoints/AGENT.agent.json",
       "source_sha256": "df4324e154dccaa5a35267b32d1bb318797639ced5975d7e1a52866aa886a2d9",
       "role": "instructions"
     },
     {
       "document_id": "urn:iisacc:document:194fb80a7c4a6410e043a5a7031152ffc9343e1669bdb6f9be781c2c04fd6ac7",
       "source": "README.md",
-      "agent_json": "docs/Entrypoints/README.agent.json",
-      "source_sha256": "156e5e1bbe10ea17d6cf7823ed60633b331e5e6022e68d117fab62e36871dc2c",
+      "agent_json": "docs/entrypoints/README.agent.json",
+      "source_sha256": "ef28881b9c6165a131ae9f442f11f7440660f37a56f4d4a5ed6b52eeba94a571",
       "role": "overview"
     },
     {
@@ -68,7 +68,7 @@
     "source_authority": "markdown"
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true
