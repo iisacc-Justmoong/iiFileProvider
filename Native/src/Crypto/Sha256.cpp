@@ -1,5 +1,4 @@
-// Adapted from the iisacc engineering counterpart. The preserved notice is Apache-2.0.
-// SPDX-License-Identifier: Apache-2.0
+// Adapted from iisacc MIT engineering counterpart; full notice preserved.
 #include "Sha256_p.h"
 #include <algorithm>
 #include <bit>

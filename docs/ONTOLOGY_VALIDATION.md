@@ -4,17 +4,15 @@
 
 ## 실행 결과
 
-| 검증 | 결과 | 로그 |
-| --- | --- | --- |
-| API 미구현 상태 확인 | 테스트의 헤더 탐색 실패를 먼저 기록 | `build/ontology-red-contract.log` |
-| 전체 Release 빌드 | 성공 | `build/ontology-configure.log`, `build/ontology-build.log` |
-| 전체 모듈 회귀 | 45/45 통과, 240.82초 | `build/ontology-full-ctest.log` |
-| 최종 보강 후 온톨로지 회귀 | 3/3 통과, 21.51초 | `build/ontology-final-contract-ctest.log` |
-| Qt·Native·CoreIO 없는 독립 빌드 | 성공, 관련 회귀 9/9 통과 | `build/ontology-qt-free-*.log` |
-| 설치된 헤더·라이브러리만 사용하는 별도 소비자 | 7/7 통과, 90.25초 | `build/ontology-consumer-*.log` |
-| 최종 소스의 번들 SQLite 빌드·설치·재배치 | 소비자 5/5 통과, 외부 검증 71.33초 | `build/ontology-portable-final-ctest.log` |
-| Qt 없는 실행 파일의 동적 의존성 | 시스템 SQLite·libc++·libSystem만 확인 | `otool -L`로 독립 테스트와 설치 소비자 확인 |
-| SDK 의존성 방향·SDK/Product 파일 생성 경계 | 통과 | 전체 회귀의 `dependency_direction`, `workspace_creation` |
+- 검증: API 미구현 상태 확인; 결과: 테스트의 헤더 탐색 실패를 먼저 기록; 로그: `build/ontology-red-contract.log`
+- 검증: 전체 Release 빌드; 결과: 성공; 로그: `build/ontology-configure.log`, `build/ontology-build.log`
+- 검증: 전체 모듈 회귀; 결과: 45/45 통과, 240.82초; 로그: `build/ontology-full-ctest.log`
+- 검증: 최종 보강 후 온톨로지 회귀; 결과: 3/3 통과, 21.51초; 로그: `build/ontology-final-contract-ctest.log`
+- 검증: Qt·Native·CoreIO 없는 독립 빌드; 결과: 성공, 관련 회귀 9/9 통과; 로그: `build/ontology-qt-free-*.log`
+- 검증: 설치된 헤더·라이브러리만 사용하는 별도 소비자; 결과: 7/7 통과, 90.25초; 로그: `build/ontology-consumer-*.log`
+- 검증: 최종 소스의 번들 SQLite 빌드·설치·재배치; 결과: 소비자 5/5 통과, 외부 검증 71.33초; 로그: `build/ontology-portable-final-ctest.log`
+- 검증: Qt 없는 실행 파일의 동적 의존성; 결과: 시스템 SQLite·libc++·libSystem만 확인; 로그: `otool -L`로 독립 테스트와 설치 소비자 확인
+- 검증: SDK 의존성 방향·SDK/Product 파일 생성 경계; 결과: 통과; 로그: 전체 회귀의 `dependency_direction`, `workspace_creation`
 
 전체 회귀 후 실수 ±0의 동일 값 처리, 검증 중 동일 속성·타입 판정 재사용, SQL 조회 계획 확인을 보강했다. 해당 최종 소스는 온톨로지 3개 회귀, 독립 빌드 9개, 설치 소비자 7개, 번들 SQLite 소비자 5개로 다시 검증했다. 이미 통과한 다른 기능의 회귀는 불필요하게 반복하지 않았다. 전체 Qt 어댑터 회귀는 현재 빌드 라이브러리를 우선하는 `DYLD_LIBRARY_PATH="$PWD/build/Native:$PWD/build"`에서 수행했다.
 

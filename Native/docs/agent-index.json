@@ -21,7 +21,7 @@
       "document_id": "urn:iisacc:document:194fb80a7c4a6410e043a5a7031152ffc9343e1669bdb6f9be781c2c04fd6ac7",
       "source": "README.md",
       "agent_json": "docs/entrypoints/README.agent.json",
-      "source_sha256": "5156cbb8dccd3985292a32a8eaa0e39733255922274d5d77dadbb2d46d94aad0",
+      "source_sha256": "ef28881b9c6165a131ae9f442f11f7440660f37a56f4d4a5ed6b52eeba94a571",
       "role": "overview"
     },
     {
@@ -42,7 +42,7 @@
       "document_id": "urn:iisacc:document:71ed9d982dd7fc51396242b3a2138bc985e1629e6ed3ecf60dd9a1b5dfd9e838",
       "source": "docs/README.md",
       "agent_json": "docs/README.agent.json",
-      "source_sha256": "457f53e46c21be5131eda7e21e87173629f026e51b2247bb180c6102ffeebb2b",
+      "source_sha256": "38b66876ce2075585ef388e5aa6290597a659b82af8927dcab1b37c772f355fa",
       "role": "overview"
     },
     {
@@ -56,7 +56,7 @@
       "document_id": "urn:iisacc:document:cefbc0ff4414e47f764a0d98142949630d93f384259dfa4cdd2ef6bab96296b0",
       "source": "docs/documentation-structure.md",
       "agent_json": "docs/documentation-structure.agent.json",
-      "source_sha256": "82651b951f2872aedbde89f434b87559121b8becd73fb67906d1e02c66eadd93",
+      "source_sha256": "0b8574b250000a0f60dc7ed9bedb30ef03838b445614d1c5a85bb24f064b6f63",
       "role": "guide"
     }
   ],
@@ -68,7 +68,7 @@
     "source_authority": "markdown"
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true

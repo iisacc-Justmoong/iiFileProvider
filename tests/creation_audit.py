@@ -3,6 +3,7 @@ import importlib.util
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 spec = importlib.util.spec_from_file_location("creation_audit", Path(__file__).resolve().parents[1] / "tools/audit_file_creation.py")
 audit = importlib.util.module_from_spec(spec)
@@ -58,6 +59,35 @@ class CreationAuditTest(unittest.TestCase):
             self.assertEqual(len(report["violations"]), 3)
             self.assertEqual(report["unreadable"], [])
             self.assertEqual(report["counts"]["fixture"], 1)
+
+    def test_candidate_search_only_opens_enumerated_runtime_files(self):
+        if not audit.shutil.which("rg"): self.skipTest("Native rg is optional")
+        with tempfile.TemporaryDirectory(dir=WORK) as folder:
+            root=Path(folder)
+            paths=("SDK/Example/src/writer.cpp", "Product/.Deprecated/Old/src/save.cpp",
+                   "Product/App/tests/fixture.cpp", "Product/App/.recovery/old.cpp")
+            for relative in paths:
+                path=root/relative;path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_text("QSaveFile output(path);\n")
+            real_run=audit.subprocess.run
+            with mock.patch.object(audit.subprocess,"run",wraps=real_run) as calls:
+                report=audit.audit(root)
+            searches=[call.args[0] for call in calls.call_args_list
+                      if "--files-with-matches" in call.args[0]]
+            self.assertTrue(searches)
+            searched=[Path(value) for command in searches for value in command[command.index("--")+1:]]
+            self.assertEqual(set(searched),{root/paths[0],root/paths[1]})
+            self.assertEqual(len(report["violations"]),2)
+            self.assertEqual(report["unreadable"],[])
+
+    def test_candidate_search_failure_is_not_a_clean_audit(self):
+        if not audit.shutil.which("rg"): self.skipTest("Native rg is optional")
+        with tempfile.TemporaryDirectory(dir=WORK) as folder:
+            root=Path(folder);path=root/"SDK/Example/src/writer.cpp"
+            path.parent.mkdir(parents=True);path.write_text("QSaveFile output(path);\n")
+            with mock.patch.object(audit.subprocess,"run",side_effect=audit.subprocess.TimeoutExpired("rg",30)):
+                report=audit.audit(root)
+            self.assertTrue(report["unreadable"])
 
 
 if __name__ == "__main__":

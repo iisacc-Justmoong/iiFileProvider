@@ -65,6 +65,16 @@ CLI installs as `bin/ii-file-provider`.
 
 ## Creation and editing
 
+For a caller-controlled atomic replacement of a legacy classified file, a
+replacement guard pins the current catalog revision, native identity and exact
+portable companion before the write. A separately observed candidate can then
+be rebound without ingesting its bytes or changing the classification key. The
+caller must serialize the write and perform the replacement itself; these
+checks cannot identify an uncooperative external writer. Catalog and companion
+publication use the existing pending-publication recovery contract. A crash
+between the native replacement and catalog commit can still require explicit
+reconciliation; it must never silently adopt another file.
+
 ```cpp
 #include <FileCatalog.h>
 #include <ostream>

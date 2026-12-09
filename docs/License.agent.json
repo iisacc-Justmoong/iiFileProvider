@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/License.md",
-    "sha256": "0dc8922f8b2f5ce8dab8955f3dac79f59ba6988a3200fac1075e3199466e0b95",
-    "bytes": 691,
-    "line_count": 9,
+    "sha256": "8578fa4d953fb9096ccac2230b7dbb1379626fb23c3f223d03fdf7a135fcd4c7",
+    "bytes": 893,
+    "line_count": 14,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -67,11 +67,11 @@
       "raw": "\n"
     },
     {
-      "id": "b000007",
       "kind": "paragraph",
       "start_line": 7,
       "end_line": 7,
-      "raw": "`Product`에 있는 iisacc 제품은 GNU Affero General Public License 3.0 이후 버전(AGPL-3.0-or-later)으로 배포한다.\n"
+      "raw": "제3자와 벤더 코드는 각자의 원래 라이선스를 유지한다. iisacc 엔지니어링 counterpart에서 가져온 코드의 MIT 원문도 보존한다. Qt, utf8proc, nlohmann-json, stb, SQLite가 여기에 포함된다.\n",
+      "id": "b000007"
     },
     {
       "id": "b000008",
@@ -81,11 +81,55 @@
       "raw": "\n"
     },
     {
-      "id": "b000009",
-      "kind": "paragraph",
+      "kind": "thematic_break",
       "start_line": 9,
       "end_line": 9,
-      "raw": "제3자와 벤더 코드는 각자의 원래 라이선스를 유지한다. Qt, utf8proc, nlohmann-json, stb, SQLite가 여기에 포함된다.\n"
+      "raw": "---\n",
+      "id": "b000009"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 10,
+      "end_line": 10,
+      "raw": "수정: Codex (GPT-6) · 2026-12-10 02:33 KST · 병합 충돌과 원본 라이선스 고지 보존\n",
+      "id": "b000010"
+    },
+    {
+      "id": "b000011",
+      "kind": "blank",
+      "start_line": 11,
+      "end_line": 11,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 12,
+      "end_line": 12,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000012"
+    },
+    {
+      "id": "b000013",
+      "kind": "blank",
+      "start_line": 13,
+      "end_line": 13,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 14,
+      "end_line": 14,
+      "raw": "- 변경: Codex | 2026-12-10T02:33:15+09:00 | 병합 충돌을 정리하고 라이선스 고지를 동기화.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-10T02:33:15+09:00 | 병합 충돌을 정리하고 라이선스 고지를 동기화.",
+          "checked": null
+        }
+      ],
+      "id": "b000014"
     }
   ],
   "outline": [
@@ -96,10 +140,26 @@
       "title": "라이선스",
       "anchor": "라이선스",
       "start_line": 1
+    },
+    {
+      "block_id": "b000012",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 12
     }
   ],
   "indexes": {
-    "directive_candidates": [],
+    "directive_candidates": [
+      {
+        "block_id": "b000007",
+        "line": 7,
+        "text": "제3자와 벤더 코드는 각자의 원래 라이선스를 유지한다. iisacc 엔지니어링 counterpart에서 가져온 코드의 MIT 원문도 보존한다. Qt, utf8proc, nlohmann-json, stb, SQLite가 여기에 포함된다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      }
+    ],
     "commands": [],
     "links": [
       {
@@ -127,7 +187,7 @@
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true

@@ -1,6 +1,4 @@
-#include <ObjectStore.h>
-#include <OntologyFileSystem.h>
-#include <ObjectPackager.h>
+#include <iiFileProvider>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -66,6 +64,14 @@ int main() {
             const auto session=documents.beginSession({"local:test","editor","Editor"},"device","installed document");
             const auto captured=documents.importDocument(root/"source","files/source",{"source"},session.key);
             if(captured.file.sha256!=captured.original.record.sha256 || documents.original(captured.file.key).record.key!=captured.original.record.key)return 14;
+            {std::ofstream next(root/"successor",std::ios::binary);next<<"installed replacement";}
+            const auto identity=iiFileProvider::ObjectSource::inspect(root/"successor");
+            const iiFileProvider::ObjectRevisionGuard guard{captured.file.key,captured.file.version,captured.file.validationKey};
+            const auto replacement=documents.replaceDocument(root/"successor","files/source",guard,identity,{"successor"},session.key);
+            const auto bySuccessor=documents.replacementFor(replacement.replacement.file.key);
+            if(replacement.replacement.file.key==captured.file.key || !replacement.previous.deleted ||
+               !documents.validateReplacement(replacement.event.sequence,true) || documents.replacements().size()!=1 ||
+               !bySuccessor || bySuccessor->sequence!=replacement.event.sequence || iifp_objects_api_version()!=1)return 15;
             documents.endSession(session.key);
         }
         {

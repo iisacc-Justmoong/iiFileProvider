@@ -14,29 +14,27 @@ The final source audit counts 2463 runtime files, 60 bootstrap/development files
 
 Focused corrections were rerun after fixing the relevant boundary. A row with a rerun means every listed case passed across the full run and its corrective rerun; it does not imply repeating unrelated hardware/GUI execution.
 
-| Module | Passed/tested | Evidence scope |
-| --- | --- | --- |
-| LVRS | 56/56 | full source suite |
-| iiAudioGen | 8/8 | full source suite |
-| iiCalendar | 13/13 | full source suite |
-| iiCameraIntegration | 21/21 | full source suite |
-| iiFileProvider | 31/31 | full source suite; relocated worker discovery rerun |
-| iiGraphicAdjust | 163/163 | full source suite |
-| iiLicenseManager | 3/3 | full source suite |
-| iiLocalDiffusion | 10/10 | focused output/video/checkpoint/archive/installer suite |
-| iiLocalLLM | 34/34 | focused file/agent suite; two strict wire tests rerun on shorter socket paths |
-| iiPaintEngine | 45/45 | full source suite |
-| iiPhotoLibrary | 8/8 | full source suite |
-| iiSDKBuilder | 12/12 | full source suite |
-| iiSDKCore | 34/34 | full source suite |
-| iiWebServer | 10/10 | full source suite |
-| iiSharedCanvas | 63/63 | full source suite |
-| iiSocietyContainer | 31/31 | full source suite; corrected iOS package rerun |
-| iiSocietyGeneration | 1/1 | full source suite |
-| iiSocietyHelper | 11/11 | full source suite |
-| iiSocietyMonitor | 2/2 | full source suite |
-| iiSocietySync | 12/12 | full source suite |
-| iiUpdateManager | 5/5 | full source suite |
+- Module: LVRS; Passed/tested: 56/56; Evidence scope: full source suite
+- Module: iiAudioGen; Passed/tested: 8/8; Evidence scope: full source suite
+- Module: iiCalendar; Passed/tested: 13/13; Evidence scope: full source suite
+- Module: iiCameraIntegration; Passed/tested: 21/21; Evidence scope: full source suite
+- Module: iiFileProvider; Passed/tested: 31/31; Evidence scope: full source suite; relocated worker discovery rerun
+- Module: iiGraphicAdjust; Passed/tested: 163/163; Evidence scope: full source suite
+- Module: iiLicenseManager; Passed/tested: 3/3; Evidence scope: full source suite
+- Module: iiLocalDiffusion; Passed/tested: 10/10; Evidence scope: focused output/video/checkpoint/archive/installer suite
+- Module: iiLocalLLM; Passed/tested: 34/34; Evidence scope: focused file/agent suite; two strict wire tests rerun on shorter socket paths
+- Module: iiPaintEngine; Passed/tested: 45/45; Evidence scope: full source suite
+- Module: iiPhotoLibrary; Passed/tested: 8/8; Evidence scope: full source suite
+- Module: iiSDKBuilder; Passed/tested: 12/12; Evidence scope: full source suite
+- Module: iiSDKCore; Passed/tested: 34/34; Evidence scope: full source suite
+- Module: iiWebServer; Passed/tested: 10/10; Evidence scope: full source suite
+- Module: iiSharedCanvas; Passed/tested: 63/63; Evidence scope: full source suite
+- Module: iiSocietyContainer; Passed/tested: 31/31; Evidence scope: full source suite; corrected iOS package rerun
+- Module: iiSocietyGeneration; Passed/tested: 1/1; Evidence scope: full source suite
+- Module: iiSocietyHelper; Passed/tested: 11/11; Evidence scope: full source suite
+- Module: iiSocietyMonitor; Passed/tested: 2/2; Evidence scope: full source suite
+- Module: iiSocietySync; Passed/tested: 12/12; Evidence scope: full source suite
+- Module: iiUpdateManager; Passed/tested: 5/5; Evidence scope: full source suite
 
 The original broad iiLocalDiffusion run had 17 failures in 107 tests. Publication collision errno, failed-output cleanup, moved temporary directories, checkpoint publication and installer fixture regressions were corrected and rerun. Remaining model-resource checks include incompatible fallback VAE family/class registration and missing `torch` in the selected test interpreter. Recent StandaloneImage/GenericDiffusers runs still report the VAE configuration error. Their strict expectations and model resource files were preserved. The complete AI suite is not green.
 

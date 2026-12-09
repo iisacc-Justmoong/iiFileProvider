@@ -17,6 +17,16 @@ static void check(bool b,const char* why){if(!b)throw std::runtime_error(why);}
 int main(int argc,char**argv)try{
  TemporaryDirectory root(argc>1?argv[1]:".");auto path=root.path()/u8"한글.bin";
  Device file;file.open(path,{.write=true,.exclusive=true});check(file.write("first",5)==5,"write");file.close();
+ {const auto hashPath=root.path()/"hash-stream.bin";File::create(hashPath,"abcXYZ");
+  Device input(false);input.open(hashPath,{.read=true,.noFollow=true});
+  check(sha256Stream(input,3)=="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        "bounded stream hash");
+  check(input.pos()==3,"hashing respects the requested byte bound");
+  check(sha256Stream(input,3)=="ade099751d2ea9f3393f0f32d20c6b980dd5d3b0989dea599b966ae0d3cd5a1e",
+        "stream hash starts at the current device position");
+  std::stop_source cancelled;cancelled.request_stop();
+  try{(void)sha256Stream(input,1,cancelled.get_token());check(false,"cancelled hash");}catch(const FileError&){}
+  input.close();check(File::read(hashPath)=="abcXYZ","hashing preserved source");}
  try{file.open(path,{.write=true,.exclusive=true});check(false,"exclusive create");}catch(const FileError&){}
  file.open(path,{.read=true,.write=true,.append=true});check(file.seek(0),"seek append");check(file.write("-tail",5)==5,"append");file.close();check(File::read(path)=="first-tail","append ignores seek");
  file.open(path,{.read=true,.write=true,.existing=true});check(file.size()==10,"size");check(file.seek(2),"seek");check(file.resize(4),"resize");check(file.pos()==2,"resize preserves position");check(file.seek(0),"rewind");char bytes[4];check(file.read(bytes,4)==4&&std::string(bytes,4)=="firs","read");

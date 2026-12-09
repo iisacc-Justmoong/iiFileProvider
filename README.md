@@ -229,7 +229,7 @@ CMake 3.24+, a C++23 compiler and SQLite 3.27+ with FTS5 are required. The defau
 
 When configured as a standalone project, the default installation path is set, so the installation path of the parent project included via `add_subdirectory()` is maintained.
 
-The script executes Release build and CTest from `build/`, installs to the default path `~/.local/SDK/iiFileProvider`, and builds and tests a separate executable that uses only the installed CMake package from `build/consumer/build/`. The bootstrap test checks return strings, C++23 compile settings, Qt 6.8.3 header version, and runtime version. The author contract test checks account mapping, detailed metadata round-trip, Unicode, invalid formats, session expiration, token binding, original exclusion, and atomic updates from both source and installed consumers. The `Authorship` test checks initial editor fixation, participant order, duplicate prevention, profile update, query copy, file restore after save, schema 1, 2 compatibility, invalid role reference, and record preservation on failure and limit exceedance from both sides. `FileLink` tests verify atomic recording of various schemes, relative addresses, string/JSON/file round-trips, encoding, additional arguments, link omission, clearing, and list preservation. Tests include native C++ executables, Python CLI/dependency checks and the existing Qt Test suites. The installer also verifies separate Catalog and Objects consumers without loading Qt.
+The script executes Release build and CTest from `build/`, installs to the default path `~/.local/SDK/iiFileProvider`, and builds and tests a separate executable that uses only the installed CMake package from `build/consumer/build/`. The bootstrap test checks return strings, C++23 compile settings, Qt 6.8.3 header version, and runtime version. The author contract test checks account mapping, detailed metadata round-trip, Unicode, invalid formats, session expiration, token binding, original exclusion, and atomic updates from both source and installed consumers. The `Authorship` test checks initial editor fixation, participant order, duplicate prevention, profile update, query copy, file restore after save, schema 1, 2 compatibility, invalid role reference, and record preservation on failure and limit exceedance from both sides. `FileLink` tests verify atomic recording of various schemes, relative addresses, string/JSON/file round-trips, encoding, additional arguments, link omission, clearing, and list preservation. Tests include native C++ contract executables and Python CLI/dependency checks registered with CTest. The installer also verifies separate Catalog and Objects consumers without loading Qt.
 
 The installer consumer configuration explicitly specifies the package directory of the current installation path, so changing `INSTALL_PREFIX` and re-running does not reuse the previous package cache.
 
@@ -272,18 +272,9 @@ Includes `CMAKE_PREFIX_PATH` installation path and SDK path at Qt. Provides only
 
 SPDX-License-Identifier: Apache-2.0
 
-iiFileProvider is an iiSDK module licensed under the
-[Apache License, Version 2.0](LICENSE) (SPDX `Apache-2.0`).
-The copyright notice is `Copyright (c) 2026 iisacc`. Attribution for this
-distribution is in [NOTICE](NOTICE). The Korean statement of the same policy
-is [docs/License.md](docs/License.md).
+iiFileProvider is licensed under the [Apache License 2.0](LICENSE) (SPDX `Apache-2.0`). The copyright notice is `Copyright (c) 2026 iisacc`; attribution is in [NOTICE](NOTICE). See [docs/License.md](docs/License.md) for the Korean statement.
 
-iisacc products under Product are licensed under the GNU Affero General
-Public License, version 3 or later (AGPL-3.0-or-later).
-
-Third-party and vendored code keeps its original license. That includes Qt,
-utf8proc, nlohmann-json, stb, and SQLite. This project's license declaration
-does not replace those notices.
+External and adapted code retains its original notices, including Qt, utf8proc, nlohmann/json, stb, SQLite, and the MIT-licensed iisacc engineering counterpart.
 
 <a id="계정-프로필-동기화"></a>
 
@@ -370,3 +361,18 @@ Source and adjacent headers are grouped by responsibility under `src/` and `Nati
 - [`SDK/iiFileProvider/example/CoreIO`](example/CoreIO/README.md)
 - [`SDK/iiFileProvider/Native`](Native/README.md)
 <!-- workspace-docs:readme:end -->
+
+## Explicit document workflows
+
+The optional native document workflow API provides separate save/export naming,
+scoped document access and cooperative locks, chunked writes, atomic commits,
+linked-asset probes and raw or versioned preset storage. C++ and Python callers
+supply paths, handles, limits and a native library explicitly. See
+[document workflow contracts](docs/DOCUMENT_WORKFLOWS.md).
+
+---
+수정: Codex (GPT-6) · 2026-12-10 02:33 KST · 병합 충돌과 원본 라이선스 고지 보존
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-10T02:33:15+09:00 | 병합 충돌을 정리하고 라이선스 고지를 동기화.

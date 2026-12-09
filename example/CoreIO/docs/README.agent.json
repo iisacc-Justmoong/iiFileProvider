@@ -10,7 +10,7 @@
   },
   "source": {
     "path": "docs/README.md",
-    "sha256": "8d18af377982ea80214a1348097901a20b3b4983c1f15b78e5176ee0b3b35e7a",
+    "sha256": "5055f5f32c0ca5e0b2717161c8c2171f060134ee755e6d09132aedfc88617d05",
     "bytes": 534,
     "line_count": 13,
     "encoding": "utf-8",
@@ -80,7 +80,7 @@
       "kind": "table",
       "start_line": 8,
       "end_line": 12,
-      "raw": "| Document | Agent JSON |\n| --- | --- |\n| [`AGENT.md`](../AGENT.md) | [JSON](entrypoints/AGENT.agent.json) |\n| [`README.md`](../README.md) | [JSON](entrypoints/README.agent.json) |\n| [`docs/documentation-structure.md`](documentation-structure.md) | [JSON](documentation-structure.agent.json) |\n",
+      "raw": "| Document | Agent JSON |\n| --- | --- |\n| [`AGENT.md`](../AGENT.md) | [JSON](Entrypoints/AGENT.agent.json) |\n| [`README.md`](../README.md) | [JSON](Entrypoints/README.agent.json) |\n| [`docs/documentation-structure.md`](documentation-structure.md) | [JSON](documentation-structure.agent.json) |\n",
       "columns": [
         "Document",
         "Agent JSON"
@@ -88,11 +88,11 @@
       "rows": [
         [
           "[`AGENT.md`](../AGENT.md)",
-          "[JSON](entrypoints/AGENT.agent.json)"
+          "[JSON](Entrypoints/AGENT.agent.json)"
         ],
         [
           "[`README.md`](../README.md)",
-          "[JSON](entrypoints/README.agent.json)"
+          "[JSON](Entrypoints/README.agent.json)"
         ],
         [
           "[`docs/documentation-structure.md`](documentation-structure.md)",
@@ -140,7 +140,7 @@
       {
         "block_id": "b000008",
         "label": "JSON",
-        "target": "entrypoints/AGENT.agent.json",
+        "target": "Entrypoints/AGENT.agent.json",
         "kind": "relative",
         "line": 10
       },
@@ -154,7 +154,7 @@
       {
         "block_id": "b000008",
         "label": "JSON",
-        "target": "entrypoints/README.agent.json",
+        "target": "Entrypoints/README.agent.json",
         "kind": "relative",
         "line": 11
       },
@@ -183,11 +183,11 @@
         "rows": [
           [
             "[`AGENT.md`](../AGENT.md)",
-            "[JSON](entrypoints/AGENT.agent.json)"
+            "[JSON](Entrypoints/AGENT.agent.json)"
           ],
           [
             "[`README.md`](../README.md)",
-            "[JSON](entrypoints/README.agent.json)"
+            "[JSON](Entrypoints/README.agent.json)"
           ],
           [
             "[`docs/documentation-structure.md`](documentation-structure.md)",

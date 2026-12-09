@@ -1,6 +1,7 @@
 #pragma once
 
 #include "FileCatalog.h"
+#include "ObjectSource.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -148,6 +149,38 @@ struct ObjectDocument {
     ObjectRecord file; // Mutable working object with its own stable identity.
     RawEnvelope original; // Immutable original bytes; annotations may be revised.
 };
+
+// A caller pins the exact current head before proposing a path-occupant change.
+// All three fields are required; a matching path alone is never authorization.
+struct ObjectRevisionGuard {
+    std::string key;
+    std::uint64_t version = 0;
+    std::string validationKey;
+};
+
+// Evidence that two independent object identities occupied the same logical
+// path in this operation. It does not assert causation, derivation or identity.
+struct ObjectReplacementEvent {
+    std::int64_t sequence = 0;
+    std::string path;
+    std::string previousKey;
+    std::uint64_t previousVersion = 0; // Published tombstone version.
+    std::string previousValidationKey;
+    std::string replacementKey;
+    std::uint64_t replacementVersion = 0; // Initial working-object version.
+    std::string replacementValidationKey;
+    std::string sessionKey;
+    std::string validationKey;
+    bool operator==(const ObjectReplacementEvent &) const = default;
+};
+
+// The committed former head, independent successor and their evidence. Both
+// immutable originals remain accessible by their respective working keys.
+struct ObjectReplacement {
+    ObjectRecord previous;
+    ObjectDocument replacement;
+    ObjectReplacementEvent event;
+};
 struct MetadataChange {
     std::string pointer; // JSON Pointer relative to the FileMetadata document.
     std::optional<std::string> beforeJson, afterJson; // Absence differs from null.
@@ -203,6 +236,30 @@ public:
     ObjectDocument importDocument(const std::filesystem::path &source, std::string logicalPath,
         const RawMetadata &metadata, const std::string &sessionKey,
         const ObjectWriteOptions &options = {});
+
+    // Atomically retire one guarded live document and capture a distinct new
+    // document at its path. The caller must independently establish that a
+    // replacement is appropriate and coordinate any separate catalog. Source
+    // identity is checked against a pinned snapshot and again before commit;
+    // the filesystem and SQLite are not one global atomic transaction.
+    ObjectReplacement replaceDocument(const std::filesystem::path &source, std::string logicalPath,
+        const ObjectRevisionGuard &expectedPrevious, const ObjectSourceIdentity &expectedSource,
+        const RawMetadata &metadata, const std::string &sessionKey, const ObjectWriteOptions &options = {});
+
+    // Page only explicitly recorded path-occupant events. Legacy packages and
+    // writes made through other APIs need not have such evidence. Each returned
+    // event is checked against both object journals and its own validation key.
+    std::vector<ObjectReplacementEvent> replacements(std::int64_t afterSequence = 0,
+                                                       std::size_t limit = 64) const;
+
+    // Find an explicitly recorded event by its new object's ID. Return no
+    // event for older packages or unrelated IDs; reject inconsistent evidence.
+    std::optional<ObjectReplacementEvent> replacementFor(const std::string &replacementKey) const;
+
+    // Validate the referenced historical metadata and event linkage. With
+    // payload=true also validate both originals and the two content revisions;
+    // hashes detect inconsistency but do not authenticate an author or intent.
+    bool validateReplacement(std::int64_t sequence, bool payload = false) const;
     RawEnvelope original(const std::string &documentKey) const;
     ObjectRecord reviseMetadata(const std::string &key, const FileMetadata &metadata,
                                std::uint64_t expectedVersion, const std::string &sessionKey);
@@ -227,6 +284,11 @@ public:
         std::uint64_t expectedVersion, const std::string &sessionKey, const ObjectWriteOptions &options);
     ObjectRecord erase(const std::string &key, std::uint64_t expectedVersion,
                        const std::string &sessionKey);
+    /// Permanently remove a guarded tombstoned document and its original,
+    /// retaining content blocks still referenced by any other object. This does
+    /// not delete a native working file; callers coordinate that separately.
+    void purgeDocument(const std::string &key, std::uint64_t expectedVersion,
+                       std::stop_token cancellation = {});
 
     std::optional<ObjectRecord> lookup(const std::string &key) const;
     std::optional<ObjectRecord> lookupPath(const std::string &logicalPath) const;

@@ -1,6 +1,7 @@
 #include "ObjectStore.h"
 #include "ObjectSqlite_p.h"
 #include "ObjectHash.h"
+#include "ObjectSource.h"
 #include "ObjectBatchRead.h"
 #include "ObjectMetadataCodec_p.h"
 #include "OntologySchema_p.h"
@@ -151,6 +152,52 @@ std::string validationKey(const ObjectRecord &r,const ObjectSession &s,const std
     if(!raw.empty()){add("iiFileProvider.RawEnvelope/1");add(raw);}
     return std::string(format)+":"+hash.finish();
 }
+
+// This additive extension is created only by an explicit replacement. Exact
+// schema matching prevents the SDK from adopting an unrelated existing table.
+constexpr const char *replacementSchema=R"SQL(CREATE TABLE object_path_replacements(
+ sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+ previous_key TEXT NOT NULL,previous_version INTEGER NOT NULL CHECK(previous_version>1),previous_validation TEXT NOT NULL,
+ replacement_key TEXT NOT NULL UNIQUE,replacement_version INTEGER NOT NULL CHECK(replacement_version=1),replacement_validation TEXT NOT NULL,
+ path TEXT NOT NULL,session_key TEXT NOT NULL REFERENCES sessions(session_key),validation_key TEXT NOT NULL,
+ UNIQUE(previous_key,previous_version),CHECK(previous_key<>replacement_key),
+ FOREIGN KEY(previous_key,previous_version) REFERENCES revisions(object_key,version),
+ FOREIGN KEY(replacement_key,replacement_version) REFERENCES revisions(object_key,version)
+))SQL";
+
+// Read-only inspection never creates an extension. Creation belongs to the
+// same transaction as the first event, so a failed publication rolls it back.
+bool replacementTable(sqlite3 *db,bool create) {
+    Query query(db,"SELECT type,sql FROM sqlite_master WHERE name='object_path_replacements'");
+    if(query.row()) {
+        if(query.text(0)!="table" || query.text(1)!=replacementSchema || query.row())fail("unknown object replacement extension");
+        return true;
+    }
+    if(!create)return false;
+    execute(db,replacementSchema);return true;
+}
+
+// Bind the path-occupancy observation to both independently validated revision
+// records. This hash detects inconsistency; it is not an authenticated signature.
+std::string replacementValidation(const std::string &container,const ObjectReplacementEvent &event) {
+    ObjectHash hash;
+    const auto add=[&hash](const std::string &value) {hash.update(std::to_string(value.size()));hash.update(":");hash.update(value);};
+    add("iiFileProvider.ObjectPathReplacement/1");add(container);add(std::to_string(event.sequence));add(event.path);
+    add(event.previousKey);add(std::to_string(event.previousVersion));add(event.previousValidationKey);
+    add(event.replacementKey);add(std::to_string(event.replacementVersion));add(event.replacementValidationKey);add(event.sessionKey);
+    return "iiFileProvider.ObjectPathReplacement/1:"+hash.finish();
+}
+
+// Decode only the compact event projection; payloads remain in object chunks.
+ObjectReplacementEvent replacementRecord(Query &q) {
+    ObjectReplacementEvent event;
+    event.sequence=q.number(0);event.previousKey=q.text(1);event.previousVersion=std::uint64_t(q.number(2));
+    event.previousValidationKey=q.text(3);event.replacementKey=q.text(4);event.replacementVersion=std::uint64_t(q.number(5));
+    event.replacementValidationKey=q.text(6);event.path=q.text(7);event.sessionKey=q.text(8);event.validationKey=q.text(9);
+    return event;
+}
+constexpr const char *replacementColumns="sequence,previous_key,previous_version,previous_validation,"
+    "replacement_key,replacement_version,replacement_validation,path,session_key,validation_key";
 struct Chunk {std::string hash;std::uint64_t size=0;};
 }
 
@@ -300,6 +347,31 @@ public:
             hash.update(bytes);total+=bytes.size();
         }
         return total==r.size && hash.finish()==r.sha256;
+    }
+
+    // Verify that a working object retains a RAW envelope and its hash chain.
+    // Payload checking is opt-in because original files can be very large.
+    bool validOriginal(const std::string &key,bool payload) const {
+        Query q(db,"SELECT object_key,head FROM objects WHERE path=? AND deleted=0");q.bind(1,".originals/"+key);
+        if(!q.row())return false;
+        const auto original=q.text(0);const auto version=q.number(1);
+        if(version<1 || q.row() || rawDocument(original,std::uint64_t(version)).empty())return false;
+        return validate(original,std::uint64_t(version),payload);
+    }
+
+    // Verify a path-occupancy event without interpreting it as derivation or as
+    // proof that the two occupants are the same or different real-world work.
+    bool validReplacement(const ObjectReplacementEvent &event,bool payload) const {
+        if(event.sequence<1 || event.previousKey.empty() || event.replacementKey.empty() ||
+           event.previousKey==event.replacementKey || event.previousVersion<2 || event.replacementVersion!=1 ||
+           event.path.empty() || event.sessionKey.empty() || event.validationKey!=replacementValidation(container,event))return false;
+        const auto old=get(event.previousKey,event.previousVersion),fresh=get(event.replacementKey,event.replacementVersion);
+        if(!old || !fresh || !old->deleted || fresh->deleted || old->operation!="replace-out" || fresh->operation!="replace-in" ||
+           old->path!=event.path || fresh->path!=event.path || old->sessionKey!=event.sessionKey || fresh->sessionKey!=event.sessionKey ||
+           old->validationKey!=event.previousValidationKey || fresh->validationKey!=event.replacementValidationKey)return false;
+        if(!validate(old->key,old->version,false) || !validate(fresh->key,fresh->version,payload))return false;
+        if(!payload)return true;
+        return validOriginal(old->key,true) && validOriginal(fresh->key,true) && validate(old->key,old->version-1,true);
     }
 };
 
@@ -541,6 +613,121 @@ ObjectDocument ObjectStore::importDocument(const fs::path &source,std::string pa
     if(options.cancellation.stop_requested())fail("document capture cancelled");
     transaction.commit();return {working,{raw,metadata}};
 }
+
+// Stage and revalidate the source before acquiring SQLite's writer lock, then
+// publish the old and new occupants and their evidence as one durable unit.
+ObjectReplacement ObjectStore::replaceDocument(const fs::path &source,std::string path,
+    const ObjectRevisionGuard &expectedPrevious,const ObjectSourceIdentity &expectedSource,
+    const RawMetadata &metadata,const std::string &session,const ObjectWriteOptions &options) {
+    const auto document=detail::encodeRawMetadata(metadata);pathValid(path);
+    if(path.starts_with(".originals/"))fail("replacement path uses the original namespace");
+    field(expectedPrevious.key,1024);field(expectedPrevious.validationKey,1024);field(expectedSource.stamp,32768);
+    if(expectedSource.size>std::uint64_t(INT64_MAX))fail("replacement source exceeds format size");
+    if(!options.sourceStamp.empty() && options.sourceStamp!=expectedSource.stamp)fail("replacement source stamp disagrees with its guard");
+    if(options.authorship)authorshipValid(*options.authorship);
+    if(options.cancellation.stop_requested())fail("object replacement cancelled");
+    {
+        std::lock_guard lock(m_impl->mutex);m_impl->requireJournal();
+        if(m_impl->readOnly)fail("cannot replace through a read-only package");
+        (void)m_impl->getSession(session,true);
+        const auto previous=m_impl->require(expectedPrevious.key,expectedPrevious.version);
+        if(previous.path!=path || previous.validationKey!=expectedPrevious.validationKey || !m_impl->validOriginal(previous.key,false))
+            fail("replacement guard or original is unavailable");
+        (void)replacementTable(m_impl->db,false);
+    }
+    ObjectSource captured(source,m_impl->directory,options.cancellation,expectedSource);
+    if(options.cancellation.stop_requested() || ObjectSource::inspect(source)!=expectedSource)
+        fail("replacement source changed before publication");
+    auto capturedOptions=options;capturedOptions.sourceStamp=expectedSource.stamp;
+    std::lock_guard lock(m_impl->mutex);Transaction transaction(m_impl->db);
+    const auto writer=m_impl->getSession(session,true);
+    auto previous=m_impl->require(expectedPrevious.key,expectedPrevious.version);
+    if(previous.path!=path || previous.validationKey!=expectedPrevious.validationKey || !m_impl->validOriginal(previous.key,false))
+        fail("replacement guard or original changed");
+    if(options.authorship)validateDocument(m_impl->db,*options.authorship);
+    (void)replacementTable(m_impl->db,true);
+    if(options.cancellation.stop_requested() || ObjectSource::inspect(source)!=expectedSource)
+        fail("replacement source changed before commit");
+
+    previous.parentValidationKey=previous.validationKey;++previous.version;
+    previous.operation="replace-out";previous.deleted=true;
+    previous=m_impl->publish(std::move(previous),writer,{});
+
+    ObjectRecord current;current.key=uniqueKey(m_impl->db,"object-");current.version=1;current.path=path;
+    current.operation="replace-in";current.authorship=options.authorship.value_or(ObjectMetadata{});current.sourceStamp=expectedSource.stamp;
+    const auto raw=m_impl->importFile(captured.path(),".originals/"+current.key,writer,capturedOptions,nullptr,document);
+    current.size=raw.size;current.sha256=raw.sha256;
+    Query create(m_impl->db,"INSERT INTO objects(object_key,head,path,deleted) VALUES(?,0,?,0)");
+    create.bind(1,current.key);create.bind(2,current.path);create.done();current.indexKey=sqlite3_last_insert_rowid(m_impl->db);
+    current=m_impl->publish(std::move(current),writer,m_impl->chunks(raw.key,raw.version));
+
+    ObjectReplacementEvent event;event.path=path;event.previousKey=previous.key;event.previousVersion=previous.version;
+    event.previousValidationKey=previous.validationKey;event.replacementKey=current.key;event.replacementVersion=current.version;
+    event.replacementValidationKey=current.validationKey;event.sessionKey=writer.key;
+    Query insert(m_impl->db,"INSERT INTO object_path_replacements(previous_key,previous_version,previous_validation,"
+        "replacement_key,replacement_version,replacement_validation,path,session_key,validation_key) VALUES(?,?,?,?,?,?,?,?,?)");
+    insert.bind(1,event.previousKey);insert.bind(2,std::int64_t(event.previousVersion));insert.bind(3,event.previousValidationKey);
+    insert.bind(4,event.replacementKey);insert.bind(5,std::int64_t(event.replacementVersion));insert.bind(6,event.replacementValidationKey);
+    insert.bind(7,event.path);insert.bind(8,event.sessionKey);insert.bind(9,std::string{});insert.done();
+    event.sequence=sqlite3_last_insert_rowid(m_impl->db);event.validationKey=replacementValidation(m_impl->container,event);
+    Query seal(m_impl->db,"UPDATE object_path_replacements SET validation_key=? WHERE sequence=?");
+    seal.bind(1,event.validationKey);seal.bind(2,event.sequence);seal.done();
+    Query verify(m_impl->db,std::string("SELECT ")+replacementColumns+" FROM object_path_replacements WHERE sequence=?");
+    verify.bind(1,event.sequence);
+    if(!verify.row())fail("replacement evidence disappeared before commit");
+    const auto persisted=replacementRecord(verify);
+    const auto previousHead=m_impl->get(previous.key),currentHead=m_impl->get(current.key);
+    if(verify.row() || persisted!=event || options.cancellation.stop_requested() ||
+       ObjectSource::inspect(source)!=expectedSource || !m_impl->validReplacement(persisted,false) ||
+       !m_impl->validOriginal(previous.key,false) || !m_impl->validOriginal(current.key,false) ||
+       !previousHead || !previousHead->deleted || previousHead->version!=previous.version ||
+       previousHead->validationKey!=previous.validationKey || !currentHead || currentHead->deleted ||
+       currentHead->version!=current.version || currentHead->validationKey!=current.validationKey)
+        fail("replacement changed or could not be validated before commit");
+    transaction.commit();return {previous,{current,{raw,metadata}},event};
+}
+
+// Return only verified, explicitly recorded replacement observations. The
+// cursor is an event sequence, not a timestamp or a complete history claim.
+std::vector<ObjectReplacementEvent> ObjectStore::replacements(std::int64_t after,std::size_t limit) const {
+    if(after<0 || !limit || limit>256)fail("invalid replacement event page");
+    std::lock_guard lock(m_impl->mutex);m_impl->requireJournal();Transaction snapshot(m_impl->db,false);
+    if(!replacementTable(m_impl->db,false)) {snapshot.commit();return {};}
+    Query query(m_impl->db,std::string("SELECT ")+replacementColumns+" FROM object_path_replacements WHERE sequence>? ORDER BY sequence LIMIT ?");
+    query.bind(1,after);query.bind(2,std::int64_t(limit));std::vector<ObjectReplacementEvent> result;
+    while(query.row()) {
+        auto event=replacementRecord(query);
+        if(!m_impl->validReplacement(event,false))fail("object replacement evidence is invalid");
+        result.push_back(std::move(event));
+    }
+    snapshot.commit();return result;
+}
+
+// Direct lookup supports recovery without scanning an unbounded event history.
+// The event is still checked against both object journals before it is returned.
+std::optional<ObjectReplacementEvent> ObjectStore::replacementFor(const std::string &key) const {
+    field(key,1024);
+    std::lock_guard lock(m_impl->mutex);m_impl->requireJournal();Transaction snapshot(m_impl->db,false);
+    if(!replacementTable(m_impl->db,false)) {snapshot.commit();return {};}
+    Query query(m_impl->db,std::string("SELECT ")+replacementColumns+" FROM object_path_replacements WHERE replacement_key=?");
+    query.bind(1,key);if(!query.row()) {snapshot.commit();return {};}
+    auto event=replacementRecord(query);
+    if(query.row() || !m_impl->validReplacement(event,false))fail("object replacement evidence is invalid");
+    snapshot.commit();return event;
+}
+
+// A missing or inconsistent event is not evidence. Payload validation is
+// optional because it reads both historical documents and both originals.
+bool ObjectStore::validateReplacement(std::int64_t sequence,bool payload) const {
+    if(sequence<1)return false;
+    std::lock_guard lock(m_impl->mutex);m_impl->requireJournal();Transaction snapshot(m_impl->db,false);
+    if(!replacementTable(m_impl->db,false)) {snapshot.commit();return false;}
+    Query query(m_impl->db,std::string("SELECT ")+replacementColumns+" FROM object_path_replacements WHERE sequence=?");
+    query.bind(1,sequence);if(!query.row()) {snapshot.commit();return false;}
+    const auto event=replacementRecord(query);const auto valid=m_impl->validReplacement(event,payload);
+    snapshot.commit();return valid;
+}
+
 RawEnvelope ObjectStore::original(const std::string &key) const {
     field(key,1024);if(key.find('/')!=std::string::npos || key.find('\\')!=std::string::npos)fail("invalid document key");
     const auto raw=lookupPath(".originals/"+key);if(!raw)fail("document original not found");
@@ -617,6 +804,95 @@ ObjectRecord ObjectStore::move(const std::string &key,std::string path,std::uint
 ObjectRecord ObjectStore::erase(const std::string &key,std::uint64_t expected,const std::string &session) {
     std::lock_guard lock(m_impl->mutex);Transaction transaction(m_impl->db);auto r=m_impl->require(key,expected);const auto s=m_impl->getSession(session,true);
     r.parentValidationKey=r.validationKey;++r.version;r.operation="erase";r.deleted=true;r=m_impl->publish(std::move(r),s,{});transaction.commit();return r;
+}
+void ObjectStore::purgeDocument(const std::string &key,std::uint64_t expected,std::stop_token cancellation) {
+    field(key,1024);
+    if(key.find('/')!=std::string::npos || key.find('\\')!=std::string::npos || cancellation.stop_requested())
+        fail("invalid or cancelled document purge");
+    std::lock_guard lock(m_impl->mutex);
+    if(m_impl->readOnly)fail("object package is read-only");
+    m_impl->requireJournal();
+    auto *db=m_impl->db;
+    // Stop long scans cooperatively; SQLite rolls the surrounding transaction
+    // back when the progress callback interrupts any statement.
+    struct Progress final {
+        sqlite3 *db;
+        explicit Progress(sqlite3 *value,std::stop_token *token):db(value) {
+            sqlite3_progress_handler(db,10000,[](void *p) {
+                return static_cast<std::stop_token *>(p)->stop_requested()?1:0;
+            },token);
+        }
+        ~Progress() {sqlite3_progress_handler(db,0,nullptr,nullptr);}
+    } progress(db,&cancellation);
+    execute(db,"PRAGMA secure_delete=ON");
+    Transaction transaction(db);
+    const auto selected=m_impl->get(key);
+    if(!selected || !selected->deleted || selected->version!=expected)
+        fail("purge requires the expected tombstoned document");
+    if(!m_impl->validate(key,expected,false))fail("document history cannot be verified");
+    if(!m_impl->validOriginal(key,false))fail("document original cannot be verified");
+    std::string originalKey;
+    {
+        Query query(db,"SELECT object_key FROM objects WHERE path=? AND deleted=0");
+        query.bind(1,".originals/"+key);
+        if(!query.row())fail("document original is unavailable");
+        originalKey=query.text(0);
+        if(originalKey==key || query.row())fail("document original is ambiguous");
+    }
+    const auto both=[&](const char *sql) {
+        Query query(db,sql);query.bind(1,key);query.bind(2,originalKey);query.done();
+    };
+    execute(db,"CREATE TEMP TABLE society_purge_chunks(sha256 TEXT PRIMARY KEY) WITHOUT ROWID");
+    both("INSERT OR IGNORE INTO society_purge_chunks SELECT sha256 FROM revision_chunks WHERE object_key IN(?,?)");
+    // Scan references once; a block shared with any unrelated history remains.
+    both("DELETE FROM society_purge_chunks WHERE sha256 IN(SELECT sha256 FROM revision_chunks WHERE object_key NOT IN(?,?))");
+    if(replacementTable(db,false))
+        both("DELETE FROM object_path_replacements WHERE previous_key IN(?,?) OR replacement_key IN(?1,?2)");
+    const std::string firstNode="file:"+key,secondNode="file:"+originalKey;
+    const auto nodes=[&](const char *sql) {
+        Query query(db,sql);query.bind(1,firstNode);query.bind(2,secondNode);query.done();
+    };
+    {
+        // Saved semantic directories are independently owned user queries.
+        // Silently rewriting them would change their meaning, so require their
+        // owner to remove the reference before discarding the resource.
+        Query query(db,R"SQL(SELECT 1 FROM ontology_directories,
+            json_each(ontology_directories.document,'$.query.conditions')
+            WHERE json_extract(value,'$.kind')=0 AND json_extract(value,'$.value') IN(?,?) LIMIT 1)SQL");
+        query.bind(1,firstNode);query.bind(2,secondNode);
+        if(query.row())fail("a saved semantic directory still references the document");
+    }
+    // Only typed resource references identify a relationship. An unrelated
+    // description may contain the same characters and belongs to its owner.
+    nodes(R"SQL(DELETE FROM ontology_journal WHERE subject IN(?,?) OR
+        (operation='statement' AND (
+          CASE WHEN json_valid(before_json) THEN json_extract(before_json,'$.kind')=0 AND json_extract(before_json,'$.value') IN(?1,?2) ELSE 0 END OR
+          CASE WHEN json_valid(after_json) THEN json_extract(after_json,'$.kind')=0 AND json_extract(after_json,'$.value') IN(?1,?2) ELSE 0 END)) OR
+        (operation='directory' AND (
+          EXISTS(SELECT 1 FROM json_each(CASE WHEN json_valid(before_json) THEN before_json ELSE '{}' END,'$.query.conditions')
+            WHERE json_extract(value,'$.kind')=0 AND json_extract(value,'$.value') IN(?1,?2)) OR
+          EXISTS(SELECT 1 FROM json_each(CASE WHEN json_valid(after_json) THEN after_json ELSE '{}' END,'$.query.conditions')
+            WHERE json_extract(value,'$.kind')=0 AND json_extract(value,'$.value') IN(?1,?2)))))SQL");
+    nodes("DELETE FROM ontology_statements WHERE subject IN(?,?) OR object_key IN(?1,?2)");
+    nodes("DELETE FROM ontology_types WHERE resource_key IN(?,?)");
+    both("DELETE FROM ontology_nodes WHERE object_key IN(?,?)");
+    both("DELETE FROM current_index WHERE object_key IN(?,?)");
+    both("DELETE FROM object_journal WHERE object_key IN(?,?)");
+    both("DELETE FROM raw_revisions WHERE object_key IN(?,?)");
+    both("DELETE FROM revision_chunks WHERE object_key IN(?,?)");
+    both("DELETE FROM revisions WHERE object_key IN(?,?)");
+    both("DELETE FROM objects WHERE object_key IN(?,?)");
+    execute(db,"DELETE FROM chunks WHERE sha256 IN(SELECT sha256 FROM society_purge_chunks)");
+    execute(db,"DROP TABLE society_purge_chunks");
+    // Invalidate existing ontology cursors without retaining a reference to
+    // the deleted resource in the new commit.
+    execute(db,"UPDATE ontology_state SET revision=revision+1 WHERE id=1");
+    {
+        Query commit(db,"INSERT INTO ontology_commits(revision,session_key,at_ns) SELECT revision,?,? FROM ontology_state WHERE id=1");
+        commit.bind(1,selected->sessionKey);commit.bind(2,now());commit.done();
+    }
+    if(cancellation.stop_requested())fail("document purge cancelled");
+    transaction.commit();
 }
 std::optional<ObjectRecord> ObjectStore::lookup(const std::string &key) const {std::lock_guard lock(m_impl->mutex);return m_impl->get(key);}
 std::optional<ObjectRecord> ObjectStore::lookupPath(const std::string &path) const {

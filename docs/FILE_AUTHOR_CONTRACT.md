@@ -4,16 +4,14 @@
 
 ## 관측한 사용자 모델
 
-| 서비스 파일 | 확인한 필드와 조건 |
-| --- | --- |
-| `backend/providers/accounts/cognito.js`, `verifiedAccount()` | 서버가 JWT를 검증하고 `email_verified === true`일 때 정규화한 `email`, 안정적인 `sub`를 반환 |
-| `src/lib/server/auth/snapshot.js`, `publicAccountSnapshot()` | 공개 account는 `sub`, `email`, `displayName`, `userId`, `societyCloudMembership`, `avatarUrl`, `authorDetails` 일곱 필드 |
-| `backend/app/services/accounts/profile_service.rb`, `present()` | `account_profiles[verified_sub]`의 이름·User ID·아바타·멤버십을 조회. 비밀번호 설정·마케팅 동의·약관 시각은 내부 정보 |
-| `backend/app/services/accounts/registration_service.rb` | User ID는 `@[a-z0-9_]{3,30}`이며 등록·동의 시각과 비밀번호 설정 여부를 별도로 보관 |
-| `backend/app/services/accounts/society_cloud_membership.rb` | 멤버십 값은 정확히 `Free`, `Plus`, `Pro`, `Enterprise` |
-| `backend/app/services/accounts/login_session_service.rb` | 세션 관리 ID, 앱 디바이스, 생성·최근 접속·만료 시각. registry 비밀값은 43자리 base64url, Redis에는 SHA-256만 저장 |
-| `backend/app/services/auth/service.rb`, `issue_session`, `resolve_session` | Cognito ID/refresh 쿠키와 registry 쿠키를 함께 사용. registry 만료·해제는 유효한 Cognito 토큰만으로 복구하지 않음 |
-|`POST /Account/GraphQL`, `appSession` mutation| 코드 검증·refresh 성공의 JSON은 `{account, session, limits}`이며 인증 원문은 JSON에 없음 |
+- 서비스 파일: `backend/providers/accounts/cognito.js`, `verifiedAccount()`; 확인한 필드와 조건: 서버가 JWT를 검증하고 `email_verified === true`일 때 정규화한 `email`, 안정적인 `sub`를 반환
+- 서비스 파일: `src/lib/server/auth/snapshot.js`, `publicAccountSnapshot()`; 확인한 필드와 조건: 공개 account는 `sub`, `email`, `displayName`, `userId`, `societyCloudMembership`, `avatarUrl`, `authorDetails` 일곱 필드
+- 서비스 파일: `backend/app/services/accounts/profile_service.rb`, `present()`; 확인한 필드와 조건: `account_profiles[verified_sub]`의 이름·User ID·아바타·멤버십을 조회. 비밀번호 설정·마케팅 동의·약관 시각은 내부 정보
+- 서비스 파일: `backend/app/services/accounts/registration_service.rb`; 확인한 필드와 조건: User ID는 `@[a-z0-9_]{3,30}`이며 등록·동의 시각과 비밀번호 설정 여부를 별도로 보관
+- 서비스 파일: `backend/app/services/accounts/society_cloud_membership.rb`; 확인한 필드와 조건: 멤버십 값은 정확히 `Free`, `Plus`, `Pro`, `Enterprise`
+- 서비스 파일: `backend/app/services/accounts/login_session_service.rb`; 확인한 필드와 조건: 세션 관리 ID, 앱 디바이스, 생성·최근 접속·만료 시각. registry 비밀값은 43자리 base64url, Redis에는 SHA-256만 저장
+- 서비스 파일: `backend/app/services/auth/service.rb`, `issue_session`, `resolve_session`; 확인한 필드와 조건: Cognito ID/refresh 쿠키와 registry 쿠키를 함께 사용. registry 만료·해제는 유효한 Cognito 토큰만으로 복구하지 않음
+- 서비스 파일: `POST /Account/GraphQL`, `appSession` mutation; 확인한 필드와 조건: 코드 검증·refresh 성공의 JSON은 `{account, session, limits}`이며 인증 원문은 JSON에 없음
 
 파일의 작성자 귀속은 멤버십·제품 소유권·라이선스·로그인 허용과 별개이다. `sub`를 email이나 User ID로 대체하지 않는다. 서버가 이메일을 검증한다는 사실만으로 로컬에서 입력받은 JSON에 인증 성공 상태를 부여하지 않는다.
 
@@ -21,31 +19,29 @@
 
 `FileAuthor`는 아래의 `AuthorMetadata`와 선택적인 `AuthorLoginSession`, `AuthenticationToken`을 가진다. `metadata()`는 const 참조를 반환하고, 수정은 복사본을 편집한 뒤 `setMetadata()`로 원자적으로 적용한다. 검증 실패 시 이전 데이터와 토큰을 유지한다. `sub`·서비스 origin·디바이스 중 하나가 바뀌면 기존 로그인 세션과 토큰을 해제한다.
 
-| 객체/필드 | 의미와 검증 |
-| --- | --- |
-| `IisaccAccount.sub` | 필수 `[A-Za-z0-9_-]{1,128}`. 계정의 안정적인 연결키 |
-| `email` | 필수. trim·NFKC·소문자 정규화, 전체 254자와 local part 64자 제한, 서버 이메일 형식 |
-| `displayName` | 선택적, NFC·trim 후 Unicode code point 80개. 기본 빈 문자열 |
-| `userId` | 선택적. 비어 있거나 정확히 `@[a-z0-9_]{3,30}` |
-| `societyCloudMembership` | 네 값의 C++ enum. 필드 누락은 서버의 기본값 `Free`, 잘못된 명시 값은 거절 |
-| `avatarUrl` | null/누락 또는 `/media/avatars/<64자리 소문자 SHA-256>.webp`. 서비스 origin으로 해석하여 절대 QUrl로 보관 |
-| `AuthorDetails.fullName` | 선택적 전체 이름, 160자. 표시 이름에서 추론하지 않음 |
-| `givenName`, `additionalName`, `familyName`, `pseudonym` | 각 80자. 호스트가 명시한 이름 구성/필명 |
-| `biography` | 4,096자. LF 줄바꿈 허용 |
-| `organization`, `department`, `team`, `jobTitle` | 소속·부서·팀·직책, 각 160자 |
-| `organizationId` | 호스트가 명시한 소속 식별자, 128자 |
-| `contactEmail`, `phoneNumber` | 작성자 연락용 이메일·전화 문자열. 계정 이메일과 독립적이며 연락 동의나 검증 상태를 뜻하지 않음 |
-| `locale`, `timeZone` | locale 태그 형식과 Qt가 인식하는 시간대 ID. 빈 값 허용 |
-| `countryCode`, `region`, `city` | 대문자 2자 국가 코드 형식·지역·도시. IP나 기기 정보에서 추정하지 않음 |
-| `links[]` | 최대 32개 `{relation, label, url}`. 종류 40자·표시명 160자·FullyEncoded HTTPS URL 2,048자 |
-| `identifiers[]` | 최대 32개 `{scheme, value}`. 종류 40자·값 256자. ORCID·ISNI 등 외부 ID를 명시하며 진위는 확인하지 않음 |
-| `FileAttribution.roles[]` | 최대 16개, 각 40자, 중복 없는 역할 문자열. 기본 빈 배열이며 creator/editor/translator 등 실제 기여를 명시 |
-| `credit`, `copyrightNotice` | 크레딧과 저작권 표시, 각 1,024자 |
-| `licenseIdentifier`, `licenseUrl` | 라이선스 명칭 128자·HTTPS URL. 사용 권한이나 소유권을 검증하는 증서가 아님 |
-| `documentId`, `projectId`, `workspaceId` | 호스트가 명시하는 파일·프로젝트·작업 공간 식별자, 각 128자 |
-| `createdAt`, `modifiedAt` | 실제 파일 작성/수정에 기여한 시각. 선택적이며 둘 다 있으면 수정 시각이 작성 시각 이후여야 함 |
-| `serviceOrigin`, `capturedAt` | 명시적인 HTTPS 서비스 origin과 해당 account snapshot을 확보한 시각. 필수 |
-| `AuthorDevice` | 아래의 앱 보고 작성 환경. 선택적이며 하드웨어 인증을 뜻하지 않음 |
+- 객체/필드: `IisaccAccount.sub`; 의미와 검증: 필수 `[A-Za-z0-9_-]{1,128}`. 계정의 안정적인 연결키
+- 객체/필드: `email`; 의미와 검증: 필수. trim·NFKC·소문자 정규화, 전체 254자와 local part 64자 제한, 서버 이메일 형식
+- 객체/필드: `displayName`; 의미와 검증: 선택적, NFC·trim 후 Unicode code point 80개. 기본 빈 문자열
+- 객체/필드: `userId`; 의미와 검증: 선택적. 비어 있거나 정확히 `@[a-z0-9_]{3,30}`
+- 객체/필드: `societyCloudMembership`; 의미와 검증: 네 값의 C++ enum. 필드 누락은 서버의 기본값 `Free`, 잘못된 명시 값은 거절
+- 객체/필드: `avatarUrl`; 의미와 검증: null/누락 또는 `/media/avatars/<64자리 소문자 SHA-256>.webp`. 서비스 origin으로 해석하여 절대 QUrl로 보관
+- 객체/필드: `AuthorDetails.fullName`; 의미와 검증: 선택적 전체 이름, 160자. 표시 이름에서 추론하지 않음
+- 객체/필드: `givenName`, `additionalName`, `familyName`, `pseudonym`; 의미와 검증: 각 80자. 호스트가 명시한 이름 구성/필명
+- 객체/필드: `biography`; 의미와 검증: 4,096자. LF 줄바꿈 허용
+- 객체/필드: `organization`, `department`, `team`, `jobTitle`; 의미와 검증: 소속·부서·팀·직책, 각 160자
+- 객체/필드: `organizationId`; 의미와 검증: 호스트가 명시한 소속 식별자, 128자
+- 객체/필드: `contactEmail`, `phoneNumber`; 의미와 검증: 작성자 연락용 이메일·전화 문자열. 계정 이메일과 독립적이며 연락 동의나 검증 상태를 뜻하지 않음
+- 객체/필드: `locale`, `timeZone`; 의미와 검증: locale 태그 형식과 Qt가 인식하는 시간대 ID. 빈 값 허용
+- 객체/필드: `countryCode`, `region`, `city`; 의미와 검증: 대문자 2자 국가 코드 형식·지역·도시. IP나 기기 정보에서 추정하지 않음
+- 객체/필드: `links[]`; 의미와 검증: 최대 32개 `{relation, label, url}`. 종류 40자·표시명 160자·FullyEncoded HTTPS URL 2,048자
+- 객체/필드: `identifiers[]`; 의미와 검증: 최대 32개 `{scheme, value}`. 종류 40자·값 256자. ORCID·ISNI 등 외부 ID를 명시하며 진위는 확인하지 않음
+- 객체/필드: `FileAttribution.roles[]`; 의미와 검증: 최대 16개, 각 40자, 중복 없는 역할 문자열. 기본 빈 배열이며 creator/editor/translator 등 실제 기여를 명시
+- 객체/필드: `credit`, `copyrightNotice`; 의미와 검증: 크레딧과 저작권 표시, 각 1,024자
+- 객체/필드: `licenseIdentifier`, `licenseUrl`; 의미와 검증: 라이선스 명칭 128자·HTTPS URL. 사용 권한이나 소유권을 검증하는 증서가 아님
+- 객체/필드: `documentId`, `projectId`, `workspaceId`; 의미와 검증: 호스트가 명시하는 파일·프로젝트·작업 공간 식별자, 각 128자
+- 객체/필드: `createdAt`, `modifiedAt`; 의미와 검증: 실제 파일 작성/수정에 기여한 시각. 선택적이며 둘 다 있으면 수정 시각이 작성 시각 이후여야 함
+- 객체/필드: `serviceOrigin`, `capturedAt`; 의미와 검증: 명시적인 HTTPS 서비스 origin과 해당 account snapshot을 확보한 시각. 필수
+- 객체/필드: `AuthorDevice`; 의미와 검증: 아래의 앱 보고 작성 환경. 선택적이며 하드웨어 인증을 뜻하지 않음
 
 이름·연락처·소속 필드는 계정의 선택적 작성자 프로필이다. 기본은 빈 값이며 본인이 입력한 정보만 저장한다. 파일별 기여 정보는 계정 상세 프로필과 분리한다. 실명 검증, 이메일 인증 boolean, 관리자 여부, 자동 생성한 파일 작성 시각은 넣지 않는다. 표시 라벨은 displayName → User ID → email 순서이다.
 
@@ -128,16 +124,14 @@ Qt Core의 JSON, Unicode, QUrl, QDateTime, QTimeZone을 재사용한다. 기존 
 
 저장 키는 `iisacc:authorship`, 현재 0.4.0의 스키마는 아래의 필드를 가진다. 작성자 프로필 내부의 `FileAuthor::SchemaVersion`은 기존 1을 유지한다. 파일 자체의 이름·URL 쌍은 [파일 링크 계약](FILE_LINKS.md)에 정의한다.
 
-| 필드 | 저장 의미 |
-| --- | --- |
-| `schemaVersion` | 숫자 `3` (`Authorship::SchemaVersion`) |
-| `revision` | unsigned decimal 문자열 |
-| `modifiedAt` | 최신 UTC 기여 시각, 빈 이력에서는 null |
-| `authors` | 등록 순서의 `{key, author, firstChangedAt, lastChangedAt}` 목록 |
-| `firstEditor` | `authors` 첫 항목의 key. 명단이 비어 있으면 null |
-| `participants` | `authors`의 두 번째 항목부터 끝까지의 key 목록. 최초 편집자는 제외 |
-| `lastAuthor` | 최근 변경의 계정 key 또는 작성자 미지정 변경의 null |
-| `links` | 선택적인 파일 링크 `{name, url}` 목록. 링크가 없으면 빈 배열 |
+- 필드: `schemaVersion`; 저장 의미: 숫자 `3` (`Authorship::SchemaVersion`)
+- 필드: `revision`; 저장 의미: unsigned decimal 문자열
+- 필드: `modifiedAt`; 저장 의미: 최신 UTC 기여 시각, 빈 이력에서는 null
+- 필드: `authors`; 저장 의미: 등록 순서의 `{key, author, firstChangedAt, lastChangedAt}` 목록
+- 필드: `firstEditor`; 저장 의미: `authors` 첫 항목의 key. 명단이 비어 있으면 null
+- 필드: `participants`; 저장 의미: `authors`의 두 번째 항목부터 끝까지의 key 목록. 최초 편집자는 제외
+- 필드: `lastAuthor`; 저장 의미: 최근 변경의 계정 key 또는 작성자 미지정 변경의 null
+- 필드: `links`; 저장 의미: 선택적인 파일 링크 `{name, url}` 목록. 링크가 없으면 빈 배열
 
 key는 정규화한 서비스 origin과 sub를 LF로 이어 붙인 값의 SHA-256이며 author는 FileAuthor JSON이다. 이메일·표시 이름이 같아도 sub 또는 서비스가 다르면 별도 참여자이고, 동일 origin/sub의 프로필 변경은 중복을 만들지 않는다. `firstEditor`와 `participants`는 프로필을 중복 저장하지 않고 `authors`를 참조한다. 스키마 2·3 읽기는 두 필드를 필수로 검사하며 최초 편집자 교체·최초 편집자의 참여자 중복·누락/중복/알 수 없는 참여자·순서 불일치를 거절한다.
 

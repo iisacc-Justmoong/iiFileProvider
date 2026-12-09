@@ -14,16 +14,14 @@ classification, authenticated chunked host inspection and the actual Society
 inspector fields. The original payload is retained, listing remains lightweight,
 and unavailable/invalid data is explicit.
 
-| Component | Current follow-up evidence |
-| --- | --- |
-| Provider classification/Catalog integration | 6/6 focused tests passed; database-free reads, invalid companion rejection and original preservation |
-| Container tree/storage/rows | 7/7 affected tests passed; final richer-row checks also passed 2/2 after the listing optimization |
-| Native installed Container consumer | 2/2 passed with Qt discovery disabled; public typed presentation and native maintenance link/run |
-| Sync | Complete 12/12 passed; a real multi-chunk PNG preview, changed-classification rejection and original read-version checks |
-| Helper | Complete 11/11 passed; final public-API/session checks 2/2 passed after the transport allocation bound was added |
-| Independent installed Helper consumer | 4/4 passed: filesystem information, merged API, authenticated remote host inspection and same-device native drive access |
-| Society GUI source | 21/21 Qt cases passed in the exact-source installed-SDK consumer; actual title/keywords/rating/color/custom-field rows and a decoded Provider text preview |
-| SDK/Product source ownership | 0 bypasses and 0 unreadable sources |
+- Component: Provider classification/Catalog integration; Current follow-up evidence: 6/6 focused tests passed; database-free reads, invalid companion rejection and original preservation
+- Component: Container tree/storage/rows; Current follow-up evidence: 7/7 affected tests passed; final richer-row checks also passed 2/2 after the listing optimization
+- Component: Native installed Container consumer; Current follow-up evidence: 2/2 passed with Qt discovery disabled; public typed presentation and native maintenance link/run
+- Component: Sync; Current follow-up evidence: Complete 12/12 passed; a real multi-chunk PNG preview, changed-classification rejection and original read-version checks
+- Component: Helper; Current follow-up evidence: Complete 11/11 passed; final public-API/session checks 2/2 passed after the transport allocation bound was added
+- Component: Independent installed Helper consumer; Current follow-up evidence: 4/4 passed: filesystem information, merged API, authenticated remote host inspection and same-device native drive access
+- Component: Society GUI source; Current follow-up evidence: 21/21 Qt cases passed in the exact-source installed-SDK consumer; actual title/keywords/rating/color/custom-field rows and a decoded Provider text preview
+- Component: SDK/Product source ownership; Current follow-up evidence: 0 bypasses and 0 unreadable sources
 
 Primary reports are `build/presentation/tests-information-catalog.xml`,
 `gui-information-tests-final.xml` and `ownership-information.json` in this SDK;
@@ -39,18 +37,16 @@ No running production app, real user container or global installation was change
 
 ## Earlier creation/intake regression outcomes
 
-| Component | Confirmed outcome |
-| --- | --- |
-| iiFileProvider native/Catalog/stream/Python contracts | Final complete suite: 33/33 passed; final focused native/time contracts also passed 5/5 |
-| iiSDKCore | Complete native suite: 34/34 passed, including writable Channel enrichment, event-loop I/O and architecture boundaries |
-| iiSocietyContainer | Complete earlier suite: 29/31 passed; the corrected native history and preview cases plus related integration were rechecked in a 7/7 passing run; the added Android bridge/name contract passed 1/1 |
-| iiSocietySync | Complete final normalized-I/O suite: 12/12 passed; strict real TLS synchronization deadlines were preserved |
-| iiWebServer | Hosting, actual local TLS/LAN and transfer: 3/3 passed; includes private-document pagination and automatic upload enrichment |
-| iiSocietyHelper | Final full dependency integration: 11/11 passed, including actual IISC pixels and direct host file access |
-| iiSharedCanvas | Document preview regression: 1/1 passed, including exact native-size mask pixels |
-| Society product GUI source | 20 Qt test cases passed through the installed-SDK consumer, including actual image display and Space/Escape |
-| Independent C++23 consumer | Installed Native package passed 1/1 with Qt discovery and global dyld overrides disabled; actual native attribute embedding was observed |
-| Source ownership | Final SDK/Product audit: zero bypasses and zero unreadable source files |
+- Component: iiFileProvider native/Catalog/stream/Python contracts; Confirmed outcome: Final complete suite: 33/33 passed; final focused native/time contracts also passed 5/5
+- Component: iiSDKCore; Confirmed outcome: Complete native suite: 34/34 passed, including writable Channel enrichment, event-loop I/O and architecture boundaries
+- Component: iiSocietyContainer; Confirmed outcome: Complete earlier suite: 29/31 passed; the corrected native history and preview cases plus related integration were rechecked in a 7/7 passing run; the added Android bridge/name contract passed 1/1
+- Component: iiSocietySync; Confirmed outcome: Complete final normalized-I/O suite: 12/12 passed; strict real TLS synchronization deadlines were preserved
+- Component: iiWebServer; Confirmed outcome: Hosting, actual local TLS/LAN and transfer: 3/3 passed; includes private-document pagination and automatic upload enrichment
+- Component: iiSocietyHelper; Confirmed outcome: Final full dependency integration: 11/11 passed, including actual IISC pixels and direct host file access
+- Component: iiSharedCanvas; Confirmed outcome: Document preview regression: 1/1 passed, including exact native-size mask pixels
+- Component: Society product GUI source; Confirmed outcome: 20 Qt test cases passed through the installed-SDK consumer, including actual image display and Space/Escape
+- Component: Independent C++23 consumer; Confirmed outcome: Installed Native package passed 1/1 with Qt discovery and global dyld overrides disabled; actual native attribute embedding was observed
+- Component: Source ownership; Confirmed outcome: Final SDK/Product audit: zero bypasses and zero unreadable source files
 
 The earlier full Provider run hit the existing 60-second object-store test limit
 during concurrent external-storage I/O; its unchanged-limit isolated run passed
@@ -114,30 +110,28 @@ their original assertions and deadlines.
 
 ## Evidence files
 
-| Evidence | Location relative to the relevant module |
-| --- | --- |
-| Provider final full CTest results | `build/presentation/tests-final-all.xml` |
-| Provider focused final regressions | `build/presentation/tests-complete.xml` |
-| Latest native time/creation regressions | `build/presentation/tests-last.xml` |
-| Qt-free installed C++ consumer | `build/presentation/native-consumer-tests-last.xml` |
-| Native Unicode/embedded-preview regression | `build/presentation/unicode-tests.xml` |
-| Swift source adapter compile/run | `build/presentation/swift-tests-final.log` |
-| Android SDK 35 Java compile | `build/presentation/android-javac-final.log` |
-| Android arm64 core/image/JNI object compile | `build/presentation/android-native-final.log` |
-| Latest Android core object compile | `build/presentation/android-core-last.log` |
-| iPhoneOS arm64 core/Image I/O/Quick Look object compile | `build/presentation/ios-native.log` |
-| Latest iPhoneOS core object compile | `build/presentation/ios-core-last.log` |
-| Society product GUI consumer | `build/presentation/gui-tests-last.xml` |
-| iiSocietyContainer full regressions | `build/presentation/tests-verified.xml` in iiSocietyContainer |
-| iiSocietyContainer final focused regressions | `build/presentation/tests-complete.xml` in iiSocietyContainer |
-| Android bridge compile and public-name contract | `build/presentation/android-names.xml` in iiSocietyContainer |
-| iiSocietyHelper full regressions | `build/presentation/tests-final.xml` in iiSocietyHelper |
-| iiSocietyHelper final dependency integration | `build/presentation/tests-last.xml` in iiSocietyHelper |
-| iiSocietySync final full regressions | `build/presentation/tests-normalized.xml` in iiSocietySync |
-| iiWebServer hosting/LAN/transfer regressions | `build/presentation/tests-current.xml` in iiWebServer |
-| iiSDKCore full regressions | `build/presentation/tests-final.xml` in iiSDKCore |
-| Final SDK/Product source-creation audit | `build/presentation/ownership-audit-last.json` |
-| iiSharedCanvas document preview regression | `build/presentation/tests.xml` in iiSharedCanvas |
+- Evidence: Provider final full CTest results; Location relative to the relevant module: `build/presentation/tests-final-all.xml`
+- Evidence: Provider focused final regressions; Location relative to the relevant module: `build/presentation/tests-complete.xml`
+- Evidence: Latest native time/creation regressions; Location relative to the relevant module: `build/presentation/tests-last.xml`
+- Evidence: Qt-free installed C++ consumer; Location relative to the relevant module: `build/presentation/native-consumer-tests-last.xml`
+- Evidence: Native Unicode/embedded-preview regression; Location relative to the relevant module: `build/presentation/unicode-tests.xml`
+- Evidence: Swift source adapter compile/run; Location relative to the relevant module: `build/presentation/swift-tests-final.log`
+- Evidence: Android SDK 35 Java compile; Location relative to the relevant module: `build/presentation/android-javac-final.log`
+- Evidence: Android arm64 core/image/JNI object compile; Location relative to the relevant module: `build/presentation/android-native-final.log`
+- Evidence: Latest Android core object compile; Location relative to the relevant module: `build/presentation/android-core-last.log`
+- Evidence: iPhoneOS arm64 core/Image I/O/Quick Look object compile; Location relative to the relevant module: `build/presentation/ios-native.log`
+- Evidence: Latest iPhoneOS core object compile; Location relative to the relevant module: `build/presentation/ios-core-last.log`
+- Evidence: Society product GUI consumer; Location relative to the relevant module: `build/presentation/gui-tests-last.xml`
+- Evidence: iiSocietyContainer full regressions; Location relative to the relevant module: `build/presentation/tests-verified.xml` in iiSocietyContainer
+- Evidence: iiSocietyContainer final focused regressions; Location relative to the relevant module: `build/presentation/tests-complete.xml` in iiSocietyContainer
+- Evidence: Android bridge compile and public-name contract; Location relative to the relevant module: `build/presentation/android-names.xml` in iiSocietyContainer
+- Evidence: iiSocietyHelper full regressions; Location relative to the relevant module: `build/presentation/tests-final.xml` in iiSocietyHelper
+- Evidence: iiSocietyHelper final dependency integration; Location relative to the relevant module: `build/presentation/tests-last.xml` in iiSocietyHelper
+- Evidence: iiSocietySync final full regressions; Location relative to the relevant module: `build/presentation/tests-normalized.xml` in iiSocietySync
+- Evidence: iiWebServer hosting/LAN/transfer regressions; Location relative to the relevant module: `build/presentation/tests-current.xml` in iiWebServer
+- Evidence: iiSDKCore full regressions; Location relative to the relevant module: `build/presentation/tests-final.xml` in iiSDKCore
+- Evidence: Final SDK/Product source-creation audit; Location relative to the relevant module: `build/presentation/ownership-audit-last.json`
+- Evidence: iiSharedCanvas document preview regression; Location relative to the relevant module: `build/presentation/tests.xml` in iiSharedCanvas
 
 ## Evidence boundaries
 

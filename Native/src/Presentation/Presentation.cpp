@@ -1,6 +1,7 @@
 #include "iiFileProviderPresentation.h"
 #include "iiFileProviderNative.h"
 #include "PresentationImage_p.h"
+#include "UsnRecord.h"
 #include <nlohmann/json.hpp>
 #include <utf8proc.h>
 #include <algorithm>
@@ -139,23 +140,14 @@ Source inspect(const fs::path &path, bool directory = false) {
     // Closing successive writes can leave equal timestamps. A journal sequence
     // distinguishes those edits without rereading model/tensor contents.
     std::optional<std::int64_t> sequence;
-    READ_FILE_USN_DATA request{2, 3};
-    std::array<unsigned char, 1024> journal{}; DWORD returned = 0;
-    if (DeviceIoControl(h, FSCTL_READ_FILE_USN_DATA, &request, sizeof(request),
+    // Explicit wire bytes avoid depending on optional SDK declarations. The
+    // control code requires an aligned output buffer and returns one record.
+    std::array<unsigned char, 4> request{2, 0, 3, 0};
+    alignas(8) std::array<unsigned char, 1024> journal{}; DWORD returned = 0;
+    if (DeviceIoControl(h, FSCTL_READ_FILE_USN_DATA, request.data(), DWORD(request.size()),
                         journal.data(), DWORD(journal.size()), &returned, nullptr)
-        && returned >= sizeof(USN_RECORD_COMMON_HEADER)) {
-        USN_RECORD_COMMON_HEADER header{};
-        std::memcpy(&header, journal.data(), sizeof(header));
-        if (header.MajorVersion == 2 && returned >= offsetof(USN_RECORD_V2, FileName)) {
-            USN_RECORD_V2 record{};
-            std::memcpy(&record, journal.data(), std::min<std::size_t>(sizeof(record), returned));
-            if (record.Usn > 0) sequence = record.Usn;
-        } else if (header.MajorVersion == 3 && returned >= offsetof(USN_RECORD_V3, FileName)) {
-            USN_RECORD_V3 record{};
-            std::memcpy(&record, journal.data(), std::min<std::size_t>(sizeof(record), returned));
-            if (record.Usn > 0) sequence = record.Usn;
-        }
-    }
+        && returned <= journal.size())
+        sequence = detail::readFileUsn(std::span(journal.data(), static_cast<std::size_t>(returned)));
     CloseHandle(h); if (!valid) fail("Cannot identify presentation source");
     const auto size = (std::uint64_t(info.nFileSizeHigh) << 32) | info.nFileSizeLow;
     const auto time = (std::uint64_t(info.ftLastWriteTime.dwHighDateTime) << 32) | info.ftLastWriteTime.dwLowDateTime;

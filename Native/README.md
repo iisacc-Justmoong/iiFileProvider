@@ -76,7 +76,8 @@ linked into this component. See `../docs/FILE_PRESENTATION.md` in the source tre
 The authored code is C++23 with extensions disabled. nlohmann/json 3.12.0 and
 utf8proc 2.11.3 sources/licenses are vendored and SHA-256 checked during CMake
 configuration. utf8proc retains its upstream C source. The component keeps the
-provider's Apache-2.0 license; dependency licenses are installed.
+provider's Apache-2.0 license; dependency licenses are installed. The adapted
+iisacc engineering counterpart retains its MIT license and original notice.
 New POSIX files use ordinary `0666 & umask` permissions; replacement preserves
 the destination's permissions. Directory cleanup is scoped to each owned random
 directory, and staged files participate in the provider's shared temporary lease.
@@ -171,3 +172,10 @@ ownership and durability boundaries are in [directory publication](docs/DIRECTOR
 - Human documentation: [documentation index](docs/README.md).
 - Structured agent documentation: [agent index](docs/agent-index.json).
 <!-- workspace-docs:readme:end -->
+
+---
+수정: Codex (GPT-6) · 2026-12-10 02:33 KST · 병합 충돌과 원본 라이선스 고지 보존
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-10T02:33:15+09:00 | 병합 충돌을 정리하고 라이선스 고지를 동기화.

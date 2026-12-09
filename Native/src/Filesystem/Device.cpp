@@ -1,7 +1,9 @@
 #include "iiFileProviderNativeDevice.h"
 #include "iiFileProviderPresentation.h"
 #include "PipeSignal_p.h"
+#include "../Crypto/Sha256_p.h"
 #include <algorithm>
+#include <array>
 #include <cerrno>
 #include <climits>
 #include <limits>
@@ -306,5 +308,25 @@ bool Device::unmap(char* address) {
     if(munmap(found->base,found->bytes))ioError("Unmap file");
 #endif
     impl_->mappings.erase(found);return true;
+}
+
+/// Hash only bytes returned by the current open device; no file or payload
+/// copy is created. The caller owns identity and concurrency validation.
+std::string sha256Stream(Device &device,std::uint64_t maximumBytes,std::stop_token cancellation) {
+    if (!device.isOpen()) throw FileError("Hash input is not open");
+    detail::Sha256 hash;
+    std::array<char,64*1024> buffer{};
+    std::uint64_t total=0;
+    while (total<maximumBytes) {
+        if (cancellation.stop_requested()) throw FileError("Hashing was cancelled");
+        const auto requested=std::min<std::uint64_t>(buffer.size(),maximumBytes-total);
+        const auto count=device.read(buffer.data(),static_cast<std::int64_t>(requested));
+        if (count<0 || std::uint64_t(count)>requested) throw FileError("Hash input could not be read");
+        if (!count) break;
+        hash.update({reinterpret_cast<const std::byte *>(buffer.data()),static_cast<std::size_t>(count)});
+        total+=static_cast<std::uint64_t>(count);
+    }
+    if (cancellation.stop_requested()) throw FileError("Hashing was cancelled");
+    return hash.hexDigest();
 }
 } // namespace iiFileProvider::native

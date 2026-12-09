@@ -4,15 +4,13 @@
 
 ## 파일과 의미 구조
 
-| 구성 | 역할 |
-| --- | --- |
-| `OntologyClass` | Asset·Photo·Person·Project 같은 개념과 다중 부모 계층 |
-| `OntologyResource::file(objectKey)` | 기존 파일의 안정된 객체 식별자 |
-| `OntologyResource::entity(key)` | 인물·프로젝트·장소 같은 바이트 파일이 아닌 업무 개체 |
-| `OntologyProperty` | 속성 종류, 주체 클래스, 관계 대상 클래스, 단일 값·비순환 제약 |
-| `OntologyTypeAssignment` | 파일 또는 개체가 특정 클래스의 인스턴스라는 명시적 분류 |
-| `OntologyAssertion` | 개체 사이의 관계 또는 문자열·정수·실수·불리언 속성 값 |
-| `OntologyDirectory` | 클래스와 속성 조건으로 정의하여 저장하는 가상 폴더 |
+- 구성: `OntologyClass`; 역할: Asset·Photo·Person·Project 같은 개념과 다중 부모 계층
+- 구성: `OntologyResource::file(objectKey)`; 역할: 기존 파일의 안정된 객체 식별자
+- 구성: `OntologyResource::entity(key)`; 역할: 인물·프로젝트·장소 같은 바이트 파일이 아닌 업무 개체
+- 구성: `OntologyProperty`; 역할: 속성 종류, 주체 클래스, 관계 대상 클래스, 단일 값·비순환 제약
+- 구성: `OntologyTypeAssignment`; 역할: 파일 또는 개체가 특정 클래스의 인스턴스라는 명시적 분류
+- 구성: `OntologyAssertion`; 역할: 개체 사이의 관계 또는 문자열·정수·실수·불리언 속성 값
+- 구성: `OntologyDirectory`; 역할: 클래스와 속성 조건으로 정의하여 저장하는 가상 폴더
 
 클래스·인스턴스·속성의 구분과 상위 클래스에 대한 분류 전파는 [W3C RDF Schema](https://www.w3.org/TR/rdf-schema/)의 개념을 참고했다. 이 API는 자체 저장·질의 계약이다. domain/range를 명시적 입력 검증 제약으로 사용하며, 클래스 계층의 순환은 거부한다. RDF 전체 추론, OWL, SPARQL 또는 RDF 구문 호환성을 구현한 것으로 간주하면 안 된다.
 

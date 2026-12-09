@@ -101,6 +101,20 @@ struct MetadataWrite {
     std::string metadataError;
 };
 
+/// Exact legacy classification and native identity pinned before an explicit
+/// replacement. Callers must serialize their own write and retain this guard.
+struct CatalogReplacementGuard {
+    std::string key, path, identity, contentVersion, document;
+    std::filesystem::path companion;
+    std::uint64_t revision = 0;
+};
+
+/// Native state of the caller's replacement, observed without reading bytes.
+struct CatalogReplacementState {
+    std::string identity, contentVersion;
+    std::uint64_t size = 0;
+};
+
 struct FileRegistration {
     std::string path;
     // Omission imports an existing iiFileProvider companion, or preserves the
@@ -159,9 +173,21 @@ public:
         std::uint64_t expectedRevision, const FileMetadata &metadata);
     [[nodiscard]] std::optional<CatalogFile> lookup(const std::string &key) const;
     [[nodiscard]] std::optional<CatalogFile> lookupPath(const std::string &relativePath) const;
+    /// Find an existing catalog entry by a resident native file's identity,
+    /// without publishing a record or reading its file contents.
+    [[nodiscard]] std::optional<CatalogFile> lookupIdentity(const std::string &relativePath) const;
     // Compare the registered filesystem identity with a candidate path; this
     // does not use the name, file contents or content hash as identity.
     [[nodiscard]] bool matchesIdentity(const std::string &key, const std::string &relativePath) const;
+    /// Pin a resident file and its exact classification before replacing it.
+    [[nodiscard]] CatalogReplacementGuard prepareReplacement(const std::string &key) const;
+    /// Inspect the replacement while the prior catalog and companion remain
+    /// unchanged. The caller must still hold its own operation lock.
+    [[nodiscard]] CatalogReplacementState inspectReplacement(const CatalogReplacementGuard &guard) const;
+    /// Rebind the old key only to the exact observed replacement. The pending
+    /// publication result reports whether the companion was also updated.
+    [[nodiscard]] MetadataWrite rebindReplacement(const CatalogReplacementGuard &guard,
+                                                    const CatalogReplacementState &candidate);
     [[nodiscard]] CatalogEntryKind itemKind(const std::string &key) const;
     [[nodiscard]] FileChunk read(const std::string &key, std::uint64_t offset = 0,
         std::size_t maximumBytes = 256 * 1024, const std::string &expectedContentVersion = {}) const;
@@ -173,6 +199,10 @@ public:
     [[nodiscard]] FilePage search(const FileFilter &filter = {},
         const std::optional<FileCursor> &cursor = {}, std::size_t limit = 256) const;
     [[nodiscard]] std::uint64_t count() const;
+    /// Remove one guarded classification and its search entries. This does not
+    /// remove the native asset or its metadata document; the caller coordinates
+    /// those separately and must verify the selected owner before calling.
+    void forget(const std::string &key, std::uint64_t expectedRevision);
 
     [[nodiscard]] FileCollection createCollection(const std::string &name);
     void renameCollection(const std::string &key, const std::string &name);
