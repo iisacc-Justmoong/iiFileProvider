@@ -42,7 +42,7 @@
       "document_id": "urn:iisacc:document:1a9d8d90b512d2f16f24931f287f52cbd538cdb4cffb1fb18ae63c6b774c3fa6",
       "source": "docs/DOCUMENT_WORKFLOWS.md",
       "agent_json": "docs/DOCUMENT_WORKFLOWS.agent.json",
-      "source_sha256": "09aa7da8703094ff107175372abb0fd325caf5fd110eed514016df4e9764db39",
+      "source_sha256": "ac4d00395b0bd7f6da46f29452fbebff014beb5b271a212b81433c017e1a807c",
       "role": "guide"
     },
     {
@@ -147,7 +147,7 @@
       "document_id": "urn:iisacc:document:f4d0493b69057b4d9d457f705e6e0e2ff96c44bdabdc1d0aed3bd78634d19533",
       "source": "docs/NATIVE_DATABASE.md",
       "agent_json": "docs/NATIVE_DATABASE.agent.json",
-      "source_sha256": "77026753766985b8bf8ba3ec87c382f84abd3bf017d9c115d8d107430a999135",
+      "source_sha256": "205d8a8755ff50f3fa5bd25737973729c1f4223e3254697f7f9fae7ebba71185",
       "role": "guide"
     },
     {
@@ -196,7 +196,7 @@
       "document_id": "urn:iisacc:document:9246f1a21110babc48a872e56f39a83abf4126b41a5eaf3a16ad45d973d3bcad",
       "source": "docs/OWNED_FILE_IO.md",
       "agent_json": "docs/OWNED_FILE_IO.agent.json",
-      "source_sha256": "03bbdb73ca29211a8da16a2a2267bee29cf9160b12e5662e66ec65b276088bf4",
+      "source_sha256": "979fe07097ca5ed041b8dad9c067b1f1eaca2ed7f174d0658cfbdc2470d192a2",
       "role": "guide"
     },
     {

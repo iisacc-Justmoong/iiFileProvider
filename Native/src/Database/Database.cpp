@@ -1,6 +1,7 @@
 #include "iiFileProviderDatabase.h"
 #include "iiFileProviderStorage.h"
 #include "Sha256_p.h"
+#include "../Filesystem/CanonicalPath.h"
 #include <sqlite3.h>
 #include <cmath>
 #include <limits>
@@ -108,13 +109,18 @@ Result<Database> Database::open(const std::filesystem::path& path,Options option
     const auto utf8=path.u8string();
     if (utf8.empty() || utf8.find(u8'\0')!=std::u8string::npos || utf8==u8":memory:")
         return invalid("A nonempty database file path is required");
+    std::u8string ioPath;
+    try { ioPath=detail::extendedForIo(path).u8string(); }
+    catch (const std::filesystem::filesystem_error& error) {
+        return invalid(std::string("Cannot resolve database path: ")+error.what());
+    }
     if (options.busy_timeout_ms<0 || options.maximum_value_bytes<1024) return invalid("Invalid database limits");
     const auto flags=options.mode==OpenMode::read_only?SQLITE_OPEN_READONLY:
         options.mode==OpenMode::read_write?SQLITE_OPEN_READWRITE:
         options.mode==OpenMode::create?SQLITE_OPEN_READWRITE|SQLITE_OPEN_CREATE:0;
     if (!flags) return invalid("Unknown database mode");
     Database result; result.state_=std::make_shared<State>();
-    auto rc=native::openDatabase(reinterpret_cast<const char*>(utf8.c_str()),&result.state_->handle,flags|SQLITE_OPEN_FULLMUTEX);
+    auto rc=native::openDatabase(reinterpret_cast<const char*>(ioPath.c_str()),&result.state_->handle,flags|SQLITE_OPEN_FULLMUTEX);
     if (rc!=SQLITE_OK) return failure(result.state_->handle,rc);
     sqlite3_extended_result_codes(result.state_->handle,1);
     sqlite3_busy_timeout(result.state_->handle,options.busy_timeout_ms);

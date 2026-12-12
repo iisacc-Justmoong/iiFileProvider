@@ -15,6 +15,47 @@ int main(int argc,char **argv) {
     if(argc!=2)return 2;
     const auto root=fs::path(argv[1])/("source-access-"+std::to_string(std::random_device{}()));
     fs::create_directories(root);
+#ifdef _WIN32
+    // Canonicalization must retain a usable spelling for paths beyond MAX_PATH.
+    auto absoluteRoot=fs::absolute(root);absoluteRoot.make_preferred();
+    const auto spelling=absoluteRoot.native();
+    const auto extendedRoot=spelling.starts_with(L"\\\\")
+        ? fs::path(L"\\\\?\\UNC\\"+spelling.substr(2)) : fs::path(L"\\\\?\\"+spelling);
+    const auto deep=extendedRoot/std::wstring(110,L'a')/std::wstring(110,L'b');
+    fs::create_directories(deep);
+    const auto longSource=deep/"source.bin";
+    const auto ordinaryLongSource=absoluteRoot/std::wstring(110,L'a')/std::wstring(110,L'b')/"source.bin";
+    {std::ofstream output(longSource,std::ios::binary);output<<"long source";if(!output)return 4;}
+    try {
+        const auto alias=deep/"alias.bin";
+        std::error_code aliasError;fs::create_hard_link(longSource,alias,aliasError);
+        std::future<void> concurrent;
+        bool longBlocked=false;
+        {
+            SourceAccess access(ordinaryLongSource);
+            std::lock_guard lock(access);
+            std::promise<void> entered;auto started=entered.get_future();
+            concurrent=std::async(std::launch::async,[&] {
+                SourceAccess other(aliasError ? longSource : alias);
+                entered.set_value();
+                std::lock_guard otherLock(other);
+            });
+            started.wait();
+            longBlocked=concurrent.wait_for(100ms)==std::future_status::timeout;
+        }
+        concurrent.get();
+        if(!longBlocked)throw std::runtime_error("extended source aliases must share one lock");
+    } catch(const std::exception &error) {
+        std::error_code statusError,canonicalError;
+        const auto canonical=fs::canonical(longSource,canonicalError);
+        std::cerr<<"long source="<<longSource.string()<<" canonical="<<canonical.string()
+                 <<" canonicalError="<<canonicalError.message()<<" status="
+                 <<static_cast<int>(fs::symlink_status(canonical,statusError).type())
+                 <<" statusError="<<statusError.message()<<" error="<<error.what()<<'\n';
+        return 5;
+    }
+    fs::remove_all(extendedRoot/std::wstring(110,L'a'));
+#endif
     const auto path=root/"source.bin", other=root/"other.bin";
     File::write(path,"unchanged source");File::write(other,"independent source");
     if(!Presentation::waitForIdle(5s))return 3;

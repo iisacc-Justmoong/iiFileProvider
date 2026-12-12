@@ -157,7 +157,7 @@ if(BUILD_TESTING)
    iifp_python_fixture_test(iiFileProvider.Native.DocumentWorkflowsPython "${CMAKE_CURRENT_SOURCE_DIR}/../tests/test_document_workflows.py")
    add_test(NAME iiFileProvider.Native.DocumentWorkflowsInstalled COMMAND "${CMAKE_COMMAND}"
        "-DSOURCE_ROOT=${CMAKE_CURRENT_SOURCE_DIR}/.." "-DBINARY_ROOT=${CMAKE_BINARY_DIR}"
-       "-DCXX_COMPILER=${CMAKE_CXX_COMPILER}" "-DCTEST_COMMAND=${CMAKE_CTEST_COMMAND}"
+       "-DCXX_COMPILER=${CMAKE_CXX_COMPILER}" "-DCTEST_COMMAND=${CMAKE_CTEST_COMMAND}" "-DCONFIGURATION=$<CONFIG>"
        "-DPYTHON=${Python3_EXECUTABLE}" "-DLIBRARY_NAME=$<TARGET_FILE_NAME:iiFileProviderNative>"
        -P "${CMAKE_CURRENT_SOURCE_DIR}/../tests/document_workflows_installed.cmake")
    set_tests_properties(iiFileProvider.Native.DocumentWorkflowsInstalled PROPERTIES TIMEOUT 180)

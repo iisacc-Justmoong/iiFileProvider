@@ -16,6 +16,8 @@
 #include <cerrno>
 #include <charconv>
 #include <climits>
+#include <cstdint>
+#include <cstdlib>
 #include <fstream>
 #include <limits>
 #include <system_error>
@@ -128,8 +130,28 @@ DocumentResult commit(const fs::path& stage, const fs::path& destination, bool o
 }
 
 // Callers own the fd and coordinate its offset; this helper never closes it.
+#if defined(_WIN32) && defined(_MSC_VER)
+void __cdecl ignoreInvalidDescriptor(const wchar_t*, const wchar_t*, const wchar_t*, unsigned int, std::uintptr_t) {}
+class ScopedInvalidDescriptorHandler final {
+public:
+    ScopedInvalidDescriptorHandler() noexcept
+        : previous_(_set_thread_local_invalid_parameter_handler(ignoreInvalidDescriptor)) {}
+    ~ScopedInvalidDescriptorHandler() { _set_thread_local_invalid_parameter_handler(previous_); }
+    ScopedInvalidDescriptorHandler(const ScopedInvalidDescriptorHandler&)=delete;
+    ScopedInvalidDescriptorHandler& operator=(const ScopedInvalidDescriptorHandler&)=delete;
+private:
+    _invalid_parameter_handler previous_;
+};
+#endif
 StreamedWriteResult writeChunk(int descriptor, std::span<const std::byte> bytes) {
     auto result = success<StreamedWriteResult>();
+    if (descriptor < 0)
+        return error<StreamedWriteResult>("invalid_descriptor", "A writable file or pipe descriptor is required");
+#if defined(_WIN32) && defined(_MSC_VER)
+    // UCRT otherwise invokes the process invalid-parameter handler for a
+    // closed or out-of-range descriptor instead of returning EBADF.
+    const ScopedInvalidDescriptorHandler invalidDescriptorHandler;
+#endif
 #ifdef _WIN32
     struct _stat64 info{};
     if (_fstat64(descriptor, &info) || (info.st_mode & _S_IFMT) == _S_IFDIR)
