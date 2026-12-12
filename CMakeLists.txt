@@ -256,8 +256,8 @@ if(BUILD_TESTING)
             ENVIRONMENT "IIFILEPROVIDER_OBJECTS_LIBRARY=$<TARGET_FILE:iiFileProviderObjects>")
         iifp_python_fixture_test(iiFileProvider.installed_object_replacement
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/installed_object_replacement.py" "${CMAKE_CURRENT_BINARY_DIR}"
-            "${CMAKE_COMMAND}" "${CMAKE_CXX_COMPILER}")
-        set_tests_properties(iiFileProvider.installed_object_replacement PROPERTIES TIMEOUT 300 RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
+            "${CMAKE_COMMAND}" "${CMAKE_CXX_COMPILER}" "$<CONFIG>" "${CMAKE_TOOLCHAIN_FILE}")
+        set_tests_properties(iiFileProvider.installed_object_replacement PROPERTIES TIMEOUT 300 RUN_SERIAL TRUE)
     endif()
     if(TARGET iiFileProviderNative)
         add_executable(iiFileProvider_presentation_catalog tests/presentation_catalog.cpp)
