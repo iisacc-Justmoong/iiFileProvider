@@ -103,7 +103,12 @@ public:
 ObjectSourceIdentity ObjectSource::inspect(const fs::path &input){
     const auto path=direct(input);Handle source;
 #ifdef _WIN32
-    openSource(source,path);
+    // Inspection records metadata only. Allow a cooperating database writer
+    // to remain open; snapshot acquisition below still excludes writers.
+    source.value=CreateFileW(path.c_str(),FILE_READ_ATTRIBUTES,
+        FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,
+        FILE_FLAG_OPEN_REPARSE_POINT,nullptr);
+    if(source.value==INVALID_HANDLE_VALUE)error("cannot inspect object source metadata");
     return handleIdentity(source.value,path);
 #else
     // Inventory needs metadata, not a readable payload handle. Opening every

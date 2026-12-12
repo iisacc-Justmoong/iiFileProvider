@@ -2,6 +2,11 @@
 
 # Society 개체 패키지 — 데이터베이스 스키마 5
 
+Windows의 `ObjectSource::inspect`는 공유 쓰기 핸들이 열린 일반 파일에서도 내용을
+읽지 않고 파일 식별·상태 메타데이터를 관찰한다. 이 관찰은 시점 정보이며 동시
+쓰기를 차단하거나 불변 스냅샷을 보장하지 않는다. 실제 `ObjectSource` 스냅샷은
+종전처럼 쓰기와 교체를 배제하는 핸들을 얻고 예상 식별을 다시 확인한다.
+
 `importDocument(source, path, rawMetadata, session)`은 불변 RAW 원본과 수정 가능한 편집본을 단일 트랜잭션으로 등록한다. 두 객체는 같은 데이터 블록을 참조하여 payload를 재수집하지 않는다. `ObjectDocument.file`은 `reviseFile`·`move`·`erase`에 사용하는 키이고, `original(fileKey)`는 최초 원본 및 최신 RAW 주석을 반환한다. 원본은 예약 논리 경로 `.originals/<fileKey>`에 보존되며 편집본의 이동·삭제 후에도 존재한다. 일반 UI 검색에서는 이 예약 경로를 제외한다. 기존 `wrapRaw` 객체의 payload 불변 규칙은 유지된다. 이 API는 특정 상위 SDK에 의존하지 않으며 네이티브 컨테이너가 보통 파일과 이력을 연결하는 데 사용한다. `tests/object_document.cpp`는 충돌 시 두 객체의 롤백, 편집본 수정, 원본 복원, 주석 변경과 재열기를 검증한다.
 
 추가 `move(..., ObjectWriteOptions)` 오버로드는 상위 네이티브 저장 소유자가 확인한 새 `sourceStamp`를 payload 재수집 없이 기록한다. ObjectStore는 논리 저장소이므로 이 문자열을 파일 내용 검증의 증거로 간주하지 않는다. 원작자 정보 변경을 섞는 요청은 거부하며, 기존 4인자 `move`의 동작과 심벌은 유지한다.

@@ -7,6 +7,12 @@
 #include <iostream>
 #include <stdexcept>
 #include <thread>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 namespace fs=std::filesystem;
 using namespace iiFileProvider;
 void check(bool good,const char *message){if(!good)throw std::runtime_error(message);}
@@ -28,6 +34,22 @@ int main(){try{
     }
     check(test_support::staging_clean(root/"stage"),"owned staging cleaned");
     { TemporaryLease cleaner(root/"stage", TemporaryLease::Mode::TryExclusive); check(cleaner.locked(),"snapshot removal releases cleanup admission"); }
+#ifdef _WIN32
+    {
+        // A database may keep a cooperative writer handle open while a caller
+        // only needs metadata. Snapshot acquisition must remain exclusive.
+        const auto path=root/"tree/sub/a.txt";
+        const auto writer=CreateFileW(path.c_str(),GENERIC_READ|GENERIC_WRITE,
+            FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,0,nullptr);
+        check(writer!=INVALID_HANDLE_VALUE,"cannot open cooperative writer fixture");
+        struct CloseWriter {HANDLE value; ~CloseWriter(){CloseHandle(value);}} close{writer};
+        const auto observed=ObjectSource::inspect(path);
+        check(observed.size==5,"metadata inspection must coexist with a shared writer");
+        rejects([&]{ObjectSource locked(path,root/"stage");});
+    }
+    {ObjectSource snapshot(root/"tree/sub/a.txt",root/"stage");
+     check(read(snapshot.path())=="after","snapshot works after the writer closes");}
+#endif
     test_support::create_symlink(root/"tree",root/"redirect", true);
     rejects([&]{ObjectSource::inspect(root/"redirect/sub/a.txt");});
     test_support::create_symlink(root/"tree/sub/a.txt",root/"redirect-file");
