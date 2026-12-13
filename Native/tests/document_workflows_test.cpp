@@ -1,4 +1,8 @@
 #include <DocumentWorkflows.h>
+#include <array>
+#include <climits>
+#include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -7,17 +11,48 @@
 #ifndef _WIN32
 #include <csignal>
 #include <unistd.h>
+#else
+#include <io.h>
 #endif
 
 using namespace iiFileProvider::native;
 namespace fs = std::filesystem;
 
+#if defined(_WIN32) && defined(_MSC_VER)
+static int invalidParameterCalls=0;
+static void __cdecl callerInvalidParameter(const wchar_t*,const wchar_t*,const wchar_t*,unsigned int,std::uintptr_t) {
+    ++invalidParameterCalls;
+}
+#endif
 static void check(bool condition, const char* message) {
     if (!condition) { std::cerr << message << '\n'; std::exit(1); }
 }
 
 int main(int argc, char** argv) {
     check(argc == 2, "resource directory missing");
+    const std::array payload{std::byte{42}};
+    const auto negative=StreamedFilePublication{}.execute(-1,payload);
+    check(!negative.ok && negative.code=="invalid_descriptor" && negative.bytesWritten==0,
+          "a negative descriptor returns an error without terminating");
+#ifdef _WIN32
+    const auto oversized=StreamedFilePublication{}.execute(INT_MAX,payload);
+    check(!oversized.ok && oversized.code=="invalid_descriptor" && oversized.bytesWritten==0,
+          "an out-of-range descriptor returns an error without terminating");
+    const auto closed=::_dup(1);
+    check(closed>=0 && ::_close(closed)==0,"closed descriptor fixture");
+    const auto closedResult=StreamedFilePublication{}.execute(closed,payload);
+    check(!closedResult.ok && closedResult.code=="invalid_descriptor" && closedResult.bytesWritten==0,
+          "a closed descriptor returns an error without terminating");
+#ifdef _MSC_VER
+    const auto previous=_set_thread_local_invalid_parameter_handler(callerInvalidParameter);
+    const auto protectedResult=StreamedFilePublication{}.execute(INT_MAX,payload);
+    check(!protectedResult.ok && protectedResult.code=="invalid_descriptor" && invalidParameterCalls==0,
+          "descriptor validation does not invoke the caller's handler");
+    check(_get_thread_local_invalid_parameter_handler()==callerInvalidParameter,
+          "the caller's thread-local handler is restored");
+    _set_thread_local_invalid_parameter_handler(previous);
+#endif
+#endif
     const fs::path root(argv[1]);
     NamedSaveDestination save;
     auto destination = save.execute(root, "picture.png", "image/png", false);

@@ -5,8 +5,8 @@
 
 Markdown is the maintained human source. Agent JSON is a structured, source-traceable projection.
 
-- Document: [`AGENT.md`](../AGENT.md); Agent JSON: [JSON](Entrypoints/AGENT.agent.json)
-- Document: [`README.md`](../README.md); Agent JSON: [JSON](Entrypoints/README.agent.json)
+- Document: [`AGENT.md`](../AGENT.md); Agent JSON: [JSON](entrypoints/AGENT.agent.json)
+- Document: [`README.md`](../README.md); Agent JSON: [JSON](entrypoints/README.agent.json)
 - Document: [`docs/BuildLayout.md`](BuildLayout.md); Agent JSON: [JSON](BuildLayout.agent.json)
 - Document: [`docs/DynamicLinking.md`](DynamicLinking.md); Agent JSON: [JSON](DynamicLinking.agent.json)
 - Document: [`docs/FILE_AUTHOR_CONTRACT.md`](FILE_AUTHOR_CONTRACT.md); Agent JSON: [JSON](FILE_AUTHOR_CONTRACT.agent.json)
@@ -40,3 +40,10 @@ Markdown is the maintained human source. Agent JSON is a structured, source-trac
 - Document: [`docs/documentation-structure.md`](documentation-structure.md); Agent JSON: [JSON](documentation-structure.agent.json)
 - Document: [`example/README.md`](../example/README.md); Agent JSON: [JSON](Mirrors/Example/README.agent.json)
 <!-- workspace-docs:document-map:end -->
+
+---
+수정: Codex (GPT-6) · 2026-12-13 21:34 KST · 에이전트 투영 경로 대소문자 정합성 복원
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-13T21:34:00+09:00 | 추적 중인 에이전트 문서 경로와 링크의 대소문자를 맞춘다.

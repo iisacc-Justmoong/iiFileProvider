@@ -24,9 +24,10 @@ inline std::filesystem::path extendedForIo(const std::filesystem::path &input) {
 // Preserve the namespace required for extended-length Windows I/O after the
 // filesystem has resolved aliases to a canonical, absolute path.
 inline std::filesystem::path canonicalForIo(const std::filesystem::path &input) {
-    auto canonical = std::filesystem::canonical(input);
+    const auto ioInput = extendedForIo(input);
+    auto canonical = std::filesystem::canonical(ioInput);
 #ifdef _WIN32
-    if (input.native().starts_with(L"\\\\?\\")) {
+    if (ioInput.native().starts_with(L"\\\\?\\")) {
         canonical.make_preferred();
         const auto value = canonical.native();
         if (!value.starts_with(L"\\\\?\\")) {

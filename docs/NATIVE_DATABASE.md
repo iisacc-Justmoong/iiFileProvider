@@ -9,6 +9,10 @@ target_link_libraries(backend PRIVATE iiFileProvider::Native)
 
 `Database::open(path, options)`의 기본 모드는 기존 파일 읽기/쓰기이다. 생성은 `OpenMode::create`, 읽기 전용은 `read_only`, 메모리 DB는 `Database::memory()`로 명시한다. Qt 패키지, `QString`, `QVariant`, 전역 연결 이름이나 Qt SQL 드라이버가 필요하지 않다. 원시 SQLite 핸들은 공개하지 않는다. 기존 `Database.h`의 Qt 연결 구현은 이 추가 API에 의해 자동 전환되지 않는다.
 
+Windows에서는 긴 일반 로컬·UNC 경로를 SQLite에 전달하기 전에 확장 길이 경로로
+변환한다. 기존 짧은 경로와 명시적인 장치 경로는 유지하며, 경로 변환 오류는
+연결 결과의 오류로 반환한다.
+
 `prepare`는 NUL이 없는 단일 문장만 허용하며 바인딩은 1부터 시작한다. 값은 NULL, int64, 유한 double, 길이가 보존되는 UTF-8 문자열, BLOB이다. 빈 BLOB과 NULL을 구분한다. `value()`는 현재 행에서만 유효한 소유 값의 복사본을 반환한다. `step()`의 완료는 `reset()` 전까지 완료로 유지되므로 SQLite의 암묵적 재실행을 노출하지 않는다. 실패한 문장도 reset 후 재사용할 수 있다. 바인딩된 문자열/BLOB을 호출 후 유지할 필요는 없다.
 
 문장과 트랜잭션은 연결 상태를 공유 소유하므로 원래 `Database` 객체를 제거해도 조기에 연결을 해제하지 않는다. 트랜잭션은 commit 또는 명시적 rollback 전 제거되면 rollback한다. 실패한 commit은 성공으로 취급하지 않는다. 외부 SQL의 COMMIT으로 종료한 이전 트랜잭션이 새 트랜잭션을 rollback하지 않도록 소유 번호를 확인한다. 소멸자의 rollback 실패는 반환할 수 없으므로 오류 처리가 필요한 경로에서는 `rollback()` 결과를 직접 확인한다.

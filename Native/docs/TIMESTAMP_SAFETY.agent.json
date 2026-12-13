@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/TIMESTAMP_SAFETY.md",
-    "sha256": "7a5339027792622d233a4b4f337d31700f267d5cb11dcf557cae3797681d9648",
-    "bytes": 1922,
-    "line_count": 24,
+    "sha256": "ab45616eba8e98940ebabb34bcfb27a8b6f63e2b22700ca007543254d9951a94",
+    "bytes": 2667,
+    "line_count": 32,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -98,7 +98,21 @@
       "id": "b000011",
       "kind": "paragraph",
       "start_line": 23,
-      "end_line": 24,
+      "end_line": 29,
+      "raw": "MSVC의 Windows 공유 빌드에서는 테스트 실행 파일의 할당자 교체가 DLL에 자동으로\n전파되지 않는다. 관련 시험 프로세스에서만 Native DLL의 `malloc`·`free` 가져오기를\n검사 할당자로 연결한다. 별도 계약 검사는 로드된 DLL 경로와 실제 할당 관찰·실패\n전파를 확인하고 잘못된 DLL 경로는 거부한다. BLOB 범위와 타임스탬프 할당 실패,\n대용량 BLOB 검사가 이 계측을 사용하며 대용량 검사는 관찰한 할당이 0이면 실패한다.\n계측에는 Native DLL의 직접 C 할당도 포함되고 SQLite 등 다른 DLL의 할당은 포함되지\n않는다. 제품 DLL이나 운영 프로세스의 할당 방식은 변경하지 않는다.\n"
+    },
+    {
+      "id": "b000012",
+      "kind": "blank",
+      "start_line": 30,
+      "end_line": 30,
+      "raw": "\n"
+    },
+    {
+      "id": "b000013",
+      "kind": "paragraph",
+      "start_line": 31,
+      "end_line": 32,
       "raw": "공개 구조체 배치와 dylib ABI 0.5는 유지한다. 설치 소비자는 같은 의존성 조합의\n새 헤더·라이브러리를 사용하고, 기존 앱·키트와 이전 증거는 보존한다.\n"
     }
   ],
@@ -125,6 +139,13 @@
         "block_id": "b000005",
         "line": 10,
         "text": "의존성을 제거한다. 다른 계정·URI 정규식 검증의 지원 범위를 변경하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000011",
+        "line": 29,
+        "text": "않는다. 제품 DLL이나 운영 프로세스의 할당 방식은 변경하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       }

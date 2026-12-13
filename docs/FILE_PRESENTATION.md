@@ -136,6 +136,15 @@ companion after cancelling work. Unrelated companion files are never overwritten
 or removed. Swift callers have `waitForPresentations()` for an explicit completion
 boundary before disposing of externally managed fixture/output directories.
 
+비동기 미리보기 작업에서 원본이 읽기·렌더링·게시 중 바뀐 사실을 감지하면
+같은 요청을 최대 세 번까지 다시 시도한다. 계속 바뀌는 원본과 그 밖의 입출력
+오류는 무한 반복하지 않으며 유효하지 않은 미리보기를 반환하지 않는다. 이후
+저장이 완료되어 새 요청이 들어오면 다시 처리한다. `waitForIdle`은 대기열의
+처리가 끝났음을 뜻하며, 모든 파일의 미리보기가 생성되었다는 보장은 아니다.
+명시적인 동기 `prepare`는 기존처럼 오류를 호출자에게 전달한다.
+Windows 공유 구성의 재시도 검사는 실제 로드한 제공자 DLL이 지정된 경로와
+일치하는지 확인하며, 잘못된 DLL 경로를 거부하는 검사도 함께 실행한다.
+
 `FileCatalog::presentationDocument(key)` and the compiled CLI's
 `presentation KEY` command expose verified detail/preview JSON. The metadata-only
 `registerFiles()` batch retains its no-payload-read contract; use native intake or

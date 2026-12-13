@@ -82,6 +82,13 @@ bool sameName(const std::string &left, const std::string &right) {
 #endif
 }
 void fail(const char *message) { throw FileError(message); }
+// Keep the public FileError contract while identifying a source snapshot that
+// became stale inside the asynchronous worker.
+class SourceChanged final : public FileError {
+public:
+    using FileError::FileError;
+};
+[[noreturn]] void sourceChanged(const char *message) { throw SourceChanged(message); }
 bool control(const fs::path &path) {
     const auto name = lower(text(path.filename()));
     return name.empty() || name.front() == '.' || name.ends_with(suffix) || name.ends_with(".iisacc.json")
@@ -220,7 +227,7 @@ fs::path sourcePath(const fs::path &input) {
 std::string prefix(const fs::path &path, std::uint64_t length) {
     ReadFile in(path);
     std::string bytes(static_cast<std::size_t>(std::min<std::uint64_t>(length, 256 * 1024)), '\0');
-    if (in.read(bytes.data(), static_cast<std::int64_t>(bytes.size())) != static_cast<std::int64_t>(bytes.size())) fail("Presentation source changed during reading");
+    if (in.read(bytes.data(), static_cast<std::int64_t>(bytes.size())) != static_cast<std::int64_t>(bytes.size())) sourceChanged("Presentation source changed during reading");
     return bytes;
 }
 std::string version(const fs::path &path, const Source &state) {
@@ -229,14 +236,14 @@ std::string version(const fs::path &path, const Source &state) {
     ReadFile in(path);
     const auto amount = static_cast<std::size_t>(std::min<std::uint64_t>(state.size, 32 * 1024));
     std::string bytes(amount, '\0');
-    if (in.read(bytes.data(), static_cast<std::int64_t>(amount)) != static_cast<std::int64_t>(amount)) fail("Unstable presentation fingerprint");
+    if (in.read(bytes.data(), static_cast<std::int64_t>(amount)) != static_cast<std::int64_t>(amount)) sourceChanged("Unstable presentation fingerprint");
     if (state.size > amount) {
         const auto tail = std::min<std::uint64_t>(32 * 1024, state.size - amount);
-        if (!in.seek(state.size - tail)) fail("Unstable presentation fingerprint");
+        if (!in.seek(state.size - tail)) sourceChanged("Unstable presentation fingerprint");
         const auto at = bytes.size(); bytes.resize(at + static_cast<std::size_t>(tail));
-        if (in.read(bytes.data() + at, static_cast<std::int64_t>(tail)) != static_cast<std::int64_t>(tail)) fail("Unstable presentation fingerprint");
+        if (in.read(bytes.data() + at, static_cast<std::int64_t>(tail)) != static_cast<std::int64_t>(tail)) sourceChanged("Unstable presentation fingerprint");
     }
-    if (inspect(path).stamp != state.stamp) fail("Source changed during presentation fingerprinting");
+    if (inspect(path).stamp != state.stamp) sourceChanged("Source changed during presentation fingerprinting");
     auto result = "1:" + state.stamp + ":" + sha256(bytes);
     if (lower(text(path.extension())) == ".iisc") {
         auto wal = path; wal += "-wal";
@@ -500,7 +507,7 @@ PresentationRecord persist(const fs::path &path, const Source &before, const std
     validatePreview(preview);
     PresentationRecord r; r.details = std::move(details); r.preview = std::move(preview); r.sourceVersion = stamp; r.document = serialize(r);
     if (r.document.size() > Presentation::maximumDocumentBytes) fail("Presentation document exceeds byte limit");
-    if (version(path, inspect(path)) != stamp) fail("Source changed before preview publication");
+    if (version(path, inspect(path)) != stamp) sourceChanged("Source changed before preview publication");
     const auto companion = Presentation::companionPath(path);
     if (fs::exists(fs::symlink_status(companion))) {
         // Never replace an unrelated user file or follow a companion symlink.
@@ -512,7 +519,7 @@ PresentationRecord persist(const fs::path &path, const Source &before, const std
     }
     const auto renderedSource = inspect(path);
     if (renderedSource.changed != before.changed || renderedSource.sequence != before.sequence)
-        fail("Native source changed during preview rendering");
+        sourceChanged("Native source changed during preview rendering");
     // Attribute publication changes ctime. Journal that resulting token in the
     // portable document, outside the source, without a self-invalidating loop.
     // A missing companion or any later native change requires regeneration.
@@ -550,7 +557,7 @@ PresentationRecord persist(const fs::path &path, const Source &before, const std
         if (!output) fail("Cannot write portable presentation");
     }
     if (!staged.publish().succeeded) fail("Cannot publish portable presentation");
-    if (inspect(path).stamp != before.stamp || version(path, inspect(path)) != stamp) fail("Source changed during preview publication");
+    if (inspect(path).stamp != before.stamp || version(path, inspect(path)) != stamp) sourceChanged("Source changed during preview publication");
     return r;
 }
 FileDetails detailsFor(const fs::path &p, const Source &s, std::string_view bytes) {
@@ -634,7 +641,16 @@ class Worker {
         for (;;) {
             if (!queue.empty()) {
                 auto path = std::move(queue.front()); queue.pop_front(); queued.erase(path); active = true; activePath = path;
-                lock.unlock(); try { (void)Presentation::prepare(path); } catch (...) {} lock.lock();
+                lock.unlock();
+                // A save may finish while its old preview is being generated.
+                // Retry stale snapshots, but never spin on continuously changing
+                // files or on unrelated I/O and decoder failures.
+                for (unsigned attempt = 0; attempt != 3; ++attempt) {
+                    try { (void)Presentation::prepare(path); break; }
+                    catch (const SourceChanged &) {}
+                    catch (...) { break; }
+                }
+                lock.lock();
                 active = false; activePath.clear(); changed.notify_all(); continue;
             }
             if (stopping) return;
@@ -728,7 +744,7 @@ std::string Presentation::cacheChangeToken(const fs::path &input) {
     const auto initial = inspect(path);
     auto reading = cacheTokenCoordinator.lock(initial.identity);
     const auto state = inspect(path);
-    if (state.identity != initial.identity) fail("Source changed during presentation token lookup");
+    if (state.identity != initial.identity) sourceChanged("Source changed during presentation token lookup");
     auto result = state.changed;
     auto sequence = state.sequence;
     {
@@ -779,7 +795,7 @@ PresentationRecord Presentation::prepare(const fs::path &input) {
     Renderer renderer;
     { std::lock_guard registryLock(rendererMutex); const auto it = renderers.find(lower(text(p.extension()))); if (it != renderers.end()) renderer = it->second; }
     auto before = inspect(p);
-    if (before.identity != identity) fail("Source was replaced before presentation");
+    if (before.identity != identity) sourceChanged("Source was replaced before presentation");
     if (auto r = loadAt(p, before)) {
         // Source-only platform bridges may have fewer decoders. Give a cached
         // information card one native attempt, while preserving usable previews.
@@ -799,7 +815,7 @@ PresentationRecord Presentation::prepare(const fs::path &input) {
         const auto current = inspect(p);
         if (current.identity != before.identity || current.stamp != before.stamp
             || version(p, current) != stamp || cacheChangeToken(p) != initialChangeToken)
-            fail("Source changed during preview rendering");
+            sourceChanged("Source changed during preview rendering");
         if (preview) { try { validatePreview(*preview); } catch (...) { preview.reset(); } }
         if (auto cached = loadAt(p, current);
             cached && (cached->preview.kind != "information" || !preview)) return *cached;

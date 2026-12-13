@@ -9,6 +9,43 @@ int main(int argc, char** argv) {
     CHECK(argc==2);
     iiFileProvider::native::TemporaryDirectory dir{std::filesystem::path(argv[1])};
     CHECK(dir.isValid());
+#ifdef _WIN32
+    {
+        auto root=std::filesystem::absolute(dir.path()); root.make_preferred();
+        auto spelling=root.native();
+        if(spelling.starts_with(L"\\\\?\\UNC\\")) spelling=L"\\\\"+spelling.substr(8);
+        else if(spelling.starts_with(L"\\\\?\\")) spelling=spelling.substr(4);
+        const auto ordinaryRoot=std::filesystem::path(spelling);
+        const auto extendedRoot=spelling.starts_with(L"\\\\")
+            ? std::filesystem::path(L"\\\\?\\UNC\\"+spelling.substr(2))
+            : std::filesystem::path(L"\\\\?\\"+spelling);
+        const auto first=std::wstring(110,L'a'), second=std::wstring(110,L'b');
+        std::filesystem::create_directories(extendedRoot/first/second);
+        {
+            const auto longPath=ordinaryRoot/first/second/"long.sqlite";
+            CHECK(longPath.native().size()>260);
+            Options create; create.mode=OpenMode::create;
+            auto longDatabase=Database::open(longPath,create);
+            if(!longDatabase) std::cerr << "long database: " << longDatabase.error().message << '\n';
+            CHECK(longDatabase);
+            CHECK(longDatabase->configure_durable());
+            CHECK(longDatabase->execute("CREATE TABLE item (value INTEGER)"));
+            CHECK(longDatabase->execute("INSERT INTO item VALUES (42)"));
+            Options readOnly; readOnly.mode=OpenMode::read_only;
+            auto reader=Database::open(longPath,readOnly); CHECK(reader);
+            auto row=reader->prepare("SELECT value FROM item"); CHECK(row && row->step()==Step::row);
+            CHECK(std::get<std::int64_t>(*row->value(0))==42);
+            CHECK(Database::open(extendedRoot/first/second/"long.sqlite",readOnly));
+            const auto unicode=ordinaryRoot/first/second/std::filesystem::path(u8"한글.sqlite");
+            auto unicodeDatabase=Database::open(unicode,create); CHECK(unicodeDatabase);
+            CHECK(unicodeDatabase->execute("CREATE TABLE unicode_path (value INTEGER)"));
+        }
+        std::error_code cleanupError;
+        std::filesystem::remove_all(extendedRoot/first,cleanupError);
+        CHECK(!cleanupError);
+    }
+#endif
+    CHECK(!Database::open(":memory:"));
     const auto path=dir.path()/std::filesystem::path(u8"한글.sqlite");
     CHECK(!Database::open(path));
     Options options; options.mode=OpenMode::create;

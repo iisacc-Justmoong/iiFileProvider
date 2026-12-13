@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/OWNED_FILE_IO.md",
-    "sha256": "72f854dc5871a2e540e6ee8e73d889869b90d01f199e95f198f2a0a97af793ba",
-    "bytes": 11208,
-    "line_count": 152,
+    "sha256": "354ec6bafe706f6b86fbb206c1f74be4559bcc942313f9ef4d24e31c3bf5c3e5",
+    "bytes": 12656,
+    "line_count": 174,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -103,8 +103,8 @@
       "id": "b000011",
       "kind": "list",
       "start_line": 30,
-      "end_line": 49,
-      "raw": "- Device는 Windows의 네이티브 핸들과 CRT descriptor, POSIX descriptor를 소유한다.\n  append, 기존 파일 요구, 배타적 생성, truncate, seek, resize와 권한을 제공한다.\n- read/write/open/seek/close는 기존 SourceAccess 계약과 조정한다. 새 파일은 생성 후\n  식별자를 연결한다. 열려 있으나 읽지 않는 장치가 잠금을 계속 점유하지 않는다.\n  Windows 확장 길이 경로를 정규화할 때도 실제 파일 식별자에 따라 같은 잠금을 공유한다.\n  Windows의 긴 일반 로컬·UNC 경로도 파일 열기와 임시 파일·디렉터리 생성 및\n  원자적 게시 시 내부적으로 확장 경로로 변환한다. 짧은 경로와 이미 지정된\n  장치 경로는 그대로 유지한다.\n- Windows 공유 라이브러리는 기존 스트림 클래스의 내보내기를 유지한다. 새 소비자는\n  제공자 멤버만 가져와 정적 라이브러리의 표준 스트림 구현과 중복 연결하지 않는다.\n- Qt 호환 `FileDevice::moveToTrash()`는 Windows에서 Shell 휴지통 작업을 별도 STA로\n  실행하고 항목별 성공과 휴지통 항목 생성을 확인한다. 실패 시 오류를 반환하며,\n  다른 플랫폼에서는 지원하지 않는다는 오류를 반환한다. 휴지통이 없는 파일 시스템에\n  대해 제공자가 영구 삭제로 대체하지 않는다.\n- int descriptor와 FILE*는 기본적으로 빌려 쓴다. 명시한 takeOwnership만 닫는다.\n  빌린 핸들의 경로 기반 조정이 필요하면 호출자가 SourceAccess 범위를 소유한다.\n- map/unmap은 정렬되지 않은 파일 내 구간과 private copy를 지원한다. 매핑은 닫을 때\n  해제된다. 매핑 주소에 직접 접근하는 기간의 스레드·문서 조정은 호출자의 책임이다.\n- 일반 flush는 라이브러리 버퍼를 처리한다. flush(true)는 파일의 디스크 동기화를\n  요청한다. AtomicSave는 파일 동기화와 descriptor 닫기에 성공한 뒤 게시한다.\n",
+      "end_line": 50,
+      "raw": "- Device는 Windows의 네이티브 핸들과 CRT descriptor, POSIX descriptor를 소유한다.\n  append, 기존 파일 요구, 배타적 생성, truncate, seek, resize와 권한을 제공한다.\n- read/write/open/seek/close는 기존 SourceAccess 계약과 조정한다. 새 파일은 생성 후\n  식별자를 연결한다. 열려 있으나 읽지 않는 장치가 잠금을 계속 점유하지 않는다.\n  Windows 확장 길이 경로를 정규화할 때도 실제 파일 식별자에 따라 같은 잠금을 공유한다.\n  Windows의 긴 일반 로컬·UNC 경로도 파일 열기와 임시 파일·디렉터리 생성 및\n  원자적 게시 시 내부적으로 확장 경로로 변환한다. 짧은 경로와 이미 지정된\n  장치 경로는 그대로 유지한다. SourceAccess는 정규화 전에 같은 변환을 적용하고\n  실제 파일 식별자를 기준으로 일반 경로와 별칭 사이에서도 잠금을 공유한다.\n- Windows 공유 라이브러리는 기존 스트림 클래스의 내보내기를 유지한다. 새 소비자는\n  제공자 멤버만 가져와 정적 라이브러리의 표준 스트림 구현과 중복 연결하지 않는다.\n- Qt 호환 `FileDevice::moveToTrash()`는 Windows에서 Shell 휴지통 작업을 별도 STA로\n  실행하고 항목별 성공과 휴지통 항목 생성을 확인한다. 실패 시 오류를 반환하며,\n  다른 플랫폼에서는 지원하지 않는다는 오류를 반환한다. 휴지통이 없는 파일 시스템에\n  대해 제공자가 영구 삭제로 대체하지 않는다.\n- int descriptor와 FILE*는 기본적으로 빌려 쓴다. 명시한 takeOwnership만 닫는다.\n  빌린 핸들의 경로 기반 조정이 필요하면 호출자가 SourceAccess 범위를 소유한다.\n- map/unmap은 정렬되지 않은 파일 내 구간과 private copy를 지원한다. 매핑은 닫을 때\n  해제된다. 매핑 주소에 직접 접근하는 기간의 스레드·문서 조정은 호출자의 책임이다.\n- 일반 flush는 라이브러리 버퍼를 처리한다. flush(true)는 파일의 디스크 동기화를\n  요청한다. AtomicSave는 파일 동기화와 descriptor 닫기에 성공한 뒤 게시한다.\n",
       "items": [
         {
           "marker": "-",
@@ -146,29 +146,29 @@
     {
       "id": "b000012",
       "kind": "blank",
-      "start_line": 50,
-      "end_line": 50,
+      "start_line": 51,
+      "end_line": 51,
       "raw": "\n"
     },
     {
       "id": "b000013",
       "kind": "paragraph",
-      "start_line": 51,
-      "end_line": 54,
+      "start_line": 52,
+      "end_line": 55,
       "raw": "`native::sha256Stream`은 열린 `Device`의 현재 위치부터 지정된 최대 바이트 또는\n끝까지 작은 고정 크기 버퍼로 읽어 SHA-256을 계산한다. 취소되면 해시를 반환하지 않으며 원본의 복사본이나\n청크를 파일에 기록하지 않는다. 파일이 읽는 동안 교체되거나 변경되지 않았는지의\n검증과 장치 위치 관리는 호출자가 담당한다.\n"
     },
     {
       "id": "b000014",
       "kind": "blank",
-      "start_line": 55,
-      "end_line": 55,
+      "start_line": 56,
+      "end_line": 56,
       "raw": "\n"
     },
     {
       "id": "b000015",
       "kind": "heading",
-      "start_line": 56,
-      "end_line": 56,
+      "start_line": 57,
+      "end_line": 57,
       "raw": "## 안전 저장 계약\n",
       "level": 2,
       "title": "안전 저장 계약"
@@ -176,57 +176,57 @@
     {
       "id": "b000016",
       "kind": "blank",
-      "start_line": 57,
-      "end_line": 57,
+      "start_line": 58,
+      "end_line": 58,
       "raw": "\n"
     },
     {
       "id": "b000017",
       "kind": "paragraph",
-      "start_line": 58,
-      "end_line": 66,
-      "raw": "AtomicSave는 부모 디렉터리를 임의로 생성하지 않는다. 같은 디렉터리에 배타적으로\n0600 임시 파일을 확보하며 TemporaryLease로 활성 스테이지를 정리 작업에서 보호한다.\nWindows 확장 길이 로컬·UNC 경로도 루트부터 각 디렉터리의 재분석 지점을 검사한 뒤\n같은 공유·배타 잠금 규칙을 적용한다. 지원하지 않는 확장 루트는 거부한다.\n미리보기에서도 확장 경로의 각 구성 요소를 검사하고 리디렉션된 상위 경로를 거부한다.\n임시 경로에는 최종 파일 확장자를 보존한다. 성공한 commit만 대상 경로를 교체한다.\n취소, 미완료 객체 소멸, 쓰기·flush·close 실패, 닫힌 출력의 commit은 스테이지를\n폐기하고 기존 파일을 유지한다. 중복 commit은 실패한다. 심볼릭 링크와 디렉터리를\n저장 대상으로 허용하지 않는다. Native AtomicSave에는 직접 쓰기 fallback이 없다.\n"
+      "start_line": 59,
+      "end_line": 68,
+      "raw": "AtomicSave는 부모 디렉터리를 임의로 생성하지 않는다. 같은 디렉터리에 배타적으로\n0600 임시 파일을 확보하며 TemporaryLease로 활성 스테이지를 정리 작업에서 보호한다.\nWindows 확장 길이 로컬·UNC 경로도 루트부터 각 디렉터리의 재분석 지점을 검사한 뒤\n같은 공유·배타 잠금 규칙을 적용한다. 지원하지 않는 확장 루트는 거부한다.\n미리보기에서도 확장 경로의 각 구성 요소를 검사하고 리디렉션된 상위 경로를 거부한다.\n격리 테스트 작업 경로는 플랫폼별 구분자를 경로 객체로 비교한다.\n임시 경로에는 최종 파일 확장자를 보존한다. 성공한 commit만 대상 경로를 교체한다.\n취소, 미완료 객체 소멸, 쓰기·flush·close 실패, 닫힌 출력의 commit은 스테이지를\n폐기하고 기존 파일을 유지한다. 중복 commit은 실패한다. 심볼릭 링크와 디렉터리를\n저장 대상으로 허용하지 않는다. Native AtomicSave에는 직접 쓰기 fallback이 없다.\n"
     },
     {
       "id": "b000018",
       "kind": "blank",
-      "start_line": 67,
-      "end_line": 67,
+      "start_line": 69,
+      "end_line": 69,
       "raw": "\n"
     },
     {
       "id": "b000019",
       "kind": "paragraph",
-      "start_line": 68,
-      "end_line": 73,
+      "start_line": 70,
+      "end_line": 75,
       "raw": "기존 파일 권한은 기본으로 보존하고 명시적인 setPermissions를 우선한다. 새 파일은\n0666과 실제 umask로 정해지는 보통 파일 권한을 사용한다. 이를 위해 프로세스 umask를\n변경하지 않고 짧게 생성한 전용 probe에서 결과를 읽는다. 대상이 이미 있으면\ncommit(false)는 교체하지 않는다. 운영체제의 rename/no-replace 또는 독점 link 게시를\n사용하며 원자적 게시 실패를 일반 copy로 숨기지 않는다. 디렉터리 fsync를 포함한\n전원 장애 후의 영속성 보증까지 이 API가 추가로 주장하지 않는다.\n"
     },
     {
       "id": "b000020",
       "kind": "blank",
-      "start_line": 74,
-      "end_line": 74,
+      "start_line": 76,
+      "end_line": 76,
       "raw": "\n"
     },
     {
       "id": "b000021",
       "kind": "paragraph",
-      "start_line": 75,
-      "end_line": 78,
+      "start_line": 77,
+      "end_line": 80,
       "raw": "파일 rename은 별도 계약이다. 같은 파일시스템에서 배타적 rename을 사용하고,\n파일시스템이 다른 경우 완전한 복사와 배타적 게시 후 원본을 제거한다. 이 이동은\n원자적 단일 rename이 아니다. 게시 후 원본 정리 실패는 명시적으로 실패를 반환하고\n다른 프로세스가 변경했을 수 있는 대상 파일을 임의로 삭제하지 않는다.\n"
     },
     {
       "id": "b000022",
       "kind": "blank",
-      "start_line": 79,
-      "end_line": 79,
+      "start_line": 81,
+      "end_line": 81,
       "raw": "\n"
     },
     {
       "id": "b000023",
       "kind": "heading",
-      "start_line": 80,
-      "end_line": 80,
+      "start_line": 82,
+      "end_line": 82,
       "raw": "## Qt 소비자\n",
       "level": 2,
       "title": "Qt 소비자"
@@ -234,71 +234,71 @@
     {
       "id": "b000024",
       "kind": "blank",
-      "start_line": 81,
-      "end_line": 81,
+      "start_line": 83,
+      "end_line": 83,
       "raw": "\n"
     },
     {
       "id": "b000025",
       "kind": "paragraph",
-      "start_line": 82,
-      "end_line": 85,
+      "start_line": 84,
+      "end_line": 87,
       "raw": "FileDevice는 QIODevice를 직접 상속한다. 오류 코드·권한 플래그·파일 이름,\n추가 쓰기·배타적 생성·기존 파일 열기·위치 이동·크기 변경·메모리 매핑을 제공한다.\nQResource의 읽기 전용 `:/` 데이터도 파일 엔진 없이 어댑터에서 처리한다.\nQImage, QCryptographicHash, QDataStream 등 QIODevice 소비자는 이 장치를 사용할 수 있다.\n"
     },
     {
       "id": "b000026",
       "kind": "blank",
-      "start_line": 86,
-      "end_line": 86,
+      "start_line": 88,
+      "end_line": 88,
       "raw": "\n"
     },
     {
       "id": "b000027",
       "kind": "paragraph",
-      "start_line": 87,
-      "end_line": 91,
+      "start_line": 89,
+      "end_line": 93,
       "raw": "SaveFile은 네이티브 AtomicSave에 연결하고 close/destructor로 게시하지 않는다.\ncommit을 명시해야 한다. cancelWriting과 닫힌 저장 장치의 resize는 기존 파일을\n변경하지 않는다. `setDirectWriteFallback(true)`를 명시한 호환 소비자만 임시 파일을\n만들 수 없는 경우 직접 쓰기를 허용한다. 이 경우 취소가 원본을 복구하지 않는다는\n계약도 유지한다. 기본값은 false이다.\n"
     },
     {
       "id": "b000028",
       "kind": "blank",
-      "start_line": 92,
-      "end_line": 92,
+      "start_line": 94,
+      "end_line": 94,
       "raw": "\n"
     },
     {
       "id": "b000029",
       "kind": "paragraph",
-      "start_line": 93,
-      "end_line": 96,
+      "start_line": 95,
+      "end_line": 98,
       "raw": "Android content URI는 명시적으로 허용된 직접 쓰기에서만 ContentResolver의\nParcelFileDescriptor를 받아 provider-owned descriptor로 처리한다. Qt 파일 엔진이나\n가짜 로컬 경로로 우회하지 않는다. URI의 최종 원자성·저장 완료 의미는 해당 문서\n제공자의 계약을 따른다. 실제 Android 실행은 이번 검증에 포함하지 않는다.\n"
     },
     {
       "id": "b000030",
       "kind": "blank",
-      "start_line": 97,
-      "end_line": 97,
+      "start_line": 99,
+      "end_line": 99,
       "raw": "\n"
     },
     {
       "id": "b000031",
       "kind": "paragraph",
-      "start_line": 98,
-      "end_line": 100,
+      "start_line": 100,
+      "end_line": 102,
       "raw": "Qt 값 타입, QIODevice, QResource, QLockFile, 기존 디렉터리 호환 클래스는 남아 있다.\nQFile/QSaveFile로의 포인터 변환과 Qt 파일 엔진 플러그인 호환성을 제공하지 않는다.\n권한 플래그는 소유자·그룹·기타 POSIX 모드에 대응하며 ACL 권한 확인의 대체물이 아니다.\n"
     },
     {
       "id": "b000032",
       "kind": "blank",
-      "start_line": 101,
-      "end_line": 101,
+      "start_line": 103,
+      "end_line": 103,
       "raw": "\n"
     },
     {
       "id": "b000033",
       "kind": "heading",
-      "start_line": 102,
-      "end_line": 102,
+      "start_line": 104,
+      "end_line": 104,
       "raw": "## 패키지와 검증\n",
       "level": 2,
       "title": "패키지와 검증"
@@ -306,43 +306,43 @@
     {
       "id": "b000034",
       "kind": "blank",
-      "start_line": 103,
-      "end_line": 103,
+      "start_line": 105,
+      "end_line": 105,
       "raw": "\n"
     },
     {
       "id": "b000035",
       "kind": "paragraph",
-      "start_line": 104,
-      "end_line": 108,
+      "start_line": 106,
+      "end_line": 110,
       "raw": "Qt 어댑터는 0.8.0 / SONAME 0.8이다. 상속과 객체 배치가 바뀌므로 기존 SONAME 0.4\n바이너리와 혼용하지 않으며 소비자는 새 헤더로 다시 빌드해야 한다. Native는 0.10.0이며\n기존 Native API는 유지하고 새 API를 추가한다. Qt 패키지는 Native 0.10.0 이상을 요구한다.\n검증 설치는 build/qfile-removal-20261027 아래의 prefix에서 진행하며 실제 사용자\n컨테이너나 전역 설치본을 마이그레이션하지 않는다.\n"
     },
     {
       "id": "b000036",
       "kind": "blank",
-      "start_line": 109,
-      "end_line": 109,
+      "start_line": 111,
+      "end_line": 111,
       "raw": "\n"
     },
     {
       "id": "b000037",
       "kind": "paragraph",
-      "start_line": 110,
-      "end_line": 117,
+      "start_line": 112,
+      "end_line": 119,
       "raw": "Native Device 테스트는 이진·Unicode 경로, append/seek, 배타적 생성, 크기 변경,\nprivate map, 취소·소멸·실패 저장, no-replace 게시·rename, 빌린 stream 소유권을\n검사한다. Qt 장치 테스트는 실제 QResource, 이미지 인코더, 읽기 후 쓰기 위치,\n임시 파일 재열기와 QIODevice 호환성을 검사한다. 기존 저널·RAW·온톨로지·DB·목록\n검사를 유지한다. dependency_direction은 생산 소스에 QFile/QSaveFile/QTemporaryFile\n참조가 재도입되거나 Native가 Qt를 포함하는 경우 실패한다. 설치 소비자와 타겟 교차\n컴파일은 실제 타겟 실행과 구분한다. 최종 결과는 같은 build 폴더의 verification.json에\n기록한다.\n"
     },
     {
       "id": "b000038",
       "kind": "blank",
-      "start_line": 118,
-      "end_line": 118,
+      "start_line": 120,
+      "end_line": 120,
       "raw": "\n"
     },
     {
       "id": "b000039",
       "kind": "heading",
-      "start_line": 119,
-      "end_line": 119,
+      "start_line": 121,
+      "end_line": 121,
       "raw": "### 2026-10-27 검증 결과\n",
       "level": 3,
       "title": "2026-10-27 검증 결과"
@@ -350,29 +350,29 @@
     {
       "id": "b000040",
       "kind": "blank",
-      "start_line": 120,
-      "end_line": 120,
+      "start_line": 122,
+      "end_line": 122,
       "raw": "\n"
     },
     {
       "id": "b000041",
       "kind": "paragraph",
-      "start_line": 121,
-      "end_line": 122,
+      "start_line": 123,
+      "end_line": 124,
       "raw": "최종 소스로 macOS arm64의 Qt 어댑터와 Native를 다시 빌드했다. 아래 검사는 서로\n겹치는 항목을 포함하므로 합산한 고유 테스트 수로 해석하지 않는다.\n"
     },
     {
       "id": "b000042",
       "kind": "blank",
-      "start_line": 123,
-      "end_line": 123,
+      "start_line": 125,
+      "end_line": 125,
       "raw": "\n"
     },
     {
       "id": "b000043",
       "kind": "list",
-      "start_line": 124,
-      "end_line": 129,
+      "start_line": 126,
+      "end_line": 131,
       "raw": "- 검사: 최종 변경 관련 Qt·Native 회귀 검사; 결과: 12/12 통과; 증거: `qt-verified-tests.xml`\n- 검사: Qt 없이 구성한 Native 전체 검사; 결과: 6/6 통과; 증거: `native-verified-tests.xml`\n- 검사: AddressSanitizer·UndefinedBehaviorSanitizer 장치·접근 조정 검사; 결과: 2/2 통과; 증거: `sanitized-verified-tests.xml`\n- 검사: 설치 위치를 옮긴 Native 소비자; 결과: 2/2 통과; 증거: `native-consumer-verified-tests.xml`\n- 검사: 설치 위치를 옮긴 Qt 소비자; 결과: 8/8 통과; 증거: `qt-consumer-verified-tests.xml`\n- 검사: 전체 회귀 검사 체크포인트; 결과: 47/48 통과; 증거: `qt-tests.xml`\n",
       "items": [
         {
@@ -410,58 +410,165 @@
     {
       "id": "b000044",
       "kind": "blank",
-      "start_line": 130,
-      "end_line": 130,
+      "start_line": 132,
+      "end_line": 132,
       "raw": "\n"
     },
     {
       "id": "b000045",
       "kind": "paragraph",
-      "start_line": 131,
-      "end_line": 136,
+      "start_line": 133,
+      "end_line": 138,
       "raw": "전체 검사에서 실패한 `iiFileProvider.workspace_creation`은 워크스페이스 파일 생성\n감사이다. iiActorObject의 예제 네 파일과 iiVisualCodec의 예제·USD 구현 두 파일에서\nprovider 밖의 생성·복사 경로 12건을 보고했다. 해당 외부 모듈을 이번 파일 엔진\n교체에 포함하지 않았으며 감사의 조건·제한 시간·허용 목록도 완화하지 않았다.\n상세 경로는 `workspace-audit.json`에 있다. 전체 검사 이후의 최종 변경에는 위의\n변경 관련 12개와 Native·sanitizer·설치 소비자 검사를 다시 수행했다.\n"
     },
     {
       "id": "b000046",
       "kind": "blank",
-      "start_line": 137,
-      "end_line": 137,
+      "start_line": 139,
+      "end_line": 139,
       "raw": "\n"
     },
     {
       "id": "b000047",
       "kind": "paragraph",
-      "start_line": 138,
-      "end_line": 142,
+      "start_line": 140,
+      "end_line": 144,
       "raw": "Windows x86_64, Linux aarch64, Android arm64, iOS arm64, Web/WASM에 대해\n`Device.cpp`와 `AtomicSave.cpp`의 오브젝트 10개를 교차 컴파일했다.\nAndroid Qt 어댑터의 실제 JNI/content URI 분기도 NDK와 Qt Android 헤더로 컴파일했다.\n교차 컴파일 기록은 최종 소스 해시와 일치한다. 이는 해당 소스의 타겟 컴파일 증거이며\n전체 SDK의 타겟 링크나 타겟 운영체제에서의 실행 검증을 의미하지 않는다.\n"
     },
     {
       "id": "b000048",
       "kind": "blank",
-      "start_line": 143,
-      "end_line": 143,
+      "start_line": 145,
+      "end_line": 145,
       "raw": "\n"
     },
     {
       "id": "b000049",
       "kind": "paragraph",
-      "start_line": 144,
-      "end_line": 148,
+      "start_line": 146,
+      "end_line": 150,
       "raw": "설치된 Qt 어댑터의 미해결 심볼에는 QFile/QSaveFile/QTemporaryFile/QFileDevice\n메서드가 없고 Native의 동적 링크에는 Qt가 없다. 설치 소비자는 저작 소스 디렉터리의\n헤더를 포함하지 않았으며, 동적 로더 기록에서도 `relocated/lib`의 새 라이브러리를\n실제로 사용했다. 전역 `~/.local` 설치본은 교체하지 않았고 실제 Society 데이터나\n컨테이너는 수정하지 않았다. 이번 검증에서 GUI 앱을 실행하지 않았다.\n"
     },
     {
       "id": "b000050",
       "kind": "blank",
-      "start_line": 149,
-      "end_line": 149,
+      "start_line": 151,
+      "end_line": 151,
       "raw": "\n"
     },
     {
       "id": "b000051",
       "kind": "paragraph",
-      "start_line": 150,
-      "end_line": 152,
+      "start_line": 152,
+      "end_line": 154,
       "raw": "참조 계약: [Qt 파일 장치](https://doc.qt.io/qt-6.8/qfile.html),\n[Qt 안전 저장](https://doc.qt.io/qt-6.8/qsavefile.html),\n[Qt QIODevice](https://doc.qt.io/qt-6.8/qiodevice.html).\n"
+    },
+    {
+      "id": "b000052",
+      "kind": "blank",
+      "start_line": 155,
+      "end_line": 155,
+      "raw": "\n"
+    },
+    {
+      "id": "b000053",
+      "kind": "heading",
+      "start_line": 156,
+      "end_line": 156,
+      "raw": "### 2026-12-13 병합 검증\n",
+      "level": 3,
+      "title": "2026-12-13 병합 검증"
+    },
+    {
+      "id": "b000054",
+      "kind": "blank",
+      "start_line": 157,
+      "end_line": 157,
+      "raw": "\n"
+    },
+    {
+      "id": "b000055",
+      "kind": "paragraph",
+      "start_line": 158,
+      "end_line": 164,
+      "raw": "macOS arm64에서 병합 소스를 iiSDKBuilder로 빌드했다. 전체 79개 검사 중\n77개가 최초 통과했고, 이동 설치 SQLite 소비자는 라이브러리 검색 환경을 분리해\n재실행했을 때 통과했다. Workspace 전체 파일 생성 경계 검사는 600초에 시간\n초과되었으며, 제한 없이 재실행한 결과 1,269건의 위반과 읽지 못한 항목 5건을\n보고했다. 이 작업은 보고된 항목을 일괄 수정하거나 검사 성공으로 간주하지 않는다.\nWindows x86-64 MinGW GCC 16.2로 AtomicSave와 SourceAccess 검사 소스를 각각\n컴파일했지만 Windows에서 링크하거나 실행하지 않았다.\n"
+    },
+    {
+      "id": "b000056",
+      "kind": "blank",
+      "start_line": 165,
+      "end_line": 165,
+      "raw": "\n"
+    },
+    {
+      "id": "b000057",
+      "kind": "thematic_break",
+      "start_line": 166,
+      "end_line": 166,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000058",
+      "kind": "paragraph",
+      "start_line": 167,
+      "end_line": 167,
+      "raw": "수정: Codex (GPT-6) · 2026-12-13 21:31 KST · Windows 긴 경로 병합 계약을 통합\n"
+    },
+    {
+      "id": "b000059",
+      "kind": "blank",
+      "start_line": 168,
+      "end_line": 168,
+      "raw": "\n"
+    },
+    {
+      "id": "b000060",
+      "kind": "paragraph",
+      "start_line": 169,
+      "end_line": 169,
+      "raw": "수정: Codex (GPT-6) · 2026-12-13 22:10 KST · 병합 빌드·시험과 미해결 Workspace 감사 결과 기록\n"
+    },
+    {
+      "id": "b000061",
+      "kind": "blank",
+      "start_line": 170,
+      "end_line": 170,
+      "raw": "\n"
+    },
+    {
+      "id": "b000062",
+      "kind": "heading",
+      "start_line": 171,
+      "end_line": 171,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000063",
+      "kind": "blank",
+      "start_line": 172,
+      "end_line": 172,
+      "raw": "\n"
+    },
+    {
+      "id": "b000064",
+      "kind": "list",
+      "start_line": 173,
+      "end_line": 174,
+      "raw": "- 변경: Codex | 2026-12-13T21:31:43+09:00 | 일반 경로의 정규화와 파일 별칭 잠금 계약을 통합한다.\n- 변경: Codex | 2026-12-13T22:10:25+09:00 | 운영체제별 컴파일과 자동 검사 결과 및 제한을 구분한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-13T21:31:43+09:00 | 일반 경로의 정규화와 파일 별칭 잠금 계약을 통합한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-13T22:10:25+09:00 | 운영체제별 컴파일과 자동 검사 결과 및 제한을 구분한다.",
+          "checked": null
+        }
+      ]
     }
   ],
   "outline": [
@@ -487,7 +594,7 @@
       "level": 2,
       "title": "안전 저장 계약",
       "anchor": "안전-저장-계약",
-      "start_line": 56
+      "start_line": 57
     },
     {
       "block_id": "b000023",
@@ -495,7 +602,7 @@
       "level": 2,
       "title": "Qt 소비자",
       "anchor": "qt-소비자",
-      "start_line": 80
+      "start_line": 82
     },
     {
       "block_id": "b000033",
@@ -503,7 +610,7 @@
       "level": 2,
       "title": "패키지와 검증",
       "anchor": "패키지와-검증",
-      "start_line": 102
+      "start_line": 104
     },
     {
       "block_id": "b000039",
@@ -511,7 +618,23 @@
       "level": 3,
       "title": "2026-10-27 검증 결과",
       "anchor": "2026-10-27-검증-결과",
-      "start_line": 119
+      "start_line": 121
+    },
+    {
+      "block_id": "b000053",
+      "parent_id": "b000033",
+      "level": 3,
+      "title": "2026-12-13 병합 검증",
+      "anchor": "2026-12-13-병합-검증",
+      "start_line": 156
+    },
+    {
+      "block_id": "b000062",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 171
     }
   ],
   "indexes": {
@@ -539,141 +662,148 @@
       },
       {
         "block_id": "b000011",
-        "line": 39,
+        "line": 40,
         "text": "제공자 멤버만 가져와 정적 라이브러리의 표준 스트림 구현과 중복 연결하지 않는다.",
         "basis": "lexical_match",
         "context": "list"
       },
       {
         "block_id": "b000011",
-        "line": 42,
+        "line": 43,
         "text": "다른 플랫폼에서는 지원하지 않는다는 오류를 반환한다. 휴지통이 없는 파일 시스템에",
         "basis": "lexical_match",
         "context": "list"
       },
       {
         "block_id": "b000011",
-        "line": 43,
+        "line": 44,
         "text": "대해 제공자가 영구 삭제로 대체하지 않는다.",
         "basis": "lexical_match",
         "context": "list"
       },
       {
         "block_id": "b000013",
-        "line": 53,
+        "line": 54,
         "text": "청크를 파일에 기록하지 않는다. 파일이 읽는 동안 교체되거나 변경되지 않았는지의",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000017",
-        "line": 58,
+        "line": 59,
         "text": "AtomicSave는 부모 디렉터리를 임의로 생성하지 않는다. 같은 디렉터리에 배타적으로",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000017",
-        "line": 66,
+        "line": 68,
         "text": "저장 대상으로 허용하지 않는다. Native AtomicSave에는 직접 쓰기 fallback이 없다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000019",
-        "line": 71,
+        "line": 73,
         "text": "commit(false)는 교체하지 않는다. 운영체제의 rename/no-replace 또는 독점 link 게시를",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000019",
-        "line": 73,
+        "line": 75,
         "text": "전원 장애 후의 영속성 보증까지 이 API가 추가로 주장하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000021",
-        "line": 78,
+        "line": 80,
         "text": "다른 프로세스가 변경했을 수 있는 대상 파일을 임의로 삭제하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000027",
-        "line": 87,
+        "line": 89,
         "text": "SaveFile은 네이티브 AtomicSave에 연결하고 close/destructor로 게시하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000027",
-        "line": 88,
+        "line": 90,
         "text": "commit을 명시해야 한다. cancelWriting과 닫힌 저장 장치의 resize는 기존 파일을",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000027",
-        "line": 89,
+        "line": 91,
         "text": "변경하지 않는다. `setDirectWriteFallback(true)`를 명시한 호환 소비자만 임시 파일을",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000027",
-        "line": 90,
+        "line": 92,
         "text": "만들 수 없는 경우 직접 쓰기를 허용한다. 이 경우 취소가 원본을 복구하지 않는다는",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000029",
-        "line": 95,
+        "line": 97,
         "text": "가짜 로컬 경로로 우회하지 않는다. URI의 최종 원자성·저장 완료 의미는 해당 문서",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000029",
-        "line": 96,
+        "line": 98,
         "text": "제공자의 계약을 따른다. 실제 Android 실행은 이번 검증에 포함하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000031",
-        "line": 99,
+        "line": 101,
         "text": "QFile/QSaveFile로의 포인터 변환과 Qt 파일 엔진 플러그인 호환성을 제공하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000035",
-        "line": 105,
+        "line": 107,
         "text": "바이너리와 혼용하지 않으며 소비자는 새 헤더로 다시 빌드해야 한다. Native는 0.10.0이며",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000035",
-        "line": 108,
+        "line": 110,
         "text": "컨테이너나 전역 설치본을 마이그레이션하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000041",
-        "line": 122,
+        "line": 124,
         "text": "겹치는 항목을 포함하므로 합산한 고유 테스트 수로 해석하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000047",
-        "line": 142,
+        "line": 144,
         "text": "전체 SDK의 타겟 링크나 타겟 운영체제에서의 실행 검증을 의미하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000055",
+        "line": 162,
+        "text": "보고했다. 이 작업은 보고된 항목을 일괄 수정하거나 검사 성공으로 간주하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       }
@@ -685,21 +815,21 @@
         "label": "Qt 파일 장치",
         "target": "https://doc.qt.io/qt-6.8/qfile.html",
         "kind": "external",
-        "line": 150
+        "line": 152
       },
       {
         "block_id": "b000051",
         "label": "Qt 안전 저장",
         "target": "https://doc.qt.io/qt-6.8/qsavefile.html",
         "kind": "external",
-        "line": 151
+        "line": 153
       },
       {
         "block_id": "b000051",
         "label": "Qt QIODevice",
         "target": "https://doc.qt.io/qt-6.8/qiodevice.html",
         "kind": "external",
-        "line": 152
+        "line": 154
       }
     ],
     "tables": []

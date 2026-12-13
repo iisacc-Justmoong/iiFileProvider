@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "AGENT.md",
-    "sha256": "4eef0f96be3ff785cc8cc02ab18ac9d73f2d961a20c8b92627c12b32ec2d7ed5",
-    "bytes": 2209,
-    "line_count": 25,
+    "sha256": "8accd7dcb15d74d47055700cbb11049b970cbea639621f529f7e21091c66e373",
+    "bytes": 2480,
+    "line_count": 31,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -180,10 +180,56 @@
     },
     {
       "id": "b000017",
-      "kind": "html",
+      "kind": "heading",
       "start_line": 25,
-      "end_line": 25,
-      "raw": "<!-- workspace-docs:agent:end -->\n"
+      "end_line": 26,
+      "raw": "<!-- workspace-docs:agent:end -->\n---\n",
+      "level": 2,
+      "title": "<!-- workspace-docs:agent:end -->"
+    },
+    {
+      "id": "b000018",
+      "kind": "paragraph",
+      "start_line": 27,
+      "end_line": 27,
+      "raw": "수정: Codex (GPT-6) · 2026-12-13 21:34 KST · 검증된 에이전트 투영에서 진입 문서 복원\n"
+    },
+    {
+      "id": "b000019",
+      "kind": "blank",
+      "start_line": 28,
+      "end_line": 28,
+      "raw": "\n"
+    },
+    {
+      "id": "b000020",
+      "kind": "heading",
+      "start_line": 29,
+      "end_line": 29,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000021",
+      "kind": "blank",
+      "start_line": 30,
+      "end_line": 30,
+      "raw": "\n"
+    },
+    {
+      "id": "b000022",
+      "kind": "list",
+      "start_line": 31,
+      "end_line": 31,
+      "raw": "- 작성: Codex | 2026-12-13T21:34:00+09:00 | 기존 투영의 원문 해시를 확인하여 누락된 진입 문서를 복원한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "작성: Codex | 2026-12-13T21:34:00+09:00 | 기존 투영의 원문 해시를 확인하여 누락된 진입 문서를 복원한다.",
+          "checked": null
+        }
+      ]
     }
   ],
   "outline": [
@@ -202,6 +248,22 @@
       "title": "문서 구조와 에이전트 탐색",
       "anchor": "문서-구조와-에이전트-탐색",
       "start_line": 10
+    },
+    {
+      "block_id": "b000017",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "<!-- workspace-docs:agent:end -->",
+      "anchor": "",
+      "start_line": 25
+    },
+    {
+      "block_id": "b000020",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 29
     }
   ],
   "indexes": {

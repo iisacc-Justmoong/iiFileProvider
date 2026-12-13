@@ -24,6 +24,7 @@ int main(int argc,char **argv) {
     const auto deep=extendedRoot/std::wstring(110,L'a')/std::wstring(110,L'b');
     fs::create_directories(deep);
     const auto longSource=deep/"source.bin";
+    const auto ordinaryLongSource=absoluteRoot/std::wstring(110,L'a')/std::wstring(110,L'b')/"source.bin";
     {std::ofstream output(longSource,std::ios::binary);output<<"long source";if(!output)return 4;}
     try {
         const auto alias=deep/"alias.bin";
@@ -31,7 +32,7 @@ int main(int argc,char **argv) {
         std::future<void> concurrent;
         bool longBlocked=false;
         {
-            SourceAccess access(longSource);
+            SourceAccess access(ordinaryLongSource);
             std::lock_guard lock(access);
             std::promise<void> entered;auto started=entered.get_future();
             concurrent=std::async(std::launch::async,[&] {
