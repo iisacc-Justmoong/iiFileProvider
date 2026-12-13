@@ -29,7 +29,9 @@ int main(int argc,char**argv)try{
   input.close();check(File::read(hashPath)=="abcXYZ","hashing preserved source");}
  try{file.open(path,{.write=true,.exclusive=true});check(false,"exclusive create");}catch(const FileError&){}
  file.open(path,{.read=true,.write=true,.append=true});check(file.seek(0),"seek append");check(file.write("-tail",5)==5,"append");file.close();check(File::read(path)=="first-tail","append ignores seek");
- file.open(path,{.read=true,.write=true,.existing=true});check(file.size()==10,"size");check(file.seek(2),"seek");check(file.resize(4),"resize");check(file.pos()==2,"resize preserves position");check(file.seek(0),"rewind");char bytes[4];check(file.read(bytes,4)==4&&std::string(bytes,4)=="firs","read");
+ file.open(path,{.read=true,.write=true,.existing=true});check(file.size()==10,"size");check(file.seek(2),"seek");check(file.resize(4),"resize");check(file.pos()==2,"resize preserves position");
+ check(file.seek(9),"seek beyond end");check(file.resize(4),"resize at existing length");check(file.pos()==4,"resize clamps position to end");
+ check(file.seek(0),"rewind");char bytes[4];check(file.read(bytes,4)==4&&std::string(bytes,4)=="firs","read");
  auto* mapped=file.map(1,2,true);check(mapped,"map unaligned");mapped[0]='X';check(file.unmap(mapped),"unmap");file.close();check(File::read(path)=="firs","private mapping preserves file");
  {AtomicSave save;save.open(path);save.device().write("discard",7);}check(File::read(path)=="firs","destructor discard");
  {AtomicSave save;save.open(path);save.device().write("cancelled",9);save.cancel();check(!save.commit().succeeded,"cancel prevents commit");}check(File::read(path)=="firs","cancel preserves file");
