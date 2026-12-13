@@ -298,6 +298,9 @@ void large(const std::filesystem::path &parent) {
     CHECK(after &&
           hex(*after) == "1e6efcadfe1c96238a1254d771341e3f14e78a92ed40fb96bb6d8b8ac227bb50");
     CHECK(region && std::equal(a.begin(), a.end(), region->begin() + 3));
+#if defined(IIFP_TEST_WINDOWS_ALLOCATION_OBSERVATION)
+    CHECK(observe::largest > 0 && observe::total > 0);
+#endif
     CHECK(observe::largest < 65536 && observe::total < 65536);
     CHECK(tx->rollback());
     CHECK(db->blob_sha256("records", "data", 1, 268435456) == *before);
