@@ -1,5 +1,6 @@
 #include "AtomicPublication.h"
 #include "iiFileProviderNative.h"
+#include "CanonicalPath.h"
 
 #include <cerrno>
 #include <cstdio>
@@ -22,7 +23,7 @@ std::filesystem::path checked(const std::filesystem::path &path)
     if (path.empty() || path.filename().empty()
         || path.native().find(std::filesystem::path::value_type{}) != path.native().npos)
         throw FileError("A local filename without NUL is required", FileCode::InvalidPath);
-    return std::filesystem::absolute(path).lexically_normal();
+    return detail::extendedForIo(std::filesystem::absolute(path).lexically_normal());
 }
 
 std::error_code moveFile(const std::filesystem::path &source,

@@ -61,6 +61,8 @@ public:
     static bool exists(const QString&);
     bool remove();
     static bool remove(const QString&);
+    // Windows Shell recycling; unsupported platforms return false.
+    bool moveToTrash();
     static bool copy(const QString &source, const QString &destination);
     bool copy(const QString &destination);
     static bool rename(const QString &source, const QString &destination);

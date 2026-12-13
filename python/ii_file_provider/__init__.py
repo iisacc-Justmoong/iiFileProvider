@@ -616,6 +616,10 @@ def _directory_metadata_native():
             if not candidate.is_file():
                 continue
             try:
+                # Windows does not search PATH for ctypes dependencies. A
+                # separately selected native build may be in another folder.
+                if os.name == "nt" and os.environ.get("IIFILEPROVIDER_NATIVE_LIBRARY"):
+                    _native()
                 library = ctypes.CDLL(str(candidate))
                 library.iifp_directory_metadata_api_version.restype = ctypes.c_int
                 if library.iifp_directory_metadata_api_version() != 1:

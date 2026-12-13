@@ -36,6 +36,30 @@ int main(int argc,char**argv)try{
  {AtomicSave save;save.open(path);save.device().write("published",9);check(save.commit().succeeded,"commit");check(!save.commit().succeeded,"single commit");}check(File::read(path)=="published","complete publish");
  {AtomicSave save;save.open(path);save.device().close();check(!save.commit().succeeded,"closed/failed output cannot publish");}check(File::read(path)=="published","failed commit preserves original");
  auto missing=root.path()/"missing"/"output.bin";try{AtomicSave save;save.open(missing);check(false,"missing parent");}catch(const FileError&){}check(!std::filesystem::exists(missing.parent_path()),"atomic save never creates parent");
+#ifdef _WIN32
+ {
+  auto ordinary=std::filesystem::absolute(root.path());ordinary.make_preferred();
+  const auto text=ordinary.native();
+  const auto extended=text.starts_with(L"\\\\") ? std::filesystem::path(L"\\\\?\\UNC\\"+text.substr(2))
+                                                    : std::filesystem::path(L"\\\\?\\"+text);
+  const auto deep=extended/std::wstring(110,L'a')/std::wstring(110,L'b');
+  std::filesystem::create_directories(deep);
+  const auto longPath=deep/"atomic.bin";
+  {AtomicSave save;save.open(longPath);save.device().write("long",4);check(save.commit(false).succeeded,"long path atomic publication");}
+  check(File::read(longPath)=="long","long path publication preserves bytes");
+  const auto plainDeep=ordinary/std::wstring(110,L'a')/std::wstring(110,L'b');
+  {
+   TemporaryDirectory staged(plainDeep);
+   File::create(staged.path()/"data.bin","long temporary directory");
+   const auto destination=plainDeep/"published-directory";
+   check(publishDirectoryExclusive(staged.path(),destination).succeeded,"unprefixed long directory publication");
+   staged.release();
+   check(File::read(destination/"data.bin")=="long temporary directory","unprefixed long path preserves bytes");
+  }
+  Presentation::cancelPending(deep);
+  std::filesystem::remove_all(extended/std::wstring(110,L'a'));
+ }
+#endif
  const auto borrowedPath=root.path()/"borrowed-stream.bin";
 #ifdef _WIN32
  auto* borrowed=::_wfopen(borrowedPath.c_str(),L"w+b");

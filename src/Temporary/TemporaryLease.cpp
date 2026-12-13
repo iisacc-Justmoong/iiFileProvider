@@ -3,6 +3,7 @@
 #include <cerrno>
 #include <cstdlib>
 #include <stdexcept>
+#include <string>
 #include <system_error>
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -92,13 +93,39 @@ void inspect(int directory, int lock) {
 }
 #else
 void directDirectory(const fs::path &directory) {
-    auto prefix = directory.root_path();
     auto inspect = [](const fs::path &path) {
         const auto attributes = GetFileAttributesW(path.c_str());
         if (attributes == INVALID_FILE_ATTRIBUTES) io("temporary lease directory is unavailable", GetLastError());
         if (!(attributes & FILE_ATTRIBUTE_DIRECTORY) || attributes & FILE_ATTRIBUTE_REPARSE_POINT)
             fail("temporary lease directory is redirected or not a directory");
     };
+    const auto& value=directory.native();
+    if(value.starts_with(L"\\\\?\\")) {
+        std::size_t rootEnd=0;
+        if(value.size()>=7 && ((value[4]>=L'A' && value[4]<=L'Z') || (value[4]>=L'a' && value[4]<=L'z'))
+           && value[5]==L':' && value[6]==L'\\') {
+            rootEnd=7;
+        } else if(value.size()>=8 && (value[4]==L'U' || value[4]==L'u')
+                  && (value[5]==L'N' || value[5]==L'n') && (value[6]==L'C' || value[6]==L'c') && value[7]==L'\\') {
+            const auto serverEnd=value.find(L'\\',8);
+            if(serverEnd==value.npos || serverEnd==8)fail("invalid extended UNC lease root");
+            const auto shareEnd=value.find(L'\\',serverEnd+1);
+            if(serverEnd+1==value.size() || shareEnd==serverEnd+1)fail("invalid extended UNC lease root");
+            rootEnd=shareEnd==value.npos ? value.size() : shareEnd+1;
+        } else fail("unsupported extended lease root");
+        std::wstring prefix=value.substr(0,rootEnd);
+        if(prefix.back()!=L'\\')prefix.push_back(L'\\');
+        inspect(fs::path(prefix));
+        for(auto start=rootEnd;start<value.size();) {
+            const auto end=value.find(L'\\',start);
+            const auto length=(end==value.npos ? value.size() : end)-start;
+            if(length){prefix.append(value,start,length);inspect(fs::path(prefix));prefix.push_back(L'\\');}
+            if(end==value.npos)break;
+            start=end+1;
+        }
+        return;
+    }
+    auto prefix = directory.root_path();
     inspect(prefix);
     for (const auto &part : directory.relative_path()) {
         if (part.empty()) continue;

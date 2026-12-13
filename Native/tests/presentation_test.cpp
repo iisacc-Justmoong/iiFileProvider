@@ -53,6 +53,29 @@ int main(int argc, char **argv) {
         require(portable.at("details").at("name") == "문서.txt", "Unicode detail name");
 #ifdef _WIN32
         require(dacl(Presentation::companionPath(file))==dacl(file),"derived content preserves the source Windows DACL");
+        {
+            auto root=temporary.path();root.make_preferred();const auto value=root.native();
+            const auto extended=value.starts_with(L"\\\\") ? fs::path(L"\\\\?\\UNC\\"+value.substr(2))
+                                                            : fs::path(L"\\\\?\\"+value);
+            const auto deep=extended/std::wstring(110,L'a')/std::wstring(110,L'b');
+            fs::create_directories(deep);
+            const auto source=deep/"long.txt";
+            {std::ofstream output(source);output<<"long path preview";require(bool(output),"long preview source");}
+            const auto preview=Presentation::prepare(source);
+            require(preview.preview.kind=="text" && Presentation::load(source).has_value(),"extended path preview remains available");
+            require(File::read(source)=="long path preview","extended path preview preserves source");
+            std::error_code linkError;
+            const auto redirect=extended/"redirect";
+            fs::create_directory_symlink(deep,redirect,linkError);
+            if(!linkError) {
+                bool rejected=false;
+                try {(void)Presentation::prepare(redirect/"long.txt");} catch(const FileError &) {rejected=true;}
+                require(rejected && File::read(source)=="long path preview","extended path preview rejects redirected parents");
+                fs::remove(redirect);
+            }
+            Presentation::cancelPending(deep);
+            fs::remove_all(extended/std::wstring(110,L'a'));
+        }
 #else
         require((fs::status(Presentation::companionPath(file)).permissions() & (fs::perms::group_read | fs::perms::others_read)) == fs::perms::none, "derived content does not broaden source access");
 #endif

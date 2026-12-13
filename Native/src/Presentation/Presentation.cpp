@@ -1,6 +1,7 @@
 #include "iiFileProviderPresentation.h"
 #include "iiFileProviderNative.h"
 #include "PresentationImage_p.h"
+#include "../Filesystem/CanonicalPath.h"
 #include "UsnRecord.h"
 #include <nlohmann/json.hpp>
 #include <utf8proc.h>
@@ -108,6 +109,46 @@ bool visible(const fs::path &path) {
     return !control(path);
 }
 bool direct(const fs::path &path) {
+#ifdef _WIN32
+    // std::filesystem splits the \\?\ namespace as a network root, not as
+    // a drive or UNC share. Inspect each real component without stripping it.
+    auto preferred = path; preferred.make_preferred();
+    const auto &value = preferred.native();
+    if (value.starts_with(L"\\\\?\\")) {
+        std::size_t rootEnd = 0;
+        if (value.size() >= 7 && ((value[4] >= L'A' && value[4] <= L'Z') || (value[4] >= L'a' && value[4] <= L'z'))
+            && value[5] == L':' && value[6] == L'\\') rootEnd = 7;
+        else if (value.size() >= 8 && (value[4] == L'U' || value[4] == L'u')
+            && (value[5] == L'N' || value[5] == L'n') && (value[6] == L'C' || value[6] == L'c') && value[7] == L'\\') {
+            const auto serverEnd = value.find(L'\\', 8);
+            if (serverEnd == value.npos || serverEnd == 8) return false;
+            const auto shareEnd = value.find(L'\\', serverEnd + 1);
+            if (serverEnd + 1 == value.size() || shareEnd == serverEnd + 1) return false;
+            rootEnd = shareEnd == value.npos ? value.size() : shareEnd + 1;
+        } else return false;
+        auto inspect = [](const std::wstring &candidate) {
+            const auto attributes = GetFileAttributesW(candidate.c_str());
+            return attributes != INVALID_FILE_ATTRIBUTES && !(attributes & FILE_ATTRIBUTE_REPARSE_POINT);
+        };
+        std::wstring prefix = value.substr(0, rootEnd);
+        if (prefix.back() != L'\\') prefix.push_back(L'\\');
+        if (!inspect(prefix)) return false;
+        for (auto start = rootEnd; start < value.size();) {
+            const auto end = value.find(L'\\', start);
+            const auto length = (end == value.npos ? value.size() : end) - start;
+            if (length) {
+                const auto component = value.substr(start, length);
+                if (component == L"." || component == L"..") return false;
+                prefix += component;
+                if (!inspect(prefix)) return false;
+                prefix.push_back(L'\\');
+            }
+            if (end == value.npos) break;
+            start = end + 1;
+        }
+        return true;
+    }
+#endif
     fs::path at = path.root_path();
     for (const auto &part : path.relative_path()) {
         at /= part;
@@ -657,7 +698,7 @@ struct SourceAccess::Impl {
     std::shared_ptr<std::recursive_mutex> mutex;
     static std::string identify(const fs::path &input) {
         if (input.empty()) throw FileError("A source path is required", FileCode::InvalidPath);
-        try { return inspect(fs::canonical(input)).identity; }
+        try { return inspect(detail::canonicalForIo(input)).identity; }
         catch (const std::exception &error) { throw FileError(std::string("Cannot identify source access: ") + error.what()); }
     }
     static std::shared_ptr<std::recursive_mutex> acquire(const std::string &identity) {

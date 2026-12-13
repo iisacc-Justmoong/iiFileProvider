@@ -25,6 +25,12 @@ int main(int argc,char **argv) try {
     check(resource.seek(0)&&resource.readAll()==resourceBytes);
     check(iiFileProvider::FileDevice::copy(resource.fileName(),directory.filePath("resource.json")));
     check(iiFileProvider::File::read(directory.filePath("resource.json"))==resourceBytes);
+    check(!resource.moveToTrash());
+    check(resource.error()==iiFileProvider::FileDevice::RemoveError);
+    check(iiFileProvider::FileDevice::exists(":/iifp-device/registry.json"));
+    { const auto missing=directory.filePath("absent.bin");iiFileProvider::FileDevice unavailable(missing);
+      check(!unavailable.moveToTrash());check(unavailable.error()==iiFileProvider::FileDevice::RemoveError);
+      check(unavailable.fileName()==missing); }
     { iiFileProvider::TemporaryFile temporary(directory.filePath("stage-XXXXXX.bin"));check(temporary.open());const auto stagedName=temporary.fileName();temporary.close();check(temporary.open());check(temporary.fileName()==stagedName); }
 
     iiFileProvider::FileDevice stream(path);

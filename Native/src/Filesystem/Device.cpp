@@ -1,6 +1,7 @@
 #include "iiFileProviderNativeDevice.h"
 #include "iiFileProviderPresentation.h"
 #include "PipeSignal_p.h"
+#include "CanonicalPath.h"
 #include "../Crypto/Sha256_p.h"
 #include <algorithm>
 #include <array>
@@ -71,7 +72,7 @@ void Device::open(const std::filesystem::path& name, OpenOptions options) {
         (!options.read && !options.write) || (options.exclusive && options.existing) ||
         (!options.write && (options.append || options.truncate || options.exclusive)))
         throw FileError("Invalid file path or open options", FileCode::InvalidPath);
-    impl_->path = std::filesystem::absolute(name); impl_->options = options;
+    impl_->path = detail::extendedForIo(std::filesystem::absolute(name)); impl_->options = options;
     impl_->access.reset();
     if (std::filesystem::is_regular_file(impl_->path)) impl_->access = std::make_unique<SourceAccess>(impl_->path);
     auto lock = impl_->lock();
@@ -80,9 +81,9 @@ void Device::open(const std::filesystem::path& name, OpenOptions options) {
     const DWORD disposition = options.exclusive ? CREATE_NEW : options.existing ?
         (options.truncate ? TRUNCATE_EXISTING : OPEN_EXISTING) : options.write ?
         (options.truncate ? CREATE_ALWAYS : OPEN_ALWAYS) : OPEN_EXISTING;
-    if (options.noFollow && std::filesystem::is_symlink(std::filesystem::symlink_status(name)))
+    if (options.noFollow && std::filesystem::is_symlink(std::filesystem::symlink_status(impl_->path)))
         throw FileError("Refusing a file link", FileCode::InvalidPath);
-    auto handle = CreateFileW(name.c_str(), access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+    auto handle = CreateFileW(impl_->path.c_str(), access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                               nullptr, disposition, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (handle == INVALID_HANDLE_VALUE) {
         const auto error = GetLastError();

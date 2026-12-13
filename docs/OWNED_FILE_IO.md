@@ -31,6 +31,16 @@ if (!published.succeeded) throw std::runtime_error(published.message);
   append, 기존 파일 요구, 배타적 생성, truncate, seek, resize와 권한을 제공한다.
 - read/write/open/seek/close는 기존 SourceAccess 계약과 조정한다. 새 파일은 생성 후
   식별자를 연결한다. 열려 있으나 읽지 않는 장치가 잠금을 계속 점유하지 않는다.
+  Windows 확장 길이 경로를 정규화할 때도 실제 파일 식별자에 따라 같은 잠금을 공유한다.
+  Windows의 긴 일반 로컬·UNC 경로도 파일 열기와 임시 파일·디렉터리 생성 및
+  원자적 게시 시 내부적으로 확장 경로로 변환한다. 짧은 경로와 이미 지정된
+  장치 경로는 그대로 유지한다.
+- Windows 공유 라이브러리는 기존 스트림 클래스의 내보내기를 유지한다. 새 소비자는
+  제공자 멤버만 가져와 정적 라이브러리의 표준 스트림 구현과 중복 연결하지 않는다.
+- Qt 호환 `FileDevice::moveToTrash()`는 Windows에서 Shell 휴지통 작업을 별도 STA로
+  실행하고 항목별 성공과 휴지통 항목 생성을 확인한다. 실패 시 오류를 반환하며,
+  다른 플랫폼에서는 지원하지 않는다는 오류를 반환한다. 휴지통이 없는 파일 시스템에
+  대해 제공자가 영구 삭제로 대체하지 않는다.
 - int descriptor와 FILE*는 기본적으로 빌려 쓴다. 명시한 takeOwnership만 닫는다.
   빌린 핸들의 경로 기반 조정이 필요하면 호출자가 SourceAccess 범위를 소유한다.
 - map/unmap은 정렬되지 않은 파일 내 구간과 private copy를 지원한다. 매핑은 닫을 때
@@ -47,6 +57,9 @@ if (!published.succeeded) throw std::runtime_error(published.message);
 
 AtomicSave는 부모 디렉터리를 임의로 생성하지 않는다. 같은 디렉터리에 배타적으로
 0600 임시 파일을 확보하며 TemporaryLease로 활성 스테이지를 정리 작업에서 보호한다.
+Windows 확장 길이 로컬·UNC 경로도 루트부터 각 디렉터리의 재분석 지점을 검사한 뒤
+같은 공유·배타 잠금 규칙을 적용한다. 지원하지 않는 확장 루트는 거부한다.
+미리보기에서도 확장 경로의 각 구성 요소를 검사하고 리디렉션된 상위 경로를 거부한다.
 임시 경로에는 최종 파일 확장자를 보존한다. 성공한 commit만 대상 경로를 교체한다.
 취소, 미완료 객체 소멸, 쓰기·flush·close 실패, 닫힌 출력의 commit은 스테이지를
 폐기하고 기존 파일을 유지한다. 중복 commit은 실패한다. 심볼릭 링크와 디렉터리를

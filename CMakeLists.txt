@@ -448,6 +448,10 @@ endif()
 target_link_libraries(iiFileProvider PUBLIC Qt6::Core iiFileProvider::Catalog)
 target_link_libraries(iiFileProvider PRIVATE SQLite3::SQLite3 iiFileProvider::Temporary)
 target_link_libraries(iiFileProvider PRIVATE iiFileProvider::Native)
+if(WIN32)
+    target_sources(iiFileProvider PRIVATE src/Files/RecycleWindows.cpp src/Files/RecycleWindows_p.h)
+    target_link_libraries(iiFileProvider PRIVATE ole32 shell32 uuid)
+endif()
 target_compile_definitions(iiFileProvider PRIVATE IIFILEPROVIDER_HAS_PRESENTATION)
 target_include_directories(iiFileProvider PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src> $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>

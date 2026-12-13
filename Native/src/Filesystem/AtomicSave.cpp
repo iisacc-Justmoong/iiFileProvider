@@ -1,6 +1,7 @@
 #include "iiFileProviderNativeDevice.h"
 #include "iiFileProviderPresentation.h"
 #include "AtomicPublication.h"
+#include "CanonicalPath.h"
 #include "TemporaryLease.h"
 #include <mutex>
 #include <system_error>
@@ -114,7 +115,7 @@ void AtomicSave::open(const std::filesystem::path& name) {
     const auto status=std::filesystem::symlink_status(impl_->destination);
     if(std::filesystem::is_symlink(status)||(std::filesystem::exists(status)&&!std::filesystem::is_regular_file(status)))
         throw FileError("Atomic output must be a regular file",FileCode::InvalidPath);
-    impl_->lease=std::make_unique<iiFileProvider::TemporaryLease>(std::filesystem::canonical(parent),iiFileProvider::TemporaryLease::Mode::Shared);
+    impl_->lease=std::make_unique<iiFileProvider::TemporaryLease>(detail::canonicalForIo(parent),iiFileProvider::TemporaryLease::Mode::Shared);
     try{auto pattern=parent/std::filesystem::path(".iifile-stage-XXXXXX");pattern+=impl_->destination.extension();impl_->output.openTemporary(pattern);impl_->stage=impl_->output.path();}
     catch(...){impl_->discard();throw;}
 }

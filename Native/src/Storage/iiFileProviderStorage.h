@@ -22,22 +22,35 @@ using PIO_STATUS_BLOCK = _IO_STATUS_BLOCK *;
 namespace iiFileProvider::native {
 // Streaming files preserve append/seek semantics (logs, journals, model caches).
 // Complete document encoders should prefer StagedFile + publication instead.
-class IIFILEPROVIDER_NATIVE_EXPORT OutputFile : public std::ofstream {
+// On MSVC, importing the whole derived class also imports its std::fstream
+// base instantiations. Those collide with independently built static libraries.
+// Keep the producer's class export for existing binaries and import only the
+// provider's own out-of-line members in new Windows consumers.
+#if defined(_WIN32) && !defined(iiFileProviderNative_EXPORTS)
+#define IIFP_STREAM_CLASS_EXPORT
+#define IIFP_STREAM_MEMBER_EXPORT IIFILEPROVIDER_NATIVE_EXPORT
+#else
+#define IIFP_STREAM_CLASS_EXPORT IIFILEPROVIDER_NATIVE_EXPORT
+#define IIFP_STREAM_MEMBER_EXPORT
+#endif
+class IIFP_STREAM_CLASS_EXPORT OutputFile : public std::ofstream {
 public:
     OutputFile() = default;
-    explicit OutputFile(const std::filesystem::path &, std::ios::openmode = std::ios::out);
-    ~OutputFile();
-    void open(const std::filesystem::path &, std::ios::openmode = std::ios::out);
-    void close();
+    IIFP_STREAM_MEMBER_EXPORT explicit OutputFile(const std::filesystem::path &, std::ios::openmode = std::ios::out);
+    IIFP_STREAM_MEMBER_EXPORT ~OutputFile();
+    IIFP_STREAM_MEMBER_EXPORT void open(const std::filesystem::path &, std::ios::openmode = std::ios::out);
+    IIFP_STREAM_MEMBER_EXPORT void close();
 };
-class IIFILEPROVIDER_NATIVE_EXPORT ReadWriteFile : public std::fstream {
+class IIFP_STREAM_CLASS_EXPORT ReadWriteFile : public std::fstream {
 public:
     ReadWriteFile() = default;
-    explicit ReadWriteFile(const std::filesystem::path &, std::ios::openmode = std::ios::in | std::ios::out);
-    ~ReadWriteFile();
-    void open(const std::filesystem::path &, std::ios::openmode = std::ios::in | std::ios::out);
-    void close();
+    IIFP_STREAM_MEMBER_EXPORT explicit ReadWriteFile(const std::filesystem::path &, std::ios::openmode = std::ios::in | std::ios::out);
+    IIFP_STREAM_MEMBER_EXPORT ~ReadWriteFile();
+    IIFP_STREAM_MEMBER_EXPORT void open(const std::filesystem::path &, std::ios::openmode = std::ios::in | std::ios::out);
+    IIFP_STREAM_MEMBER_EXPORT void close();
 };
+#undef IIFP_STREAM_CLASS_EXPORT
+#undef IIFP_STREAM_MEMBER_EXPORT
 IIFILEPROVIDER_NATIVE_EXPORT FILE *openStream(const char *, const char *);
 IIFILEPROVIDER_NATIVE_EXPORT int openDatabase(const char *, sqlite3 **, int flags, const char *vfs = nullptr);
 IIFILEPROVIDER_NATIVE_EXPORT bool createDirectory(const std::filesystem::path &);

@@ -74,6 +74,20 @@ int main(int argc, char **argv) { try {
         check(moved.locked() && !writer.locked(), "move transfers active lease ownership");
     }
     check(child(executable, root) == 0, "another process acquires after writers release");
+#ifdef _WIN32
+    // Extended-length paths must retain the same shared/exclusive semantics.
+    auto ordinary=root;ordinary.make_preferred();const auto text=ordinary.native();
+    const auto extended=text.starts_with(L"\\\\")
+        ? fs::path(L"\\\\?\\UNC\\"+text.substr(2)) : fs::path(L"\\\\?\\"+text);
+    const auto deep=extended/std::wstring(110,L'a')/std::wstring(110,L'b');
+    fs::create_directories(deep);
+    {
+        TemporaryLease writer(deep,Mode::Shared);
+        TemporaryLease cleaner(deep,Mode::TryExclusive);
+        check(writer.locked() && !cleaner.locked(),"extended-length paths must preserve lease exclusion");
+    }
+    fs::remove_all(extended/std::wstring(110,L'a'));
+#endif
     {
         auto cleaner = std::make_unique<TemporaryLease>(root, Mode::TryExclusive);
         check(cleaner->locked(), "cleaner acquires after every writer releases");
@@ -98,6 +112,10 @@ int main(int argc, char **argv) { try {
     fs::create_directory(root / "target");
     test_support::create_symlink(root / "target", root / "redirect", true);
     rejects([&] { TemporaryLease invalid(root / "redirect", Mode::Shared); });
+#ifdef _WIN32
+    rejects([&] { TemporaryLease invalid(extended / "redirect", Mode::Shared); });
+    rejects([&] { TemporaryLease invalid(extended / "target" / ".." / "target", Mode::Shared); });
+#endif
     fs::create_directory(root / "linked-lock");
     std::ofstream(root / "unrelated") << "preserve";
     test_support::create_symlink(root / "unrelated", root / "linked-lock/.iisacc-temporary.lock");

@@ -1,6 +1,9 @@
 #include "iiFileProviderDevice.h"
 #include "File.h"
 #include "Presentation_p.h"
+#ifdef _WIN32
+#include "RecycleWindows_p.h"
+#endif
 #include <iiFileProviderNativeDevice.h>
 #include <QResource>
 #include <vector>
@@ -118,6 +121,23 @@ bool FileDevice::exists()const{return exists(fileName());}
 bool FileDevice::exists(const QString& path){if(path.startsWith(':'))return QResource(path).isValid();try{return fs::exists(localPath(path));}catch(...){return false;}}
 bool FileDevice::remove(){close();try{const bool ok=native::File::remove(localPath(fileName()));if(!ok)fail(RemoveError,"File does not exist");return ok;}catch(const std::exception&e){fail(RemoveError,message(e));return false;}}
 bool FileDevice::remove(const QString& path){FileDevice file(path);return file.remove();}
+bool FileDevice::moveToTrash(){
+    close();
+    if(fileName().isEmpty()||fileName().startsWith(':')){fail(RemoveError,"A local file is required for recycling");return false;}
+#ifdef _WIN32
+    try{
+        const auto source=localPath(fileName());
+        detail::cancelPresentation(source);
+        const auto result=detail::recycleWindows(source);
+        if(!result.succeeded){fail(RemoveError,QString::fromStdString(result.message));return false;}
+        detail::removePresentation(source);
+        m_impl->name=QString::fromStdWString(result.location.native());
+        return true;
+    }catch(const std::exception&e){fail(RemoveError,message(e));return false;}
+#else
+    fail(RemoveError,"Recycling is not supported by this file device on this platform");return false;
+#endif
+}
 bool FileDevice::copy(const QString& from,const QString& to){
     try{const auto destination=localPath(to);if(fs::exists(fs::symlink_status(destination)))return false;
         FileDevice input(from);if(!input.open(ReadOnly))return false;native::AtomicSave output;output.open(destination);

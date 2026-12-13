@@ -46,6 +46,9 @@ SQLite에는 메타데이터 문서의 루트 상대 파일 시스템 경로만 
 필요하며 해당 타겟을 사용하는 C++ 소비자는 `<iiFileProvider>` 또는
 `<DirectoryMetadataIndex.h>`를 포함한다. Python의
 `ii_file_provider.DirectoryMetadataIndex`는 같은 C++ 소유자를 호출한다.
+Windows에서 카탈로그와 네이티브 라이브러리가 서로 다른 빌드 디렉터리에 있고
+`IIFILEPROVIDER_NATIVE_LIBRARY`가 지정되면, Python 어댑터는 지정된 네이티브
+라이브러리를 먼저 로드하여 카탈로그의 의존성을 찾는다.
 `put`은 새 문서를 게시하거나 이전 바이트를 확인해 갱신하고, `read`는 문서,
 `contains`는 주소의 등재 여부, `paths`는 주소 목록을 조회한다. `indexAsset`은
 선택한 파일을 스트리밍해 해시와 메타데이터를 게시하며, `currentHash`는 저장된

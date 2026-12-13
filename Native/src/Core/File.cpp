@@ -1,6 +1,7 @@
 #include "TemporaryLease.h"
 #include "iiFileProviderNative.h"
 #include "iiFileProviderPresentation.h"
+#include "../Filesystem/CanonicalPath.h"
 #include <algorithm>
 #include <fstream>
 #include <limits>
@@ -43,7 +44,7 @@ std::filesystem::path checkedPath(const std::filesystem::path &path) {
     if (path.empty() || path.filename().empty() ||
         path.native().find(std::filesystem::path::value_type{})!=std::filesystem::path::string_type::npos)
         throw FileError("A nonempty output filename without NUL is required",FileCode::InvalidPath);
-    return std::filesystem::absolute(path);
+    return detail::extendedForIo(std::filesystem::absolute(path));
 }
 void writeStaged(const std::filesystem::path &path,std::string_view bytes) {
     std::ofstream output(path,std::ios::binary|std::ios::trunc);
@@ -161,33 +162,35 @@ void File::createDirectories(const std::filesystem::path &path) {
     if (path.empty())
         return;
     std::error_code error;
-    std::filesystem::create_directories(path, error);
+    std::filesystem::create_directories(detail::extendedForIo(path), error);
     if (error)
         throw FileError("Cannot create directory: " + error.message());
 }
 PublishResult File::publish(const std::filesystem::path &temporary,
                             const std::filesystem::path &destination) {
     try {
+        const auto stage = detail::extendedForIo(temporary);
+        const auto target = detail::extendedForIo(destination);
 #ifdef _WIN32
         Presentation::cancelPending(temporary);
         Presentation::cancelPending(destination);
 #endif
-        if (std::filesystem::weakly_canonical(parentOf(temporary)) !=
-            std::filesystem::weakly_canonical(parentOf(destination)))
+        if (std::filesystem::weakly_canonical(parentOf(stage)) !=
+            std::filesystem::weakly_canonical(parentOf(target)))
             return {false, "cross_directory",
                     "Staged files must be published in their original directory"};
-        auto sourceStatus = std::filesystem::symlink_status(temporary);
+        auto sourceStatus = std::filesystem::symlink_status(stage);
         if (!std::filesystem::is_regular_file(sourceStatus))
             return {false, "invalid_staging", "Staging input is not a regular file"};
-        auto status = std::filesystem::symlink_status(destination);
+        auto status = std::filesystem::symlink_status(target);
         if (std::filesystem::is_symlink(status) || std::filesystem::is_directory(status))
             return {false, "invalid_destination", "Cannot replace a symlink or directory"};
         if (std::filesystem::exists(status))
-            std::filesystem::permissions(temporary, status.permissions());
+            std::filesystem::permissions(stage, status.permissions());
 #ifdef _WIN32
         const bool replaced=std::filesystem::exists(status)
-            ? ReplaceFileW(destination.c_str(),temporary.c_str(),nullptr,0,nullptr,nullptr)
-            : MoveFileExW(temporary.c_str(),destination.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH);
+            ? ReplaceFileW(target.c_str(),stage.c_str(),nullptr,0,nullptr,nullptr)
+            : MoveFileExW(stage.c_str(),target.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH);
         if (!replaced)
             return {false, "rename_failed", "Native file replacement failed: "+std::system_category().message(static_cast<int>(GetLastError()))};
 #else
@@ -209,7 +212,7 @@ StagedFile::StagedFile(const std::filesystem::path &destination) : impl_(std::ma
     if (destination.empty() || destination.filename().empty()
         || destination.native().find(std::filesystem::path::value_type{}) != std::filesystem::path::string_type::npos)
         throw FileError("A nonempty output filename without NUL is required");
-    impl_->destination = std::filesystem::absolute(destination);
+    impl_->destination = detail::extendedForIo(std::filesystem::absolute(destination));
     auto parent = parentOf(impl_->destination);
     File::createDirectories(parent);
     impl_->lease = std::make_unique<iiFileProvider::TemporaryLease>(
@@ -217,7 +220,7 @@ StagedFile::StagedFile(const std::filesystem::path &destination) : impl_(std::ma
     for (int attempt = 0; attempt < 128; ++attempt) {
         auto name = std::filesystem::path(".iifile-stage-" + nonce());
         name += impl_->destination.extension();
-        auto path = parent / name;
+        auto path = detail::extendedForIo(parent / name);
         if (reserve(path)) {
             impl_->path = std::move(path);
             return;
@@ -309,7 +312,7 @@ bool File::remove(const std::filesystem::path &destination) {
 TemporaryDirectory::TemporaryDirectory(const std::filesystem::path &parent) {
     File::createDirectories(parent);
     for (int attempt = 0; attempt < 128; ++attempt) {
-        auto path = std::filesystem::absolute(parent) / (".iisacc-native-directory-" + nonce());
+        auto path = detail::extendedForIo(std::filesystem::absolute(parent) / (".iisacc-native-directory-" + nonce()));
         std::error_code error;
         if (std::filesystem::create_directory(path, error)) {
             std::filesystem::permissions(path, std::filesystem::perms::owner_all);
