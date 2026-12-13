@@ -8,6 +8,13 @@ import tempfile
 
 from ii_file_provider import DirectoryMetadataIndex
 
+# On Windows ctypes uses the secure DLL search path, which does not consult
+# PATH. The build keeps the native dependency in a sibling directory; an
+# installed package instead places both DLLs in the same bin directory.
+_native_library = os.environ.get("IIFILEPROVIDER_NATIVE_LIBRARY")
+_native_dll_directory = (os.add_dll_directory(str(Path(_native_library).parent))
+                         if os.name == "nt" and _native_library else None)
+
 
 def main():
     base = Path(os.environ["IIFILEPROVIDER_TEST_DIRECTORY"])

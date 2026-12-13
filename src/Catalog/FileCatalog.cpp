@@ -1,6 +1,7 @@
 #include "FileCatalog.h"
 #include "TemporaryLease.h"
 #include "Presentation_p.h"
+#include "../../Native/src/Filesystem/CanonicalPath.h"
 #include <nlohmann/json.hpp>
 #include <utf8proc.h>
 #include <sqlite3.h>
@@ -312,7 +313,7 @@ class Stage {
     TemporaryLease lease;
 public:
     fs::path path;
-    Stage(const fs::path &parent, const std::string &nonce) : lease(parent, TemporaryLease::Mode::Shared), path(parent / (".iifile-stage-" + nonce)) {
+    Stage(const fs::path &parent, const std::string &nonce) : lease(parent, TemporaryLease::Mode::Shared), path(native::detail::extendedForIo(parent / (".iifile-stage-" + nonce))) {
 #ifdef _WIN32
         const auto h = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
         if (h == INVALID_HANDLE_VALUE) fail("cannot reserve staged file"); CloseHandle(h);
@@ -324,9 +325,10 @@ public:
     ~Stage() { if (!path.empty()) { std::error_code ec; fs::remove(path, ec); } }
     void publish(const fs::path &destination, bool replace) {
         syncFile(path);
-        if (replace && fs::exists(fs::symlink_status(destination)) && !fs::is_regular_file(fs::symlink_status(destination))) fail("metadata destination is redirected or not a file");
+        const auto target = native::detail::extendedForIo(destination);
+        if (replace && fs::exists(fs::symlink_status(target)) && !fs::is_regular_file(fs::symlink_status(target))) fail("metadata destination is redirected or not a file");
 #ifdef _WIN32
-        if (!MoveFileExW(path.c_str(), destination.c_str(), MOVEFILE_WRITE_THROUGH | (replace ? MOVEFILE_REPLACE_EXISTING : 0))) fail("native publication failed or destination already exists");
+        if (!MoveFileExW(path.c_str(), target.c_str(), MOVEFILE_WRITE_THROUGH | (replace ? MOVEFILE_REPLACE_EXISTING : 0))) fail("native publication failed or destination already exists");
 #elif defined(__APPLE__)
         if ((replace ? ::rename(path.c_str(), destination.c_str()) : ::renamex_np(path.c_str(), destination.c_str(), RENAME_EXCL)) != 0) fail("native publication failed or destination already exists");
 #else
@@ -574,7 +576,7 @@ PRAGMA application_id=0x49494643; PRAGMA user_version=1;
         writable(); Transaction transaction(db); const auto f = require(key); if (!f.metadataPending) { transaction.commit(); return false; }
         const auto file = path(f.path); const auto physical = inspectEntry(f);
         if (physical.version != f.contentVersion) fail("file changed before companion publication; register it again");
-        const auto target = classificationPath(f.path, true); const auto status = fs::symlink_status(target);
+        const auto target = native::detail::extendedForIo(classificationPath(f.path, true)); const auto status = fs::symlink_status(target);
         if (fs::exists(status)) {
             const auto previous = companion(target);
             const auto previousKey = previous.at("fileKey").get<std::string>();

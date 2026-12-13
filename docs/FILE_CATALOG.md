@@ -251,7 +251,7 @@ Native tests cover payload preservation, Unicode, conflicts, restart, filters,
 pagination, 513-file batches, rollback, sparse multi-gigabyte provision, portable
 import, independent concurrent connections, encoder failure, foreign state,
 redirected roots, recovery, CLI and installed consumers. Qt adapters and Society
-export have separate tests. Host execution evidence is macOS; other targets
+export have separate tests. Host execution evidence includes macOS and Windows x64; other targets
 require native toolchains and target execution. Browser storage requires an
 explicit filesystem/SQLite adapter; this release does not provide it.
 
@@ -286,3 +286,10 @@ iiFileProvider 카탈로그는 기본적으로 기존의 파일 옆 이동식 �
 `classificationOwnerAt()`은 검증된 문서의 소유 키를 반환하고,
 `matchesIdentity(key, relativePath)`는 카탈로그의 파일시스템 식별자와 후보 경로의
 실제 식별자를 비교한다. 이 비교는 파일 내용이나 콘텐츠 해시를 읽지 않는다.
+
+Windows에서 분류 문서를 원자적으로 게시할 때 임시 파일명 또는 대상 경로가
+기존 Win32 경로 길이 제한을 넘을 수 있다. 이 게시와 기존 분류 문서의 교체는
+긴 경로 네임스페이스를 이용하며, 유니코드 경로와 원본 파일은 그대로 보존한다.
+Windows의 Python 디렉터리 분류 시험은 빌드 트리에서 분리된 네이티브 DLL
+디렉터리를 보안 DLL 검색 경로에 명시한다. 설치 패키지에서는 DLL이 같은
+실행 파일 디렉터리에 배치된다.
