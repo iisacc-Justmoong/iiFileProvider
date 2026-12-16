@@ -1,4 +1,5 @@
 #include "TemporaryLease.h"
+#include "../src/Temporary/TemporaryDirectory.h"
 #include "native_symlink.h"
 #include <chrono>
 #include <fstream>
@@ -112,6 +113,14 @@ int main(int argc, char **argv) { try {
     fs::create_directory(root / "target");
     test_support::create_symlink(root / "target", root / "redirect", true);
     rejects([&] { TemporaryLease invalid(root / "redirect", Mode::Shared); });
+#if defined(__APPLE__)
+    fs::create_directory(root / "target" / "child");
+    const auto direct=iiFileProvider::detail::open_canonical_lease_directory(root / "target" / "child");
+    check(direct>=0,"canonical directory descriptor must open");::close(direct);
+    rejects([&] { (void)iiFileProvider::detail::open_canonical_lease_directory(root / "redirect"); });
+    rejects([&] { (void)iiFileProvider::detail::open_canonical_lease_directory(root / "redirect" / "child"); });
+    rejects([&] { (void)iiFileProvider::detail::open_canonical_lease_directory(root / "missing"); });
+#endif
 #ifdef _WIN32
     rejects([&] { TemporaryLease invalid(extended / "redirect", Mode::Shared); });
     rejects([&] { TemporaryLease invalid(extended / "target" / ".." / "target", Mode::Shared); });

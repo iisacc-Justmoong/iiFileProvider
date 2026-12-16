@@ -39,7 +39,8 @@ if(EMSCRIPTEN AND BUILD_SHARED_LIBS)
     set_property(GLOBAL PROPERTY TARGET_SUPPORTS_SHARED_LIBS TRUE)
 endif()
 function(iifp_configure_shared target)
-    if(NOT BUILD_SHARED_LIBS)
+    get_target_property(_iifp_type ${target} TYPE)
+    if(NOT BUILD_SHARED_LIBS OR NOT _iifp_type STREQUAL "SHARED_LIBRARY")
         return()
     endif()
     if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
@@ -413,13 +414,20 @@ if(NOT TARGET iiFileProvider::Native)
 endif()
 
 set(_iifp_qt_library_kind SHARED)
-if(NOT BUILD_SHARED_LIBS)
+# A dynamic iOS adapter would embed a separate copy of static Qt Core and
+# separate QObject/thread state from the consuming application.
+if(NOT BUILD_SHARED_LIBS OR CMAKE_SYSTEM_NAME STREQUAL "iOS")
     set(_iifp_qt_library_kind STATIC)
 endif()
 add_library(iiFileProvider ${_iifp_qt_library_kind} src/API/iiFileProvider.h src/API/iiFileProvider.cpp
     src/API/Export.h src/Identity/AuthenticationToken.h src/Identity/AuthenticationToken.cpp src/Identity/FileAuthor.h src/Identity/FileAuthor.cpp src/API/JsonContract.h
     src/Identity/Authorship.h src/Identity/Authorship.cpp src/Identity/FileLink.h src/Identity/FileLink.cpp src/Files/File.h src/Files/File.cpp src/Files/AtomicFileCommit.cpp
     src/Catalog/Database.h src/Catalog/Database.cpp src/Files/StagedFile.h src/Files/StagedFile.cpp src/Files/iiFileProviderDevice.h src/Files/FileDevice.cpp)
+if(BUILD_TESTING AND CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    add_test(NAME iiFileProvider.IosQtAdapterStatic COMMAND "${CMAKE_COMMAND}"
+        "-DTARGET_TYPE=$<TARGET_PROPERTY:iiFileProvider,TYPE>"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/ios_qt_target_type.cmake")
+endif()
 iifp_configure_shared(iiFileProvider)
 add_library(iiFileProvider::iiFileProvider ALIAS iiFileProvider)
 if(BUILD_TESTING)
@@ -457,6 +465,17 @@ target_link_libraries(iiFileProvider PRIVATE iiFileProvider::Native)
 if(WIN32)
     target_sources(iiFileProvider PRIVATE src/Files/RecycleWindows.cpp src/Files/RecycleWindows_p.h)
     target_link_libraries(iiFileProvider PRIVATE ole32 shell32 uuid)
+    if(MINGW)
+        target_sources(iiFileProvider PRIVATE src/Files/RecycleWindowsObserver.cpp src/Files/RecycleWindowsObserver.h)
+        if(BUILD_TESTING)
+            add_executable(iiFileProvider_windows_recycle_observer tests/windows_recycle_observer.cpp
+                src/Files/RecycleWindowsObserver.cpp)
+            target_compile_features(iiFileProvider_windows_recycle_observer PRIVATE cxx_std_23)
+            target_link_libraries(iiFileProvider_windows_recycle_observer PRIVATE ole32 uuid Threads::Threads)
+            add_test(NAME iiFileProvider.windows_recycle_observer COMMAND iiFileProvider_windows_recycle_observer)
+            set_tests_properties(iiFileProvider.windows_recycle_observer PROPERTIES TIMEOUT 20)
+        endif()
+    endif()
 endif()
 target_compile_definitions(iiFileProvider PRIVATE IIFILEPROVIDER_HAS_PRESENTATION)
 target_include_directories(iiFileProvider PUBLIC

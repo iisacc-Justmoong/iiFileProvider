@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/OWNED_FILE_IO.md",
-    "sha256": "354ec6bafe706f6b86fbb206c1f74be4559bcc942313f9ef4d24e31c3bf5c3e5",
-    "bytes": 12656,
-    "line_count": 174,
+    "sha256": "02b2d332dfc8efe1602e770dd3a683d50e8131c94649fb647757d0b0729d6d23",
+    "bytes": 15924,
+    "line_count": 212,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -502,17 +502,19 @@
     },
     {
       "id": "b000057",
-      "kind": "thematic_break",
+      "kind": "blank",
       "start_line": 166,
       "end_line": 166,
-      "raw": "---\n"
+      "raw": "\n"
     },
     {
       "id": "b000058",
-      "kind": "paragraph",
+      "kind": "heading",
       "start_line": 167,
       "end_line": 167,
-      "raw": "수정: Codex (GPT-6) · 2026-12-13 21:31 KST · Windows 긴 경로 병합 계약을 통합\n"
+      "raw": "## 2026-12-14 MinGW Windows 휴지통 관찰자\n",
+      "level": 2,
+      "title": "2026-12-14 MinGW Windows 휴지통 관찰자"
     },
     {
       "id": "b000059",
@@ -525,38 +527,184 @@
       "id": "b000060",
       "kind": "paragraph",
       "start_line": 169,
-      "end_line": 169,
-      "raw": "수정: Codex (GPT-6) · 2026-12-13 22:10 KST · 병합 빌드·시험과 미해결 Workspace 감사 결과 기록\n"
+      "end_line": 175,
+      "raw": "LLVM-MinGW의 Windows 헤더에는 기존 WRL 구현 헤더가 없어 Qt 파일 장치 전체가\n컴파일되지 않았다. MinGW 구성에서만 `IFileOperationProgressSink`의 COM 참조와\n항목별 결과 관찰을 직접 제공하고, 기존 MSVC의 WRL 경로는 유지한다. 관찰자는\n`IUnknown`과 해당 sink의 동일한 객체 식별을 제공하고 각 성공 질의에 참조를\n추가한다. 마지막 참조가 해제될 때 소멸하며, 항목 알림과 결과는 원래 Shell\n작업을 수행하는 STA 스레드에서만 접근한다. 휴지통 이동, 오류 처리와 실패 시\n영구 삭제를 하지 않는 기존 계약은 변경하지 않는다.\n"
     },
     {
       "id": "b000061",
       "kind": "blank",
-      "start_line": 170,
-      "end_line": 170,
+      "start_line": 176,
+      "end_line": 176,
       "raw": "\n"
     },
     {
       "id": "b000062",
+      "kind": "paragraph",
+      "start_line": 177,
+      "end_line": 181,
+      "raw": "MinGW 전용 `iiFileProvider.windows_recycle_observer`는 인터페이스 질의,\n동시 참조, 실패·항목 누락·성공 경로 알림을 검사하도록 작성했다. LLVM-MinGW\n23과 Windows Qt 6.8.3을 사용한 iiSDKBuilder 전체 라이브러리 빌드에서 이 시험의\nWindows 실행 파일과 Qt 어댑터 DLL이 컴파일·링크되었다. 해당 실행 파일은\nWindows에서 실행하지 않았고 실제 Shell 휴지통의 동작도 아직 확인하지 않았다.\n"
+    },
+    {
+      "id": "b000063",
+      "kind": "blank",
+      "start_line": 182,
+      "end_line": 182,
+      "raw": "\n"
+    },
+    {
+      "id": "b000064",
+      "kind": "paragraph",
+      "start_line": 183,
+      "end_line": 187,
+      "raw": "macOS의 iiSDKBuilder 전체 빌드는 통과했다. 관련 검사 중 파일 장치와 소스 접근은\n첫 실행에서 기존 설치본의 호환되지 않는 Native DLL을 로드해 시작하지 못했다.\n현재 빌드의 Native 라이브러리 경로를 지정해 각각 재실행하면 통과했고 의존 방향과\nCTest 의존 관계 검사는 첫 실행에 통과했다. 이 검사는 MinGW 전용 COM 코드를\n실행하지 않는다.\n"
+    },
+    {
+      "id": "b000065",
+      "kind": "blank",
+      "start_line": 188,
+      "end_line": 188,
+      "raw": "\n"
+    },
+    {
+      "id": "b000066",
+      "kind": "blank",
+      "start_line": 189,
+      "end_line": 189,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 190,
+      "end_line": 190,
+      "raw": "iOS에서는 Qt 파일 어댑터를 정적으로 연결해 각 프레임워크가 별도 Qt 런타임을 포함하지 않도록 한다. Qt 없는 Native 파일 경계는 공유 프레임워크로 유지한다. iiSDKBuilder 기기용 빌드와 설치된 타깃 형식 검사가 통과했으며, 이는 실기기 파일 전송 검증과 별개이다.\n",
+      "id": "b000067"
+    },
+    {
+      "id": "b000068",
+      "kind": "blank",
+      "start_line": 191,
+      "end_line": 191,
+      "raw": "\n"
+    },
+    {
+      "id": "b000069",
+      "kind": "blank",
+      "start_line": 192,
+      "end_line": 192,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 193,
+      "end_line": 193,
+      "raw": "번들 SQLite는 `SQLITE_ENABLE_COLUMN_METADATA`를 제공한다. iOS에서 정적 Qt SQLite 드라이버가 요구하는 열의 원본 테이블 정보가 동일한 SQLite 구현에서 해결되도록 하기 위함이다. 고정 버전 SQLite의 FTS5와 확장 로딩 비활성 설정은 유지한다. 이식 소비자 시험은 준비된 질의의 UTF-16 원본 테이블 이름 조회를 실제로 실행한다. 라이브러리 검색 환경을 격리한 전체 이식 시험과 iOS iiSDKBuilder 빌드가 통과했다.\n",
+      "id": "b000070"
+    },
+    {
+      "id": "b000071",
+      "kind": "blank",
+      "start_line": 194,
+      "end_line": 194,
+      "raw": "\n"
+    },
+    {
+      "id": "b000072",
+      "kind": "thematic_break",
+      "start_line": 195,
+      "end_line": 195,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000073",
+      "kind": "paragraph",
+      "start_line": 196,
+      "end_line": 196,
+      "raw": "수정: Codex (GPT-6) · 2026-12-13 21:31 KST · Windows 긴 경로 병합 계약을 통합\n"
+    },
+    {
+      "id": "b000074",
+      "kind": "blank",
+      "start_line": 197,
+      "end_line": 197,
+      "raw": "\n"
+    },
+    {
+      "id": "b000075",
+      "kind": "paragraph",
+      "start_line": 198,
+      "end_line": 198,
+      "raw": "수정: Codex (GPT-6) · 2026-12-13 22:10 KST · 병합 빌드·시험과 미해결 Workspace 감사 결과 기록\n"
+    },
+    {
+      "id": "b000076",
+      "kind": "blank",
+      "start_line": 199,
+      "end_line": 199,
+      "raw": "\n"
+    },
+    {
+      "id": "b000077",
+      "kind": "paragraph",
+      "start_line": 200,
+      "end_line": 200,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 14:41 KST · MinGW 휴지통 관찰자와 플랫폼별 검증 범위 기록\n"
+    },
+    {
+      "id": "b000078",
+      "kind": "blank",
+      "start_line": 201,
+      "end_line": 201,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 202,
+      "end_line": 202,
+      "raw": "수정: Codex (GPT-6) · 2026-12-15 17:56 KST · iOS Qt 파일 어댑터의 정적 연결 경계를 기록\n",
+      "id": "b000079"
+    },
+    {
+      "id": "b000080",
+      "kind": "blank",
+      "start_line": 203,
+      "end_line": 203,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 204,
+      "end_line": 204,
+      "raw": "수정: Codex (GPT-6) · 2026-12-15 19:29 KST · 번들 SQLite 열 메타데이터와 이식 소비자 검증 기록\n",
+      "id": "b000081"
+    },
+    {
+      "id": "b000082",
+      "kind": "blank",
+      "start_line": 205,
+      "end_line": 205,
+      "raw": "\n"
+    },
+    {
+      "id": "b000083",
       "kind": "heading",
-      "start_line": 171,
-      "end_line": 171,
+      "start_line": 206,
+      "end_line": 206,
       "raw": "## 작성·변경 기록\n",
       "level": 2,
       "title": "작성·변경 기록"
     },
     {
-      "id": "b000063",
+      "id": "b000084",
       "kind": "blank",
-      "start_line": 172,
-      "end_line": 172,
+      "start_line": 207,
+      "end_line": 207,
       "raw": "\n"
     },
     {
-      "id": "b000064",
       "kind": "list",
-      "start_line": 173,
-      "end_line": 174,
-      "raw": "- 변경: Codex | 2026-12-13T21:31:43+09:00 | 일반 경로의 정규화와 파일 별칭 잠금 계약을 통합한다.\n- 변경: Codex | 2026-12-13T22:10:25+09:00 | 운영체제별 컴파일과 자동 검사 결과 및 제한을 구분한다.\n",
+      "start_line": 208,
+      "end_line": 212,
+      "raw": "- 변경: Codex | 2026-12-13T21:31:43+09:00 | 일반 경로의 정규화와 파일 별칭 잠금 계약을 통합한다.\n- 변경: Codex | 2026-12-13T22:10:25+09:00 | 운영체제별 컴파일과 자동 검사 결과 및 제한을 구분한다.\n- 변경: Codex | 2026-12-14T14:41:05+09:00 | MinGW COM 관찰자와 Windows 교차 빌드, macOS 재검증을 기록.\n- 변경: Codex | 2026-12-15T17:56:51+09:00 | iOS Qt 파일 어댑터의 정적 연결 경계를 기록.\n- 변경: Codex | 2026-12-15T19:29:12+09:00 | 정적 Qt 소비자가 하나의 SQLite에서 열 메타데이터를 얻도록 구성하고 실제 질의로 검증한다.\n",
       "items": [
         {
           "marker": "-",
@@ -567,8 +715,24 @@
           "marker": "-",
           "text": "변경: Codex | 2026-12-13T22:10:25+09:00 | 운영체제별 컴파일과 자동 검사 결과 및 제한을 구분한다.",
           "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T14:41:05+09:00 | MinGW COM 관찰자와 Windows 교차 빌드, macOS 재검증을 기록.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-15T17:56:51+09:00 | iOS Qt 파일 어댑터의 정적 연결 경계를 기록.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-15T19:29:12+09:00 | 정적 Qt 소비자가 하나의 SQLite에서 열 메타데이터를 얻도록 구성하고 실제 질의로 검증한다.",
+          "checked": null
         }
-      ]
+      ],
+      "id": "b000085"
     }
   ],
   "outline": [
@@ -629,12 +793,20 @@
       "start_line": 156
     },
     {
-      "block_id": "b000062",
+      "block_id": "b000058",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-14 MinGW Windows 휴지통 관찰자",
+      "anchor": "2026-12-14-mingw-windows-휴지통-관찰자",
+      "start_line": 167
+    },
+    {
+      "block_id": "b000083",
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
       "anchor": "작성변경-기록",
-      "start_line": 171
+      "start_line": 206
     }
   ],
   "indexes": {
@@ -692,6 +864,13 @@
         "block_id": "b000017",
         "line": 59,
         "text": "AtomicSave는 부모 디렉터리를 임의로 생성하지 않는다. 같은 디렉터리에 배타적으로",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000017",
+        "line": 65,
+        "text": "임시 경로에는 최종 파일 확장자를 보존한다. 성공한 commit만 대상 경로를 교체한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
@@ -806,6 +985,27 @@
         "text": "보고했다. 이 작업은 보고된 항목을 일괄 수정하거나 검사 성공으로 간주하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
+      },
+      {
+        "block_id": "b000060",
+        "line": 175,
+        "text": "영구 삭제를 하지 않는 기존 계약은 변경하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000064",
+        "line": 187,
+        "text": "실행하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000085",
+        "line": 212,
+        "text": "- 변경: Codex | 2026-12-15T19:29:12+09:00 | 정적 Qt 소비자가 하나의 SQLite에서 열 메타데이터를 얻도록 구성하고 실제 질의로 검증한다.",
+        "basis": "lexical_match",
+        "context": "list"
       }
     ],
     "commands": [],
@@ -835,7 +1035,7 @@
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true

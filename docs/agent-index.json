@@ -140,7 +140,7 @@
       "document_id": "urn:iisacc:document:6176a932b56ec1ce4d8398acf740b1601d168242eff2467eb4d64b5ece13e237",
       "source": "docs/IPADOS_TEMPORARY.md",
       "agent_json": "docs/IPADOS_TEMPORARY.agent.json",
-      "source_sha256": "fdf08c933db6bb708611e56f3d7e0a196e70c1339620e11eb9c960c06868cb36",
+      "source_sha256": "98704162ff06490b18fd09d4a5dade08337b5f4b2515166d407fa71d0014ad7a",
       "role": "guide"
     },
     {
@@ -196,7 +196,7 @@
       "document_id": "urn:iisacc:document:9246f1a21110babc48a872e56f39a83abf4126b41a5eaf3a16ad45d973d3bcad",
       "source": "docs/OWNED_FILE_IO.md",
       "agent_json": "docs/OWNED_FILE_IO.agent.json",
-      "source_sha256": "354ec6bafe706f6b86fbb206c1f74be4559bcc942313f9ef4d24e31c3bf5c3e5",
+      "source_sha256": "02b2d332dfc8efe1602e770dd3a683d50e8131c94649fb647757d0b0729d6d23",
       "role": "guide"
     },
     {
@@ -278,7 +278,7 @@
     "source_authority": "markdown"
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true

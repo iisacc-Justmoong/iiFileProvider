@@ -18,6 +18,7 @@
 #include <time.h>
 #ifdef __APPLE__
 #include <TargetConditionals.h>
+#include <sys/param.h>
 #endif
 #endif
 
@@ -66,7 +67,15 @@ int openDirectory(const fs::path &directory) {
             return detail::open_lease_directory(directory, canonical);
     }
 #endif
+#if defined(__APPLE__) && TARGET_OS_IOS
+    // An App Group is outside HOME and iOS forbids opening system ancestors,
+    // even though the entitled group itself is accessible. The caller grants
+    // access to this one canonical directory; validate the opened descriptor's
+    // actual kernel path and inode before using it as the lease boundary.
+    return detail::open_canonical_lease_directory(directory);
+#else
     return detail::open_lease_directory(directory, "/");
+#endif
 }
 int openRelative(const fs::path& directory, const fs::path& root) {
     if (!root.is_absolute() || root.lexically_normal() != root ||
@@ -138,6 +147,25 @@ void directDirectory(const fs::path &directory) {
 int detail::open_lease_directory(const fs::path& directory, const fs::path& trusted_root) {
     return openRelative(directory, trusted_root);
 }
+#if defined(__APPLE__)
+int detail::open_canonical_lease_directory(const fs::path& directory) {
+    if (directory.empty() || !directory.is_absolute() || directory.lexically_normal()!=directory ||
+        directory.native().find(fs::path::value_type{})!=fs::path::string_type::npos)
+        fail("temporary lease requires an absolute normalized directory");
+    Descriptor handle;
+    handle.value=::open(directory.c_str(),O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
+    if(handle.value<0)io("cannot open temporary lease directory",errno);
+    struct stat opened{},current{};
+    if(::fstat(handle.value,&opened)||::lstat(directory.c_str(),&current))
+        io("cannot inspect temporary lease directory",errno);
+    char actual[MAXPATHLEN]{};
+    if(::fcntl(handle.value,F_GETPATH,actual)<0)io("cannot identify temporary lease directory",errno);
+    if(!S_ISDIR(opened.st_mode)||!S_ISDIR(current.st_mode)||!opened.st_nlink||
+       opened.st_dev!=current.st_dev||opened.st_ino!=current.st_ino||fs::path(actual)!=directory)
+        fail("temporary lease directory is unavailable or redirected");
+    const auto result=handle.value;handle.value=-1;return result;
+}
+#endif
 #endif
 class TemporaryLease::Impl {
 public:

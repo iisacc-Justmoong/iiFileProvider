@@ -2,13 +2,19 @@
 #include <windows.h>
 #include <shobjidl.h>
 #include <wrl/client.h>
+#if defined(__MINGW32__)
+#include "RecycleWindowsObserver.h"
+#include <new>
+#else
 #include <wrl/implements.h>
+#endif
 #include <thread>
 #include <system_error>
 
 namespace iiFileProvider::detail {
 namespace {
 using Microsoft::WRL::ComPtr;
+#if !defined(__MINGW32__)
 using Microsoft::WRL::Make;
 using Microsoft::WRL::RuntimeClass;
 using Microsoft::WRL::RuntimeClassFlags;
@@ -48,6 +54,9 @@ public:
     HRESULT STDMETHODCALLTYPE PauseTimer() override { return S_OK; }
     HRESULT STDMETHODCALLTYPE ResumeTimer() override { return S_OK; }
 };
+#else
+using RecycleObserver = RecycleWindowsObserver;
+#endif
 }
 
 RecycleResult recycleWindows(const std::filesystem::path& source) {
@@ -63,7 +72,13 @@ RecycleResult recycleWindows(const std::filesystem::path& source) {
         {
             ComPtr<IFileOperation> operation;
             ComPtr<IShellItem> item;
+#if defined(__MINGW32__)
+            // Attach transfers the initial COM reference to the smart pointer.
+            ComPtr<RecycleObserver> observer;
+            observer.Attach(new (std::nothrow) RecycleObserver());
+#else
             auto observer = Make<RecycleObserver>();
+#endif
             HRESULT hr = CoCreateInstance(CLSID_FileOperation, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&operation));
             if (SUCCEEDED(hr) && observer)
                 hr = operation->SetOperationFlags(FOFX_RECYCLEONDELETE | FOF_ALLOWUNDO | FOF_SILENT | FOF_NOERRORUI | FOFX_EARLYFAILURE);

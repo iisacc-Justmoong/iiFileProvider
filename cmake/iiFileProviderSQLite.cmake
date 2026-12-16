@@ -26,7 +26,10 @@ add_library(SQLite::SQLite3 ALIAS iiFileProviderSQLite3)
 set_target_properties(iiFileProviderSQLite3 PROPERTIES EXPORT_NAME SQLite3
     POSITION_INDEPENDENT_CODE ON C_VISIBILITY_PRESET hidden)
 target_compile_definitions(iiFileProviderSQLite3 PRIVATE
-    SQLITE_ENABLE_FTS5 SQLITE_THREADSAFE=1 SQLITE_OMIT_LOAD_EXTENSION)
+    # Qt's static SQLite driver requests column metadata. Supplying it from
+    # the same pinned SQLite avoids pulling a second, partly bound amalgamation
+    # into a consumer executable with its own uninitialized allocator state.
+    SQLITE_ENABLE_COLUMN_METADATA SQLITE_ENABLE_FTS5 SQLITE_THREADSAFE=1 SQLITE_OMIT_LOAD_EXTENSION)
 target_include_directories(iiFileProviderSQLite3 PUBLIC
     $<BUILD_INTERFACE:${_iifp_sqlite_source}>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/iiFileProvider/sqlite>)

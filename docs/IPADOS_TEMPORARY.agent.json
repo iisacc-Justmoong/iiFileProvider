@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/IPADOS_TEMPORARY.md",
-    "sha256": "fdf08c933db6bb708611e56f3d7e0a196e70c1339620e11eb9c960c06868cb36",
-    "bytes": 1541,
-    "line_count": 7,
+    "sha256": "98704162ff06490b18fd09d4a5dade08337b5f4b2515166d407fa71d0014ad7a",
+    "bytes": 2267,
+    "line_count": 14,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -53,11 +53,11 @@
       "raw": "\n"
     },
     {
-      "id": "b000005",
       "kind": "paragraph",
       "start_line": 5,
       "end_line": 5,
-      "raw": "컨테이너 내부의 심볼릭 링크·상위 경로 탈출·변조된 잠금 파일은 계속 거부한다. 잠금 파일의 빈 내용·정규 파일·단일 하드 링크·inode 검사와 공유/독점 임대 계약은 유지한다. macOS·Linux·Windows의 기존 경로 정책은 바꾸지 않는다. 앱 컨테이너 밖의 경로가 읽기 가능한 상위를 제공하지 않는 경우 기존 거부를 유지한다. 외부 문서 제공자의 보안 범위 경로에 대한 별도 신뢰 루트 전달은 이 변경에 포함하지 않는다.\n"
+      "raw": "컨테이너 내부의 심볼릭 링크·상위 경로 탈출·변조된 잠금 파일은 계속 거부한다. 잠금 파일의 빈 내용·정규 파일·단일 하드 링크·inode 검사와 공유/독점 임대 계약은 유지한다. macOS·Linux·Windows의 기존 경로 정책은 바꾸지 않는다. 앱 컨테이너 밖에서는 호출자가 제공한 정규 디렉터리 자체를 `O_NOFOLLOW`로 열고, 열린 디스크립터의 `F_GETPATH` 결과와 요청 경로, `fstat`와 `lstat`의 디렉터리·장치·inode를 대조한다. 일치하지 않거나 운영체제가 접근을 거부하면 실패한다. 이 검사는 App Group 권한을 새로 부여하지 않으며, 외부 문서 제공자의 보안 범위 권한 획득은 별도이다.\n",
+      "id": "b000005"
     },
     {
       "id": "b000006",
@@ -67,11 +67,69 @@
       "raw": "\n"
     },
     {
-      "id": "b000007",
       "kind": "paragraph",
       "start_line": 7,
       "end_line": 7,
-      "raw": "`tests/temporary_anchor.cpp`는 상위 디렉터리가 탐색만 허용하고 읽기는 허용하지 않는 fixture에서 컨테이너 접근을 검사한다. 동일 경로의 루트부터 순회가 실패하는지, 내부 링크와 경로 탈출이 계속 거부되는지도 검사한다. `tests/temporary_lease.cpp`의 공유·독점·프로세스 간 잠금 검사를 함께 실행한다. 실제 iPad 문서 저장·재열기는 소비 앱의 기기 진단으로 별도 확인한다.\n"
+      "raw": "`tests/temporary_anchor.cpp`는 상위 디렉터리가 탐색만 허용하고 읽기는 허용하지 않는 fixture에서 컨테이너 접근을 검사한다. 동일 경로의 루트부터 순회가 실패하는지, 내부 링크와 경로 탈출이 계속 거부되는지도 검사한다. `tests/temporary_lease.cpp`는 열린 디렉터리의 정규 경로와 직접·조상 심볼릭 링크 거부, 공유·독점·프로세스 간 잠금을 함께 검사한다. iPad 실기기의 격리 App Group에서 상위 순회 거부와 디렉터리 직접 열기 및 디스크립터 경로 일치를 별도로 확인했다. 실제 iPad 문서 저장·재열기는 소비 앱의 기기 진단으로 별도 확인한다.\n",
+      "id": "b000007"
+    },
+    {
+      "id": "b000008",
+      "kind": "blank",
+      "start_line": 8,
+      "end_line": 8,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 9,
+      "end_line": 9,
+      "raw": "---\n",
+      "id": "b000009"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 10,
+      "end_line": 10,
+      "raw": "수정: Codex (GPT-6) · 2026-12-15 18:28 KST · App Group의 디스크립터 기반 임대 경계 추가\n",
+      "id": "b000010"
+    },
+    {
+      "id": "b000011",
+      "kind": "blank",
+      "start_line": 11,
+      "end_line": 11,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 12,
+      "end_line": 12,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000012"
+    },
+    {
+      "id": "b000013",
+      "kind": "blank",
+      "start_line": 13,
+      "end_line": 13,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 14,
+      "end_line": 14,
+      "raw": "- 변경: Codex | 2026-12-15T18:28:51+09:00 | iPad App Group의 접근 가능한 정규 디렉터리를 검증하는 경로와 시험 범위를 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-15T18:28:51+09:00 | iPad App Group의 접근 가능한 정규 디렉터리를 검증하는 경로와 시험 범위를 기록한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000014"
     }
   ],
   "outline": [
@@ -82,24 +140,24 @@
       "title": "iPadOS 임시 파일 임대 경계",
       "anchor": "ipados-임시-파일-임대-경계",
       "start_line": 1
+    },
+    {
+      "block_id": "b000012",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 12
     }
   ],
   "indexes": {
-    "directive_candidates": [
-      {
-        "block_id": "b000005",
-        "line": 5,
-        "text": "컨테이너 내부의 심볼릭 링크·상위 경로 탈출·변조된 잠금 파일은 계속 거부한다. 잠금 파일의 빈 내용·정규 파일·단일 하드 링크·inode 검사와 공유/독점 임대 계약은 유지한다. macOS·Linux·Windows의 기존 경로 정책은 바꾸지 않는다. 앱 컨테이너 밖의 경로가 읽기 가능한 상위를 제공하지 않는 경우 기존 거부를 유지한다. 외부 문서 제공자의 보안 범위 경로에 대한 별도 신뢰 루트 전달은 이 변경에 포함하지 않는다.",
-        "basis": "lexical_match",
-        "context": "paragraph"
-      }
-    ],
+    "directive_candidates": [],
     "commands": [],
     "links": [],
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true
