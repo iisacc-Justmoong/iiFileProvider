@@ -5,6 +5,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <atomic>
+#include <chrono>
 #include <filesystem>
 #include <map>
 #include <memory>
@@ -186,6 +188,45 @@ struct MetadataChange {
     std::optional<std::string> beforeJson, afterJson; // Absence differs from null.
 };
 
+// Optional caller-owned observation data. Wait on change and re-read the
+// fields; finished reports termination, not success. Byte counts describe
+// database pages, not transport or validation progress.
+struct ObjectSnapshotProgress {
+    std::atomic<std::uint64_t> completedBytes{0}, totalBytes{0};
+    std::atomic<std::uint64_t> change{0};
+    std::atomic<bool> finished{false};
+};
+// Bounds, cancellation and progress storage belong to the caller. Progress,
+// when supplied, must remain alive and exclusively assigned to this operation
+// until snapshot() returns; atomic readers may observe it concurrently.
+struct ObjectSnapshotOptions {
+    std::uint64_t maximumBytes = 0;
+    std::chrono::milliseconds timeout{0};
+    std::stop_token cancellation;
+    ObjectSnapshotProgress *progress = nullptr;
+};
+
+// Owns one private, standalone SQLite snapshot. Callers must close every reader
+// of directory() before destroying this handle. It neither authenticates nor
+// merges the snapshot. Destruction attempts to remove this operation's reserved
+// SQLite filenames; unknown files prevent directory removal and are preserved.
+// Cleanup is best effort and may leave the private directory after an I/O error.
+class ObjectStoreSnapshot final {
+public:
+    ~ObjectStoreSnapshot();
+    ObjectStoreSnapshot(ObjectStoreSnapshot &&) noexcept;
+    ObjectStoreSnapshot &operator=(ObjectStoreSnapshot &&) noexcept;
+    ObjectStoreSnapshot(const ObjectStoreSnapshot &) = delete;
+    ObjectStoreSnapshot &operator=(const ObjectStoreSnapshot &) = delete;
+    [[nodiscard]] const std::filesystem::path &directory() const;
+    [[nodiscard]] std::uint64_t databaseBytes() const;
+private:
+    friend class ObjectStore;
+    class Impl;
+    explicit ObjectStoreSnapshot(std::unique_ptr<Impl> impl);
+    std::unique_ptr<Impl> m_impl;
+};
+
 // Qt-independent C++23 storage owner. The directory contains a transactional
 // SQLite object package; the source tree remains an ordinary, unmodified tree.
 // One instance serializes its connection. Separate instances support WAL readers.
@@ -221,6 +262,32 @@ public:
     const std::filesystem::path &directory() const noexcept;
     const std::string &containerKey() const noexcept;
     Access access() const noexcept; // Create normalizes to ReadWrite capability.
+
+    // Capture one committed SQLite read transaction, including WAL content,
+    // into a unique private directory below an existing absolute staging path.
+    // The caller supplies trusted staging and must not replace reserved names.
+    // The size bound covers the resulting database, not transient SQLite files.
+    // Other connections can continue writing; later commits do not enter the
+    // captured view. No source object, identity, history or payload is changed.
+    // A failed/cancelled capture returns no handle. Cleanup is best effort;
+    // inaccessible owned files can remain for the caller to inspect.
+    [[nodiscard]] ObjectStoreSnapshot snapshot(const std::filesystem::path &stagingDirectory,
+                                                const ObjectSnapshotOptions &options) const;
+
+    // Rebuild a captured, committed schema-4/5 package from its logical SQLite
+    // contents. Deleted free-page bytes are not copied into the returned file;
+    // retained records, tombstones and histories remain. If extension tables
+    // exist, their values and row identities and the provider rowid-to-key
+    // bindings they could reference must match; unverifiable or changed data
+    // rejects the capture. Unknown virtual tables cannot be verified here.
+    // This does not authenticate, transfer, merge, or validate every payload.
+    // Physical and logical temporary databases can coexist and may require
+    // additional SQLite workspace. Progress reports completion only after the
+    // whole operation; cancellation and timeout are cooperative during SQLite.
+    // The same trusted staging, lifetime and best-effort cleanup contract as
+    // snapshot() applies. Legacy schema 3 and SQLite before 3.27 are rejected.
+    [[nodiscard]] ObjectStoreSnapshot logicalSnapshot(const std::filesystem::path &stagingDirectory,
+                                                       const ObjectSnapshotOptions &options) const;
 
     // Captures any original byte file, including camera RAW, without decoding or
     // changing it. Captured payload is immutable; only metadata/move/erase may

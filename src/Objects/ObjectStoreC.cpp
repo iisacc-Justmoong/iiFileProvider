@@ -22,6 +22,11 @@ constexpr std::size_t maximumRequestBytes=2*1024*1024;
 
 // A handle owns one native store. Callers must join active calls before close.
 struct StoreHandle final { std::unique_ptr<ObjectStore> store; };
+// The snapshot owns its package even after the originating store is closed.
+struct SnapshotHandle final {
+    ObjectStoreSnapshot snapshot;
+    std::string directory;
+};
 
 // Reject unknown fields instead of silently interpreting a newer request under
 // an older ABI. Required values are retrieved separately with at().
@@ -246,3 +251,44 @@ extern "C" char *iifp_objects_call(void *handle,const char *request) {
 extern "C" void iifp_objects_free(char *result) { std::free(result); }
 // Return a borrowed thread-local message until this thread's next operation.
 extern "C" const char *iifp_objects_last_error(void) { return lastError.c_str(); }
+
+namespace {
+// Both C entry points retain the same lifetime and error-translation contract.
+void *captureSnapshot(void *handle,const char *staging,uint64_t maximum,uint64_t timeout,bool logical) {
+    lastError.clear();
+    try {
+        if(!handle || !staging || !maximum || !timeout || timeout>std::uint64_t(INT64_MAX))
+            throw std::invalid_argument("invalid object snapshot request");
+        ObjectSnapshotOptions options; options.maximumBytes=maximum;
+        options.timeout=std::chrono::milliseconds(static_cast<std::int64_t>(timeout));
+        auto &store=*static_cast<StoreHandle *>(handle)->store;
+        auto snapshot=logical ? store.logicalSnapshot(absolutePath(staging),options)
+                              : store.snapshot(absolutePath(staging),options);
+        const auto utf8=snapshot.directory().u8string();
+        auto result=std::make_unique<SnapshotHandle>(SnapshotHandle{std::move(snapshot),
+            std::string(reinterpret_cast<const char *>(utf8.data()),utf8.size())});
+        return result.release();
+    } catch(const std::exception &failure) {lastError=failure.what();}
+      catch(...) {lastError="object snapshot failed";}
+    return nullptr;
+}
+}
+extern "C" void *iifp_objects_snapshot(void *handle,const char *staging,uint64_t maximum,uint64_t timeout) {
+    return captureSnapshot(handle,staging,maximum,timeout,false);
+}
+extern "C" void *iifp_objects_logical_snapshot(void *handle,const char *staging,uint64_t maximum,uint64_t timeout) {
+    return captureSnapshot(handle,staging,maximum,timeout,true);
+}
+extern "C" const char *iifp_objects_snapshot_directory(void *handle) {
+    lastError.clear();
+    if(!handle){lastError="object snapshot handle is closed";return nullptr;}
+    return static_cast<SnapshotHandle *>(handle)->directory.c_str();
+}
+extern "C" uint64_t iifp_objects_snapshot_bytes(void *handle) {
+    lastError.clear();
+    if(!handle){lastError="object snapshot handle is closed";return 0;}
+    try {return static_cast<SnapshotHandle *>(handle)->snapshot.databaseBytes();}
+    catch(const std::exception &failure){lastError=failure.what();return 0;}
+    catch(...){lastError="object snapshot unavailable";return 0;}
+}
+extern "C" void iifp_objects_snapshot_close(void *handle) { delete static_cast<SnapshotHandle *>(handle); }

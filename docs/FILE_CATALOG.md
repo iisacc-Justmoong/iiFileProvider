@@ -16,6 +16,69 @@ and the JSON/utf8proc sources already vendored under `Native/third_party`. Their
 pinned hashes and licenses are verified during configuration. No Qt, upper iisacc
 SDK, renderer, account, network service or interpreter runtime is required.
 
+## 이동식 SQLite와 같은 프로세스의 연결
+
+Android, iOS와 WebAssembly용 내장 원본은 공식 SQLite 3.55.0이다.
+기존 3.49.1은 여러 연결의 드문 동시 기록·체크포인트 상황에서 데이터베이스
+손상이 가능한 [WAL 재설정 결함](https://www.sqlite.org/wal.html#the_wal_reset_bug)의
+수정 이전 버전이다. 해당 조건의 존재는 실제 사용자 데이터가 손상되었다는
+증거가 아니다. 공식 배포 압축본과 `sqlite3.c`의 SHA3-256을 상류 공개값과
+비교한 뒤 출처 및 파일 해시를 함께 갱신했다.
+
+Apple 또는 Windows 대상에서 `BUILD_SHARED_LIBS=ON`과 내장 SQLite를 함께
+선택하면 Native, Catalog, Objects는 별도 정적 복사본 대신 공통 SQLite 동적
+라이브러리 또는 iOS 프레임워크에 연결한다. Windows 공유 대상은 SQLite의 함수와
+데이터 심벌을 내보내고 CMake 대상 소비자에게 가져오기 정의를 전달한다. 다른 모듈도 같은 프로세스에서 동일 데이터베이스를
+열거나 SQLite 연결을 전달받는다면 빌드 구성에서 동일한 런타임을 선택해야 한다.
+CMake 대상 이름이 같다는 사실만으로 모든 실행 이미지가 같은 구현에 연결되었다고
+가정하지 않는다. Android, WebAssembly, 정적 빌드 및 별도 시스템 SQLite의 런타임
+구성은 이번 검증 범위가 아니다.
+
+내장 SQLite를 Qt의 SQLite 드라이버와 함께 사용할 때는
+`IIFILEPROVIDER_SQLITE_QT_FEATURES=ON`을 명시할 수 있다. 기본값은 `OFF`이며
+시스템 SQLite에는 이 설정을 적용할 수 없다. 선택하면 FTS3·FTS4·FTS5,
+괄호가 있는 FTS3 검색, RTree, Geopoly와 수학 함수 등 기존 Qt 내장 구성의
+질의 기능을 포함한다. JSON 함수는 선택된 SQLite 버전의 기본 기능이다.
+동적 확장 로딩은 기존 제공 모듈 정책대로 비활성 상태이므로 Qt의 모든 빌드
+기능과 완전히 같다는 의미는 아니다. 설치한 `iiFileProviderSQLite3` 패키지는
+`iiFileProviderSQLite3_QT_FEATURES`에 이 빌드 선택을 기록한다. 이 표식만으로
+소비 드라이버의 실제 연결이나 실행을 증명하지 않는다.
+
+해당 설정의 macOS 빌드에서 메모리 내 질의 검사와 설치 경로를 옮긴 소비자
+검사가 통과했다. 별도의 Qt 드라이버 자동 검사에서도 같은 원본 ID와 질의 기능을
+확인했고, 로더 기록에서 선택한 드라이버와 SQLite 라이브러리를 확인했다.
+Windows와 iOS 산출물은 교차 빌드와 정적 표식 대조만 수행했다.
+[제공 모듈 시험](../build/qt-features-macos-ctest-20261217.log),
+[Qt 드라이버 시험](../../../Product/Society/build/qt-sqlite-driver-test-ctest-20261217.log),
+[Windows 연결](../../../Product/Society/build/qt-features-driver-windows-bindings-20261217.json)을 보존한다.
+
+공유 런타임의 macOS 모듈 회귀 75건과 별도의 설치 경로 이동 소비자 검사가
+통과했다. 이동 소비자 검사는 링크된 버전, WAL 읽기와 체크포인트, 객체 교체 및
+기존 저장 기능을 확인하며 드문 WAL 경쟁을 재현한 것은 아니다. 앞선 전체
+Workspace 소스 경계 검사는 600초 제한으로 종료되어 미완료로 남아 있다.
+[Society 제품 정적 대조와 검사 기록](../../../Product/Society/build/sqlite-wal-shared-consistency-evidence-20261217.json)을
+참고한다. 기존 설치본이나 사용자 데이터베이스는 변경하지 않았다.
+
+Windows 교차 빌드의 파일 제공 모듈, Job, ProjectManager, Container와 별도로
+준비한 Qt 드라이버 등 선택된 PE 이미지 9개에서 같은 SQLite 3.55 DLL의 이름을
+가져오는 것을 확인했다. 설치 경로를 옮긴 뒤 CMake 대상이 함수와 데이터 심벌을
+가져오는 소비자도 교차 빌드했다. 이 검사는 가져오기 이름과 보이는 원본 식별자를
+대조하며, 다른 이름으로 동적 로드된 구현이나 실제 Windows 실행을 증명하지 않는다.
+서로 다른 SQLite DLL 이름의 동시 참조를 거부하는 검사에는 합성 회귀 3개를 추가했다.
+[PE 대조](../build/windows-shared-sqlite-all-consumers-final-20261217.json)와
+[검사 회귀](../build/windows-shared-sqlite-binding-ctest-20261217.log)를 보존한다.
+
+호스트의 파일 제공 모듈 빌드와 객체 저장 회귀 3건이 통과했다. 이동식 SQLite
+소비자 검사의 첫 실행은 상속된 라이브러리 검색 경로가 이전 Native 라이브러리를
+선택하여 실패했고, 그 경로를 제거한 재실행은 통과했다. 첫 실패를 재실행의
+성공으로 지우지 않는다. [첫 시험](../build/windows-shared-sqlite-host-tests-20261217.log)과
+[재시험](../build/windows-shared-sqlite-host-portable-retry-20261217.log)을 보존한다.
+
+Society에서 별도로 패키지하는 Qt SQLite 드라이버는 이 제공 모듈을 갱신한다고
+자동으로 바뀌지 않는다. 기존 macOS·Windows 드라이버의 이전 SQLite 식별자와
+공유 런타임용 별도 드라이버의 정적 대조, 기능 차이 및 미배포 상태는
+[Society 빌드 기록](../../../Product/Society/docs/SingleAppBuild.md)을 따른다.
+
 ## Storage contract
 
 Open an absolute local directory with `FileCatalog(root)`. `Access::Create`
@@ -293,3 +356,24 @@ Windows에서 분류 문서를 원자적으로 게시할 때 임시 파일명 �
 Windows의 Python 디렉터리 분류 시험은 빌드 트리에서 분리된 네이티브 DLL
 디렉터리를 보안 DLL 검색 경로에 명시한다. 설치 패키지에서는 DLL이 같은
 실행 파일 디렉터리에 배치된다.
+
+---
+수정: Codex (GPT-6) · 2026-12-17 00:57 KST · 내장 SQLite 갱신과 Apple 공유 런타임의 검증 범위 기록
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-17T00:57:28+09:00 | WAL 결함 수정 버전, 공통 연결 계약과 검증 한계를 기록한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-17 02:50 KST · Windows 공유 SQLite와 정적 검사, 시험 실패 및 재실행 범위를 기록한다.
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-17T02:50:33+09:00 | Windows 공유 SQLite와 정적 검사, 시험 실패 및 재실행 범위를 기록한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-17 03:42 KST · Qt 질의 기능 선택과 플랫폼별 검증 범위를 기록한다.
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-17T03:42:00+09:00 | Qt 질의 기능 선택과 플랫폼별 검증 범위를 기록한다.

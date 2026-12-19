@@ -1,11 +1,13 @@
 {
-  "url": "https://www.sqlite.org/2025/sqlite-amalgamation-3490100.zip",
-  "archiveSha256": "6cebd1d8403fc58c30e93939b246f3e6e58d0765a5cd50546f16c00fd805d2c3",
+  "url": "https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip",
+  "archiveSha256": "c3408626159420e3096ff78825648787eb92e3e1250ecbae1ea096cfeb1fd782",
+  "archiveSha3_256": "d1ae05ff834bde94ce8d795034d3727ea12fae09711b96703539ba580b824214",
   "files": {
-    "sqlite3.c": "ff80c36ef1bb44eb357c7ff1d15be77540d41c28fb671088215a6cd12785c5d3",
-    "sqlite3.h": "88da6f1963bc192dfa18a3a48b423cf1fbbb04f903202efe9a78e3a597473e18"
+    "sqlite3.c": "d16663a4682aed21b2e595c68d94758b94c1efba655636093cf18f12b4c1df5a",
+    "sqlite3.h": "40f64c4288bb9ec835d5f8926bfcbb610e715af625d4041a4d82beaaa3945ed6"
   },
-  "version": "3.49.1",
+  "sqlite3SourceSha3_256": "0ec0baba5c3f7d2a1b50193495f90d4336bf218d7d10ee29af0c7dedf16d3156",
+  "version": "3.55.0",
   "license": "Public domain",
   "licenseUrl": "https://www.sqlite.org/copyright.html"
 }

@@ -5,6 +5,10 @@ extern "C" {
 
 /* Report the version of the JSON and allocation contract below. */
 int iifp_directory_metadata_api_version(void);
+/* Inspect an existing direct root without creating an index; returns -1 on error. */
+int iifp_directory_metadata_host_pending(const char *root);
+/* Inspect one exact ownership-record address without authenticating it; -1 is an error. */
+int iifp_directory_metadata_replica_binding_present(const char *root, const char *asset);
 /* Open an absolute root: mode 0 reads, 1 edits an existing index, 2 creates it. */
 void *iifp_directory_metadata_open(const char *root, int mode);
 /* Release a handle after its callers have finished; NULL is harmless. */

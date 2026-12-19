@@ -1,4 +1,5 @@
 #pragma once
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -26,6 +27,27 @@ void iifp_objects_free(char *result);
 /* Read the last failure on this thread until the next open/call on that thread.
    The returned pointer is borrowed and must not be freed by the caller. */
 const char *iifp_objects_last_error(void);
+
+/* Capture a bounded committed ObjectStore snapshot below an existing staging
+   directory. The returned handle owns its temporary package independently of
+   the source handle. Close snapshot readers before releasing the handle. NULL
+   indicates an error from iifp_objects_last_error on the calling thread. */
+void *iifp_objects_snapshot(void *handle, const char *staging_directory,
+                            uint64_t maximum_bytes, uint64_t timeout_milliseconds);
+
+/* Capture a logically rebuilt schema-4/5 snapshot. This preserves retained
+   records while excluding deleted SQLite free-page contents from the returned
+   database. A changed or unverifiable extension table or referenced provider
+   row identity is an error, reported as NULL through the existing error API.
+   It is not authenticated, transferred or merged by this call. The
+   snapshot handle has the same lifetime and cleanup rules as above. */
+void *iifp_objects_logical_snapshot(void *handle, const char *staging_directory,
+                                    uint64_t maximum_bytes, uint64_t timeout_milliseconds);
+
+/* The UTF-8 directory pointer is borrowed until the snapshot handle closes. */
+const char *iifp_objects_snapshot_directory(void *snapshot);
+uint64_t iifp_objects_snapshot_bytes(void *snapshot);
+void iifp_objects_snapshot_close(void *snapshot);
 
 #ifdef __cplusplus
 }

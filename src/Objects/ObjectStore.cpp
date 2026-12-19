@@ -4,10 +4,12 @@
 #include "ObjectSource.h"
 #include "ObjectBatchRead.h"
 #include "ObjectMetadataCodec_p.h"
+#include "ObjectLogicalEquivalence.h"
 #include "OntologySchema_p.h"
 #include "TemporaryLease.h"
 #include <sqlite3.h>
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <fstream>
@@ -15,6 +17,7 @@
 #include <mutex>
 #include <span>
 #include <stdexcept>
+#include <thread>
 #include <utility>
 #ifdef _WIN32
 #include <io.h>
@@ -507,6 +510,318 @@ ObjectStore::~ObjectStore()=default;
 const fs::path &ObjectStore::directory() const noexcept{return m_impl->directory;}
 const std::string &ObjectStore::containerKey() const noexcept{return m_impl->container;}
 ObjectStore::Access ObjectStore::access() const noexcept{return m_impl->readOnly?Access::ReadOnly:Access::ReadWrite;}
+
+// The snapshot owns only the SQLite files it creates, never the staging parent
+// or other files a caller might place in its private directory. Keep the lease
+// until after cleanup so cooperating orphan collectors cannot race the owner.
+class ObjectStoreSnapshot::Impl {
+public:
+    fs::path directory, database;
+    std::uint64_t bytes = 0;
+    std::unique_ptr<TemporaryLease> lease;
+    ~Impl() {
+        try {
+            std::error_code ignored;
+            if (!database.empty()) {
+                for (const auto *suffix : {"-wal", "-shm", "-journal", ""}) {
+                    auto path = database; path += suffix; fs::remove(path, ignored); ignored.clear();
+                }
+            }
+            if (!directory.empty()) fs::remove(directory, ignored);
+        } catch (...) { /* Leave unknown or inaccessible data for its owner. */ }
+    }
+};
+ObjectStoreSnapshot::ObjectStoreSnapshot(std::unique_ptr<Impl> impl):m_impl(std::move(impl)) {}
+ObjectStoreSnapshot::~ObjectStoreSnapshot() = default;
+ObjectStoreSnapshot::ObjectStoreSnapshot(ObjectStoreSnapshot &&) noexcept = default;
+ObjectStoreSnapshot &ObjectStoreSnapshot::operator=(ObjectStoreSnapshot &&) noexcept = default;
+const fs::path &ObjectStoreSnapshot::directory() const {
+    if (!m_impl) fail("object snapshot handle is empty");
+    return m_impl->directory;
+}
+std::uint64_t ObjectStoreSnapshot::databaseBytes() const {
+    if (!m_impl) fail("object snapshot handle is empty");
+    return m_impl->bytes;
+}
+
+ObjectStoreSnapshot ObjectStore::snapshot(const fs::path &stagingDirectory,
+                                          const ObjectSnapshotOptions &options) const {
+    if (options.progress) {
+        options.progress->totalBytes.store(0, std::memory_order_relaxed);
+        options.progress->completedBytes.store(0, std::memory_order_relaxed);
+        options.progress->change.store(0, std::memory_order_relaxed);
+        options.progress->finished.store(false, std::memory_order_release);
+    }
+    struct Completion final {
+        ObjectSnapshotProgress *progress;
+        ~Completion() {
+            if (!progress) return;
+            progress->finished.store(true, std::memory_order_release);
+            progress->change.fetch_add(1, std::memory_order_release);
+            progress->change.notify_all();
+        }
+    } completion{options.progress};
+    if (!options.maximumBytes || options.timeout.count() <= 0 || options.cancellation.stop_requested())
+        fail("invalid or cancelled object snapshot");
+    if (!stagingDirectory.is_absolute()) fail("object snapshot staging path must be absolute");
+    const auto parent = directPath(stagingDirectory, true);
+    if (!fs::is_directory(parent)) fail("object snapshot staging directory is unavailable");
+    const auto relative = parent.lexically_relative(m_impl->directory);
+    if (parent == m_impl->directory || (!relative.empty() && *relative.begin() != ".."))
+        fail("object snapshot staging directory must be outside the source package");
+
+    auto snapshot = std::make_unique<ObjectStoreSnapshot::Impl>();
+    snapshot->lease = std::make_unique<TemporaryLease>(parent, TemporaryLease::Mode::Shared);
+    constexpr char digits[] = "0123456789abcdef";
+    for (unsigned attempt = 0; attempt < 128; ++attempt) {
+        std::array<unsigned char, 16> nonce{}; sqlite3_randomness(int(nonce.size()), nonce.data());
+        std::string name = ".iiobject-snapshot-";
+        for (const auto byte : nonce) { name.push_back(digits[byte >> 4]); name.push_back(digits[byte & 15]); }
+        const auto candidate = parent / name;
+        std::error_code error;
+        if (fs::create_directory(candidate, error)) { snapshot->directory = candidate; break; }
+        if (error && error != std::errc::file_exists) fail("cannot reserve object snapshot directory");
+    }
+    if (snapshot->directory.empty()) fail("cannot reserve object snapshot directory");
+    privatePermissions(snapshot->directory, true);
+    snapshot->database = snapshot->directory / "objects.sqlite3";
+    FILE *reserved = exclusiveFile(snapshot->database);
+    if (!reserved) {
+        // Exclusive creation did not give us ownership of that filename.
+        // Preserve any competing entry rather than removing it in cleanup.
+        snapshot->database.clear();
+        fail("cannot reserve object snapshot database");
+    }
+    if (std::fclose(reserved) != 0) fail("cannot close reserved object snapshot database");
+    privatePermissions(snapshot->database);
+    sqlite3 *opened = nullptr;
+    const auto encoded = snapshot->database.u8string();
+    int flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX;
+#ifdef SQLITE_OPEN_NOFOLLOW
+    flags |= SQLITE_OPEN_NOFOLLOW;
+#endif
+    const auto openedStatus = sqlite3_open_v2(reinterpret_cast<const char *>(encoded.c_str()), &opened, flags, nullptr);
+    std::unique_ptr<sqlite3, decltype(&sqlite3_close_v2)> destination(opened, sqlite3_close_v2);
+    if (openedStatus != SQLITE_OK) fail(opened ? sqlite3_errmsg(opened) : sqlite3_errstr(openedStatus));
+    execute(destination.get(), "PRAGMA synchronous=FULL; PRAGMA fullfsync=ON;");
+
+    const auto start = std::chrono::steady_clock::now();
+    const auto checkDeadline = [&] {
+        if (options.cancellation.stop_requested()) fail("object snapshot cancelled");
+        if (std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start) >= options.timeout)
+            fail("object snapshot timed out");
+    };
+    {
+        // Lock only this ObjectStore connection. The read transaction fixes a
+        // single WAL view while other independent connections continue writing.
+        std::lock_guard lock(m_impl->mutex);
+        checkDeadline();
+        int moved = 0;
+        const auto moveStatus = sqlite3_file_control(m_impl->db, "main", SQLITE_FCNTL_HAS_MOVED, &moved);
+        if ((moveStatus != SQLITE_OK && moveStatus != SQLITE_NOTFOUND) || moved)
+            fail("object snapshot source has moved or cannot be verified");
+        Transaction source(m_impl->db, false);
+        {
+            Query identity(m_impl->db, "SELECT container_key FROM store");
+            if (!identity.row() || identity.text(0) != m_impl->container || identity.row())
+                fail("object snapshot source container mismatch");
+        }
+        const auto pageSize = scalar(m_impl->db, "PRAGMA page_size");
+        const auto pageCount = scalar(m_impl->db, "PRAGMA page_count");
+        if (pageSize <= 0 || pageCount < 0 || std::uint64_t(pageSize) > options.maximumBytes ||
+            std::uint64_t(pageCount) > options.maximumBytes / std::uint64_t(pageSize))
+            fail("object snapshot exceeds byte limit");
+        auto *raw = sqlite3_backup_init(destination.get(), "main", m_impl->db, "main");
+        if (!raw) fail(sqlite3_errmsg(destination.get()));
+        std::unique_ptr<sqlite3_backup, decltype(&sqlite3_backup_finish)> backup(raw, sqlite3_backup_finish);
+        for (;;) {
+            checkDeadline();
+            const auto result = sqlite3_backup_step(raw, 64);
+            const auto count = sqlite3_backup_pagecount(raw), remaining = sqlite3_backup_remaining(raw);
+            if (count < 0 || remaining < 0 || remaining > count ||
+                std::uint64_t(count) > options.maximumBytes / std::uint64_t(pageSize))
+                fail("object snapshot exceeds byte limit");
+            if (options.progress && count) {
+                options.progress->totalBytes.store(std::uint64_t(count) * std::uint64_t(pageSize), std::memory_order_relaxed);
+                options.progress->completedBytes.store(std::uint64_t(count - remaining) * std::uint64_t(pageSize), std::memory_order_release);
+                options.progress->change.fetch_add(1, std::memory_order_release);
+                options.progress->change.notify_all();
+            }
+            checkDeadline();
+            if (result == SQLITE_DONE) break;
+            if (result == SQLITE_BUSY || result == SQLITE_LOCKED) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(1)); continue;
+            }
+            if (result != SQLITE_OK) fail(sqlite3_errmsg(destination.get()));
+        }
+        check(destination.get(), sqlite3_backup_finish(backup.release()));
+        moved = 0;
+        const auto finalMoveStatus = sqlite3_file_control(m_impl->db, "main", SQLITE_FCNTL_HAS_MOVED, &moved);
+        if ((finalMoveStatus != SQLITE_OK && finalMoveStatus != SQLITE_NOTFOUND) || moved)
+            fail("object snapshot source changed during capture");
+        source.commit();
+    }
+    checkDeadline();
+    // A standalone package must not depend on a temporary WAL after close.
+    execute(destination.get(), "PRAGMA journal_mode=DELETE;");
+    const auto closedStatus = sqlite3_close(destination.get());
+    if (closedStatus != SQLITE_OK) fail(sqlite3_errstr(closedStatus));
+    destination.release();
+    checkDeadline();
+    snapshot->bytes = fs::file_size(snapshot->database);
+    if (snapshot->bytes > options.maximumBytes) fail("object snapshot exceeds byte limit");
+    return ObjectStoreSnapshot(std::move(snapshot));
+}
+
+// The physical backup fixes the committed source view first. Rebuilding that
+// private backup keeps source writers independent and excludes deleted SQLite
+// page contents from the returned logical package. The temporary physical copy
+// can still leave filesystem remnants; this is not physical secure erasure.
+ObjectStoreSnapshot ObjectStore::logicalSnapshot(const fs::path &stagingDirectory,
+                                                 const ObjectSnapshotOptions &options) const {
+    if (options.progress) {
+        options.progress->totalBytes.store(0, std::memory_order_relaxed);
+        options.progress->completedBytes.store(0, std::memory_order_relaxed);
+        options.progress->change.store(0, std::memory_order_relaxed);
+        options.progress->finished.store(false, std::memory_order_release);
+    }
+    struct Completion final {
+        ObjectSnapshotProgress *progress;
+        ~Completion() {
+            if (!progress) return;
+            progress->finished.store(true, std::memory_order_release);
+            progress->change.fetch_add(1, std::memory_order_release);
+            progress->change.notify_all();
+        }
+    } completion{options.progress};
+    const auto started = std::chrono::steady_clock::now();
+    const auto checkDeadline = [&] {
+        if (options.cancellation.stop_requested()) fail("object logical snapshot cancelled");
+        if (std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started) >= options.timeout)
+            fail("object logical snapshot timed out");
+    };
+    if (!options.maximumBytes || options.timeout.count() <= 0 || options.cancellation.stop_requested())
+        fail("invalid or cancelled object logical snapshot");
+    // Schema 3 has not yet materialized stable work/journal sequences. VACUUM
+    // may renumber implicit rowids used by that schema's later migration.
+    if (m_impl->schema < 4 || m_impl->schema > 5) fail("object logical snapshot requires schema 4 or 5");
+    if (sqlite3_libversion_number() < 3027000) fail("object logical snapshot requires SQLite 3.27 or newer");
+    auto physicalOptions = options;
+    physicalOptions.progress = nullptr;
+    auto result = snapshot(stagingDirectory, physicalOptions);
+    checkDeadline();
+
+    struct PendingOutput final {
+        fs::path path;
+        bool owned = false;
+        ~PendingOutput() {
+            if (!owned) return;
+            try {
+                std::error_code ignored;
+                for (const auto *suffix : {"-wal", "-shm", "-journal", ""}) {
+                    auto entry = path; entry += suffix; fs::remove(entry, ignored); ignored.clear();
+                }
+            } catch (...) { /* Preserve inaccessible entries for inspection. */ }
+        }
+    } output{result.m_impl->directory / ".iiobject-logical.sqlite3"};
+    FILE *reserved = exclusiveFile(output.path);
+    if (!reserved) fail("cannot reserve logical object snapshot database");
+    output.owned = true;
+    if (std::fclose(reserved) != 0) fail("cannot close reserved logical object snapshot database");
+    privatePermissions(output.path);
+
+    // SQLite invokes this callback between VM operations. It does not promise
+    // that an individual filesystem call can be interrupted immediately.
+    struct Progress final {
+        sqlite3 *db;
+        const ObjectSnapshotOptions *options;
+        std::chrono::steady_clock::time_point started;
+        Progress(sqlite3 *connection, const ObjectSnapshotOptions &settings,
+                 std::chrono::steady_clock::time_point start)
+            : db(connection), options(&settings), started(start) {
+            sqlite3_progress_handler(db, 4096, [](void *pointer) -> int {
+                const auto &self = *static_cast<Progress *>(pointer);
+                return self.options->cancellation.stop_requested() ||
+                    std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - self.started) >= self.options->timeout;
+            }, this);
+        }
+        ~Progress() { sqlite3_progress_handler(db, 0, nullptr, nullptr); }
+    };
+    const auto openReadOnly = [](const fs::path &path) {
+        sqlite3 *raw = nullptr;
+        const auto encoded = path.u8string();
+        int flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX;
+#ifdef SQLITE_OPEN_NOFOLLOW
+        flags |= SQLITE_OPEN_NOFOLLOW;
+#endif
+        const auto status = sqlite3_open_v2(reinterpret_cast<const char *>(encoded.c_str()), &raw, flags, nullptr);
+        std::unique_ptr<sqlite3, decltype(&sqlite3_close_v2)> connection(raw, sqlite3_close_v2);
+        if (status != SQLITE_OK) fail(raw ? sqlite3_errmsg(raw) : sqlite3_errstr(status));
+        sqlite3_busy_timeout(raw, 5000);
+        return connection;
+    };
+    const auto checkIdentity = [&](sqlite3 *db) {
+        if (scalar(db, "PRAGMA application_id") != applicationId || scalar(db, "PRAGMA user_version") != m_impl->schema)
+            fail("object logical snapshot source format changed");
+        Query identity(db, "SELECT container_key FROM store");
+        if (!identity.row() || identity.text(0) != m_impl->container || identity.row())
+            fail("object logical snapshot source container mismatch");
+    };
+    {
+        auto source = openReadOnly(result.m_impl->database);
+        Progress progress(source.get(), options, started);
+        try {
+            execute(source.get(), "PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL;");
+            checkIdentity(source.get());
+            const auto path = output.path.u8string();
+            Query vacuum(source.get(), "VACUUM main INTO ?1");
+            vacuum.bind(1, std::string(reinterpret_cast<const char *>(path.data()), path.size()));
+            vacuum.done();
+        } catch (...) { checkDeadline(); throw; }
+        checkDeadline();
+    }
+    if (!fs::is_regular_file(fs::symlink_status(output.path))) fail("logical object snapshot output is unavailable");
+    const auto bytes = fs::file_size(output.path);
+    if (!bytes || bytes > options.maximumBytes) fail("object logical snapshot exceeds byte limit");
+    {
+        auto candidate = openReadOnly(output.path);
+        Progress progress(candidate.get(), options, started);
+        try {
+            execute(candidate.get(), "PRAGMA trusted_schema=OFF; PRAGMA query_only=ON;");
+            checkIdentity(candidate.get());
+            Query integrity(candidate.get(), "PRAGMA quick_check(1)");
+            if (!integrity.row() || integrity.text(0) != "ok" || integrity.row())
+                fail("object logical snapshot database integrity failed");
+            Query references(candidate.get(), "PRAGMA foreign_key_check");
+            if (references.row()) fail("object logical snapshot references are invalid");
+            // SQLite builds can rebuild implicit extension rowids during
+            // VACUUM INTO. Compare the exact private source and candidate
+            // before retiring either; never publish an altered identity.
+            auto source = openReadOnly(result.m_impl->database);
+            Progress sourceProgress(source.get(), options, started);
+            execute(source.get(), "PRAGMA trusted_schema=OFF; PRAGMA query_only=ON;");
+            detail::verifyLogicalExtensionTables(source.get(), candidate.get(), checkDeadline);
+        } catch (...) { checkDeadline(); throw; }
+        checkDeadline();
+    }
+    for (const auto *suffix : {"-wal", "-shm", "-journal"}) {
+        auto sidecar = output.path; sidecar += suffix;
+        if (fs::exists(fs::symlink_status(sidecar))) fail("logical object snapshot has an unexpected sidecar");
+    }
+    std::error_code error;
+    if (!fs::remove(result.m_impl->database, error) || error) fail("cannot retire physical object snapshot");
+    fs::rename(output.path, result.m_impl->database, error);
+    if (error) fail("cannot publish logical object snapshot");
+    output.owned = false;
+    privatePermissions(result.m_impl->database);
+    checkDeadline();
+    result.m_impl->bytes = bytes;
+    if (options.progress) {
+        options.progress->totalBytes.store(bytes, std::memory_order_relaxed);
+        options.progress->completedBytes.store(bytes, std::memory_order_release);
+    }
+    return result;
+}
 ObjectSession ObjectStore::beginSession(ObjectAuthor author,std::string device,std::string description) {
     return beginSession(std::move(author),std::move(device),std::move(description),{});
 }

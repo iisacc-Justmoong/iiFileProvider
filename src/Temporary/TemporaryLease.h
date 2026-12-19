@@ -7,6 +7,10 @@ namespace iiFileProvider {
 // Writers hold Shared before creating a temporary until after its removal.
 // Cleaners may remove orphan temporaries only while TryExclusive is locked.
 // The zero-byte .iisacc-temporary.lock sentinel remains for a stable lock inode.
+// On POSIX, admission also rechecks the requested directory identity after
+// acquiring the lock. A directory moved or replaced while waiting is rejected.
+// This coordinates participating users; external renames after admission are
+// outside the lease contract.
 class TemporaryLease final {
 public:
     enum class Mode { Shared, TryExclusive };

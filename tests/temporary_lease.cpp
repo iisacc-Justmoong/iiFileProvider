@@ -2,9 +2,12 @@
 #include "../src/Temporary/TemporaryDirectory.h"
 #include "native_symlink.h"
 #include <chrono>
+#include <charconv>
 #include <fstream>
 #include <future>
 #include <iostream>
+#include <limits>
+#include <memory>
 #include <stdexcept>
 #include <type_traits>
 #include <atomic>
@@ -14,6 +17,7 @@
 #ifdef _WIN32
 #include <process.h>
 #else
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #endif
@@ -42,6 +46,89 @@ int child(const fs::path &executable, const fs::path &directory) {
     return WEXITSTATUS(status);
 #endif
 }
+#ifndef _WIN32
+// Count only this test process's handles for the exact sentinel inode. This
+// lets the fixture move the parent after the waiter has opened the old lock,
+// rather than guessing when the asynchronous constructor reached flock().
+int openSentinelHandles(const fs::path &path) {
+    struct stat expected{};
+    check(::lstat(path.c_str(), &expected) == 0, "stat temporary lease sentinel");
+    const auto matches = [&](int descriptor) {
+        struct stat candidate{};
+        return ::fstat(descriptor, &candidate) == 0 && candidate.st_dev == expected.st_dev
+            && candidate.st_ino == expected.st_ino;
+    };
+    std::error_code error;
+    fs::directory_iterator entries("/dev/fd", error), end;
+    int count = 0;
+    for (; !error && entries != end; entries.increment(error)) {
+        const auto name = entries->path().filename().string();
+        int descriptor = -1;
+        const auto parsed = std::from_chars(name.data(), name.data() + name.size(), descriptor);
+        if (parsed.ec != std::errc{} || parsed.ptr != name.data() + name.size() || descriptor < 0) continue;
+        if (matches(descriptor)) ++count;
+    }
+    if (error) {
+        // Some POSIX sandboxes do not expose /dev/fd. The process limit gives
+        // a complete fallback without assuming a particular descriptor number.
+        const long limit = ::sysconf(_SC_OPEN_MAX);
+        check(limit > 0 && limit <= std::numeric_limits<int>::max(), "enumerate test process file descriptors");
+        count = 0;
+        for (int descriptor = 0; descriptor < limit; ++descriptor) if (matches(descriptor)) ++count;
+    }
+    return count;
+}
+
+// A waiter pinned the original directory before it was renamed. A new writer
+// may already hold the replacement directory's different sentinel; admitting
+// the waiter would give both writers independent locks for the same pathname.
+void rejectsParentReplacementWhileWaiting(const fs::path &root, bool replace) {
+    const auto directory = root / (replace ? "waiting-parent-replaced" : "waiting-parent-missing");
+    const auto moved = root / (replace ? "moved-parent-replaced" : "moved-parent-missing");
+    fs::create_directory(directory);
+    auto cleaner = std::make_unique<TemporaryLease>(directory, Mode::TryExclusive);
+    check(cleaner->locked(), "fixture cleaner must own the original sentinel");
+    const auto baseline = openSentinelHandles(directory / ".iisacc-temporary.lock");
+    auto waiter = std::async(std::launch::async, [&] {
+        try {
+            TemporaryLease lease(directory, Mode::Shared);
+            return lease.locked();
+        } catch (const std::exception &) { return false; }
+    });
+    bool opened = false;
+    bool observationFailed = false;
+    try {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        while (std::chrono::steady_clock::now() < deadline) {
+            if (openSentinelHandles(directory / ".iisacc-temporary.lock") > baseline) { opened = true; break; }
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+    } catch (const std::exception &) { observationFailed = true; }
+    std::error_code error;
+    if (opened) fs::rename(directory, moved, error);
+    if (opened && !error && replace) fs::create_directory(directory, error);
+    std::unique_ptr<TemporaryLease> fresh;
+    bool freshLocked = !replace;
+    if (opened && !error && replace) {
+        try { fresh = std::make_unique<TemporaryLease>(directory, Mode::Shared); freshLocked = fresh->locked(); }
+        catch (const std::exception &) {}
+    }
+    // Always release the original lock before testing assertions or waiting for
+    // the asynchronous constructor, including on fixture setup failure.
+    cleaner.reset();
+    const bool finished = waiter.wait_for(std::chrono::seconds(5)) == std::future_status::ready;
+    const bool admitted = finished && waiter.get();
+    bool released = false;
+    if (finished && opened && !error) {
+        try { TemporaryLease retry(moved, Mode::TryExclusive); released = retry.locked(); }
+        catch (const std::exception &) {}
+    }
+    check(!observationFailed && opened && !error && freshLocked && finished,
+        "replacement fixture must establish both lock domains");
+    check(!admitted, "a waiter must reject a directory replaced while its lock was blocked");
+    check(released, "a rejected waiter must release the original sentinel");
+}
+#endif
 int main(int argc, char **argv) { try {
     if (argc == 3 && std::string(argv[1]) == "--probe") {
         TemporaryLease probe(fs::path(argv[2]), Mode::TryExclusive);
@@ -106,6 +193,10 @@ int main(int argc, char **argv) { try {
         check(writer.wait_for(std::chrono::seconds(3)) == std::future_status::ready && writer.get(),
             "writer proceeds when cleanup finishes");
     }
+#ifndef _WIN32
+    rejectsParentReplacementWhileWaiting(root, true);
+    rejectsParentReplacementWhileWaiting(root, false);
+#endif
     check(fs::file_size(root / ".iisacc-temporary.lock") == 0, "persistent sentinel allocates no file payload");
     rejects([&] { TemporaryLease invalid(root / "missing", Mode::Shared); });
     rejects([&] { TemporaryLease invalid("relative", Mode::Shared); });

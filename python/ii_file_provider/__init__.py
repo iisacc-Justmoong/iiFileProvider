@@ -418,6 +418,22 @@ def _objects_native():
                 library.iifp_objects_free.restype = None
                 library.iifp_objects_last_error.argtypes = []
                 library.iifp_objects_last_error.restype = ctypes.c_char_p
+                snapshot_symbols = ("iifp_objects_snapshot", "iifp_objects_snapshot_directory",
+                                    "iifp_objects_snapshot_bytes", "iifp_objects_snapshot_close")
+                if all(hasattr(library, symbol) for symbol in snapshot_symbols):
+                    library.iifp_objects_snapshot.argtypes = [ctypes.c_void_p, ctypes.c_char_p,
+                                                              ctypes.c_uint64, ctypes.c_uint64]
+                    library.iifp_objects_snapshot.restype = ctypes.c_void_p
+                    library.iifp_objects_snapshot_directory.argtypes = [ctypes.c_void_p]
+                    library.iifp_objects_snapshot_directory.restype = ctypes.c_char_p
+                    library.iifp_objects_snapshot_bytes.argtypes = [ctypes.c_void_p]
+                    library.iifp_objects_snapshot_bytes.restype = ctypes.c_uint64
+                    library.iifp_objects_snapshot_close.argtypes = [ctypes.c_void_p]
+                    library.iifp_objects_snapshot_close.restype = None
+                    if hasattr(library, "iifp_objects_logical_snapshot"):
+                        library.iifp_objects_logical_snapshot.argtypes = [ctypes.c_void_p, ctypes.c_char_p,
+                                                                          ctypes.c_uint64, ctypes.c_uint64]
+                        library.iifp_objects_logical_snapshot.restype = ctypes.c_void_p
                 _objects_library = library
                 return library
             except (OSError, AttributeError):
@@ -453,6 +469,65 @@ def _raw_envelope(original_name, media_type, annotations):
             raise ValueError("unknown RAW annotation field")
         values.update(annotations)
     return {"schemaVersion": 1, "originalName": original_name, "mediaType": media_type, "metadata": values}
+
+
+class ObjectSnapshot:
+    """Own one temporary consistent object package; close its readers first."""
+
+    def __init__(self, library, handle):
+        """Keep the native handle and its library alive until explicit close."""
+        self._library = library
+        self._handle = handle
+        self._lock = threading.RLock()
+
+    def __enter__(self):
+        """Retain the temporary package for a with block."""
+        with self._lock:
+            if not self._handle:
+                raise RuntimeError("ObjectSnapshot is closed")
+            return self
+
+    def __exit__(self, *_):
+        """Release only the snapshot-owned temporary files."""
+        self.close()
+
+    def __del__(self):
+        """Best-effort cleanup when an explicit close is omitted."""
+        try:
+            if hasattr(self, "_lock"):
+                self.close()
+        except Exception:
+            pass
+
+    def close(self):
+        """Release the snapshot after all readers of its directory have closed."""
+        with self._lock:
+            handle = self._handle
+            if handle:
+                self._handle = None
+                self._library.iifp_objects_snapshot_close(handle)
+
+    @property
+    def directory(self):
+        """Return the borrowed package directory while this handle is alive."""
+        with self._lock:
+            if not self._handle:
+                raise RuntimeError("ObjectSnapshot is closed")
+            value = self._library.iifp_objects_snapshot_directory(self._handle)
+            if not value:
+                raise RuntimeError(_object_error(self._library))
+            return Path(value.decode("utf-8"))
+
+    @property
+    def database_bytes(self):
+        """Return the captured database size in bytes."""
+        with self._lock:
+            if not self._handle:
+                raise RuntimeError("ObjectSnapshot is closed")
+            value = self._library.iifp_objects_snapshot_bytes(self._handle)
+            if not value:
+                raise RuntimeError(_object_error(self._library))
+            return value
 
 
 class ObjectStore:
@@ -535,6 +610,48 @@ class ObjectStore:
     def inspect_source(self, source):
         """Read a native source identity and size to pin a later replacement."""
         return self._call("inspectSource", source=_object_path(source))
+
+    def snapshot(self, staging_directory, *, maximum_bytes, timeout_ms):
+        """Capture one bounded committed view; the caller owns its lifetime.
+
+        This makes a temporary local package; it does not authenticate,
+        transfer, merge, or validate individual historical payloads.
+        """
+        return self._capture_snapshot(staging_directory, maximum_bytes, timeout_ms, logical=False)
+
+    def logical_snapshot(self, staging_directory, *, maximum_bytes, timeout_ms):
+        """Rebuild a committed view without deleted SQLite free-page bytes.
+
+        Retained histories and other live database records remain. A changed
+        or unverifiable extension table or referenced provider row identity
+        raises RuntimeError. The result is not an authenticated transfer or a
+        merge into another device.
+        """
+        return self._capture_snapshot(staging_directory, maximum_bytes, timeout_ms, logical=True)
+
+    def _capture_snapshot(self, staging_directory, maximum_bytes, timeout_ms, *, logical):
+        """Share bounds, native handle ownership and failure handling."""
+        if isinstance(maximum_bytes, bool) or not isinstance(maximum_bytes, int) or not 0 < maximum_bytes < 2**64:
+            raise ValueError("maximum_bytes must be a positive unsigned 64-bit integer")
+        if isinstance(timeout_ms, bool) or not isinstance(timeout_ms, int) or not 0 < timeout_ms < 2**63:
+            raise ValueError("timeout_ms must be a positive signed 64-bit integer")
+        with self._lock:
+            if not self._handle:
+                raise RuntimeError("ObjectStore is closed")
+            if not all(hasattr(self._library, name) for name in ("iifp_objects_snapshot", "iifp_objects_snapshot_directory",
+                                                                "iifp_objects_snapshot_bytes", "iifp_objects_snapshot_close")):
+                raise RuntimeError("The loaded iiFileProvider Objects library lacks snapshot support")
+            if logical and not hasattr(self._library, "iifp_objects_logical_snapshot"):
+                raise RuntimeError("The loaded iiFileProvider Objects library lacks logical snapshot support")
+            capture = self._library.iifp_objects_logical_snapshot if logical else self._library.iifp_objects_snapshot
+            handle = capture(self._handle, _object_path(staging_directory).encode("utf-8"), maximum_bytes, timeout_ms)
+            if not handle:
+                raise RuntimeError(_object_error(self._library))
+            try:
+                return ObjectSnapshot(self._library, handle)
+            except BaseException:
+                self._library.iifp_objects_snapshot_close(handle)
+                raise
 
     def lookup_path(self, logical_path):
         """Return the current object record, or None when no live occupant exists."""
@@ -744,6 +861,122 @@ class DirectoryMetadataIndex:
     def observe_asset(self, asset):
         """Register one requested file using an identity-bound adjacent document."""
         return self._call("observeAsset", asset=asset)["document"]
+
+    def accept_replica_binding(self, asset, proof):
+        """Bind verified replica bytes; the caller must authenticate their authority.
+
+        This read-only registration does not authenticate a host, accept pending
+        changes, or rewrite the shared metadata document. The caller must first
+        verify the account, host, committed revisions, and absence of local edits.
+        """
+        return self._call("acceptReplicaBinding", asset=asset, proof=proof)["bound"]
+
+    def replica_edit(self, action, *, asset="", document="", expected="", cursor="", limit=128):
+        """Stage, inspect, page, or acknowledge unconfirmed replica edits.
+
+        A found draft remains recoverable when its base changes. Applicable
+        only certifies the local evidence; callers authenticate and coordinate
+        with the host before presenting an edit as committed.
+        """
+        if action not in ("stage", "inspect", "page", "acknowledge"):
+            raise ValueError("action must be stage, inspect, page or acknowledge")
+        if not all(isinstance(value, str) for value in (asset, document, expected, cursor)):
+            raise TypeError("asset, document, expected and cursor must be strings")
+        if isinstance(limit, bool) or not isinstance(limit, int):
+            raise TypeError("limit must be an integer")
+        return self._call("replicaEdit", action=action, asset=asset, document=document,
+                          expected=expected, cursor=cursor, limit=limit)
+
+    def advance_replica_binding(self, asset, previous, previous_document, accepted):
+        """Bind a host-confirmed document to the same verified local original.
+
+        The caller authenticates both proofs and their host journal relationship.
+        Existing pending edits remain preserved for explicit reconciliation.
+        """
+        if not isinstance(asset, str) or not isinstance(previous_document, str):
+            raise TypeError("asset and previous_document must be strings")
+        return self._call("advanceReplicaBinding", asset=asset, previous=previous,
+                          previousDocument=previous_document, accepted=accepted)["bound"]
+
+    def replica_rebind(self, action, *, asset, operation, document="", accepted=None):
+        """Retain and install a host-confirmed successor to an existing binding.
+
+        The caller authenticates the host, its journal, and the accepted proof.
+        Pending transitions block ordinary reads and preserve both documents;
+        bind rehashes the original while retaining the barrier; finalize
+        releases it only if the verified state remains unchanged. Complete
+        combines both steps for callers without a separate operation lock.
+        """
+        if action not in ("prepare", "inspect", "publish", "bind", "finalize", "complete", "abort"):
+            raise ValueError("invalid replica rebind action")
+        if not all(isinstance(value, str) for value in (asset, operation, document)):
+            raise TypeError("replica rebind identifiers and document must be strings")
+        if accepted is not None and not isinstance(accepted, dict):
+            raise TypeError("accepted must be a host journal proof")
+        return self._call("replicaRebind", action=action, asset=asset, rebindOperation=operation,
+                          document=document, accepted=accepted)
+
+    def host_metadata_edit(self, action, *, asset, operation, context, expected="", document="", original=None, receipt=""):
+        """Manage one recoverable host proposal under caller-verified authority.
+
+        The caller authenticates the account and host journal, gates independent
+        file scanners, and supplies a durable receipt before completion. An
+        interrupted or conflicting operation retains its prior and new bytes.
+        """
+        if action not in ("prepare", "inspect", "publish", "complete", "abort"):
+            raise ValueError("invalid host metadata edit action")
+        if not all(isinstance(value, str) for value in (asset, operation, context, expected, document, receipt)):
+            raise TypeError("host metadata edit identifiers and documents must be strings")
+        if original is not None and not isinstance(original, dict):
+            raise TypeError("original must be an asset observation")
+        return self._call("hostMetadataEdit", action=action, asset=asset, editOperation=operation,
+                          context=context, expected=expected, document=document, original=original, receipt=receipt)
+
+    def validate_host_metadata_edit(self, asset, expected, document):
+        """Validate an owner-preserving candidate without authenticating or publishing it."""
+        if not all(isinstance(value, str) for value in (asset, expected, document)):
+            raise TypeError("asset and documents must be strings")
+        return self._call("validateHostMetadataEdit", asset=asset, expected=expected, document=document)["valid"]
+
+    def host_metadata_edit_pending(self, asset):
+        """Report an active host intent, including conflicts and interruptions."""
+        if not isinstance(asset, str):
+            raise TypeError("asset must be a string")
+        return self._call("hostMetadataEditPending", asset=asset)["pending"]
+
+    @staticmethod
+    def host_metadata_edits_pending_at(root):
+        """Inspect all host intents without opening or creating a metadata index."""
+        library = _directory_metadata_native()
+        try:
+            pending = library.iifp_directory_metadata_host_pending
+        except AttributeError:
+            raise RuntimeError("The metadata library does not support host intent inspection") from None
+        pending.argtypes = [ctypes.c_char_p]
+        pending.restype = ctypes.c_int
+        result = pending(_object_path(root).encode("utf-8"))
+        if result < 0:
+            message = library.iifp_directory_metadata_last_error()
+            raise RuntimeError(message.decode("utf-8", "replace") if message else "Native metadata inspection failed")
+        return bool(result)
+
+    @staticmethod
+    def replica_binding_present_at(root, asset):
+        """Inspect an exact local record address without authenticating its contents."""
+        if not isinstance(asset, str):
+            raise TypeError("asset must be a string")
+        library = _directory_metadata_native()
+        try:
+            present = library.iifp_directory_metadata_replica_binding_present
+        except AttributeError:
+            raise RuntimeError("The metadata library does not support replica record inspection") from None
+        present.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+        present.restype = ctypes.c_int
+        result = present(_object_path(root).encode("utf-8"), asset.encode("utf-8"))
+        if result < 0:
+            message = library.iifp_directory_metadata_last_error()
+            raise RuntimeError(message.decode("utf-8", "replace") if message else "Native replica inspection failed")
+        return bool(result)
 
     def index_asset(self, asset):
         """Stream a file's SHA-256 into its adjacent metadata without copying it."""

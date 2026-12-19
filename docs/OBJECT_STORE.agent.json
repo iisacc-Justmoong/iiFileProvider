@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/OBJECT_STORE.md",
-    "sha256": "87dd872c0ae4c5fb706b9299dcbf087359a84e61f94430f72ebe537442a7c00e",
-    "bytes": 39039,
-    "line_count": 152,
+    "sha256": "33942fee5cf7b15da1b6c2c4d382c19a46bcbadd454d380b3c3656f31d9a3099",
+    "bytes": 52194,
+    "line_count": 320,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -979,6 +979,564 @@
       "start_line": 145,
       "end_line": 152,
       "raw": "호출자가 최종 삭제 대상으로 식별한 tombstone은 키와 기대 판본을 확인한 뒤에만\n작업 객체와 그에 종속된 원본 객체의 판본·저널·관계와 더 이상 참조되지 않는\n내용 블록을 한 트랜잭션에서 제거한다. 다른 객체가 참조하는 블록과 대상이 아닌\n이력은 보존한다. 레거시 분류 색인은 별도로 키와 기대 판본을 확인하고 해당 검색\n항목만 제거한다. 취소되거나 판본이 다르면 아무것도 삭제하지 않는다. SQLite의\n빈 페이지가 운영체제에 즉시 반환되는 것과 이 논리적 삭제는 별개이다. 저장된 의미\n디렉터리가 대상을 참조하면 삭제를 거절한다. 공유 세션 등 다른 이력에 필요한\n기록은 보존하며 파일시스템 스냅샷까지 지우는 물리적 소거는 보장하지 않는다.\n"
+    },
+    {
+      "id": "b000130",
+      "kind": "blank",
+      "start_line": 153,
+      "end_line": 153,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 154,
+      "end_line": 154,
+      "raw": "## 객체 저장소의 일관된 임시 읽기 스냅샷 계약\n",
+      "level": 2,
+      "title": "객체 저장소의 일관된 임시 읽기 스냅샷 계약",
+      "id": "b000131"
+    },
+    {
+      "id": "b000132",
+      "kind": "blank",
+      "start_line": 155,
+      "end_line": 155,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 156,
+      "end_line": 159,
+      "raw": "`ObjectStore::snapshot`은 기기 간 전송을 준비할 수 있도록 저장소 소유자가\n일관된 로컬 읽기 사본을 만드는 API이다. C와 Python도 같은 네이티브 구현을\n호출한다. 아직 네트워크 복제나 다른 기기의 저장소 병합 기능을 제공한다는\n뜻은 아니다.\n",
+      "id": "b000133"
+    },
+    {
+      "id": "b000134",
+      "kind": "blank",
+      "start_line": 160,
+      "end_line": 160,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 161,
+      "end_line": 188,
+      "raw": "- 호출자가 신뢰하여 명시한 기존 절대 경로의 임시 디렉터리 아래에 새 작업 공간을 만들고,\n  실행 중인 ObjectStore의 커밋된 SQLite 상태를 읽기 트랜잭션과 SQLite 백업으로\n  복사한다. 작업 공간과 데이터베이스에 소유자 권한을 지정한다. 운영체제별 권한\n  동작은 해당 플랫폼에서 확인해야 한다. 원본 데이터베이스와 WAL을 독립된 일반\n  파일로 복사하지 않는다.\n- 하나의 기준 시점에 있던 객체 ID·판본·원본 청크·세션·온톨로지와 이력은\n  그대로 남긴다. 백업 중 다른 연결에서 확정한 후속 변경은 이 스냅샷에 섞지\n  않는다. 이미 영구 삭제된 데이터의 복구나 원본과 프로젝트 패키지를 묶는\n  전역 스냅샷은 보장하지 않는다.\n- 호출자는 최대 데이터베이스 크기와 시간 제한을 명시하며, 취소·제한 초과·오류는\n  성공한 스냅샷을 반환하지 않는다. 원본과 다른 임시 작업은 건드리지 않는다.\n  시간 제한과 취소는 SQLite 작업 단계 사이에서 확인하므로 개별 파일 I/O 호출의\n  즉시 중단이나 임시 잠금 대기의 시간 상한을 보장하지 않는다. 크기 한도는 완성된\n  데이터베이스에 적용하며 SQLite의 일시 파일까지 합산한 공간 상한은 아니다.\n  대용량 데이터베이스는 그 크기에 준하는 임시 저장 공간을 요구한다.\n- 스냅샷의 경로는 소유 핸들의 수명 동안만 유효하다. 호출자는 그 경로에서 연\n  읽기 연결을 먼저 닫고 핸들을 해제하며 예약된 SQLite 파일 이름을 교체하지 않는다.\n  해제 시 예약된 파일을 정리하려 하고 알 수 없는 다른 파일은 삭제하지 않는다.\n  정리는 최선 노력으로 수행하므로 I/O 오류나 강제 종료 뒤에는 소유권을 확인하여\n  남은 작업 공간을 별도로 정리해야 한다. 부모 디렉터리의 임시 잠금 표식은 유지한다.\n- 호출은 동기식이며 해당 `ObjectStore` 인스턴스의 연결을 복사 동안 직렬화한다.\n  별도 연결의 쓰기는 진행할 수 있다. C++ 호출자는 `ObjectSnapshotProgress`의 원자적\n  데이터와 변경 알림으로 진행과 종료를 관찰하고 `stop_token`으로 취소할 수 있다.\n  종료 표시는 성공 여부가 아니므로 반환값이나 오류를 함께 확인한다. C와 Python\n  인터페이스는 현재 크기·시간 제한을 제공하며 진행 구독과 중간 취소는 제공하지 않는다.\n- 스냅샷은 일관된 로컬 복사본일 뿐 인증, 무결성 검증, 원격 전송 또는 수신 측\n  파일 식별자 결합이 아니다. 기존 기기의 저장소를 교체하거나 서로 다른 이력을\n  병합할 권한을 주지 않는다. 파일별 이력과 내용 검증은 기존 검증 API가 담당한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "호출자가 신뢰하여 명시한 기존 절대 경로의 임시 디렉터리 아래에 새 작업 공간을 만들고, 실행 중인 ObjectStore의 커밋된 SQLite 상태를 읽기 트랜잭션과 SQLite 백업으로 복사한다. 작업 공간과 데이터베이스에 소유자 권한을 지정한다. 운영체제별 권한 동작은 해당 플랫폼에서 확인해야 한다. 원본 데이터베이스와 WAL을 독립된 일반 파일로 복사하지 않는다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "하나의 기준 시점에 있던 객체 ID·판본·원본 청크·세션·온톨로지와 이력은 그대로 남긴다. 백업 중 다른 연결에서 확정한 후속 변경은 이 스냅샷에 섞지 않는다. 이미 영구 삭제된 데이터의 복구나 원본과 프로젝트 패키지를 묶는 전역 스냅샷은 보장하지 않는다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "호출자는 최대 데이터베이스 크기와 시간 제한을 명시하며, 취소·제한 초과·오류는 성공한 스냅샷을 반환하지 않는다. 원본과 다른 임시 작업은 건드리지 않는다. 시간 제한과 취소는 SQLite 작업 단계 사이에서 확인하므로 개별 파일 I/O 호출의 즉시 중단이나 임시 잠금 대기의 시간 상한을 보장하지 않는다. 크기 한도는 완성된 데이터베이스에 적용하며 SQLite의 일시 파일까지 합산한 공간 상한은 아니다. 대용량 데이터베이스는 그 크기에 준하는 임시 저장 공간을 요구한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "스냅샷의 경로는 소유 핸들의 수명 동안만 유효하다. 호출자는 그 경로에서 연 읽기 연결을 먼저 닫고 핸들을 해제하며 예약된 SQLite 파일 이름을 교체하지 않는다. 해제 시 예약된 파일을 정리하려 하고 알 수 없는 다른 파일은 삭제하지 않는다. 정리는 최선 노력으로 수행하므로 I/O 오류나 강제 종료 뒤에는 소유권을 확인하여 남은 작업 공간을 별도로 정리해야 한다. 부모 디렉터리의 임시 잠금 표식은 유지한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "호출은 동기식이며 해당 `ObjectStore` 인스턴스의 연결을 복사 동안 직렬화한다. 별도 연결의 쓰기는 진행할 수 있다. C++ 호출자는 `ObjectSnapshotProgress`의 원자적 데이터와 변경 알림으로 진행과 종료를 관찰하고 `stop_token`으로 취소할 수 있다. 종료 표시는 성공 여부가 아니므로 반환값이나 오류를 함께 확인한다. C와 Python 인터페이스는 현재 크기·시간 제한을 제공하며 진행 구독과 중간 취소는 제공하지 않는다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "스냅샷은 일관된 로컬 복사본일 뿐 인증, 무결성 검증, 원격 전송 또는 수신 측 파일 식별자 결합이 아니다. 기존 기기의 저장소를 교체하거나 서로 다른 이력을 병합할 권한을 주지 않는다. 파일별 이력과 내용 검증은 기존 검증 API가 담당한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000135"
+    },
+    {
+      "id": "b000136",
+      "kind": "blank",
+      "start_line": 189,
+      "end_line": 189,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 190,
+      "end_line": 199,
+      "raw": "macOS의 합성 저장소 시험은 커밋되었으나 체크포인트되지 않은 WAL을 포함하고,\n복사 중 다른 연결에서 파일 판본과 온톨로지를 확정해도 이전 시점의 판본·원본\n바이트와 관계를 함께 읽는지 확인했다. 복사 중 취소와 기존의 다른 임시 파일 보존,\n읽기 전용 원본도 확인했다. 관련 회귀 14건은 소유권 경계의 마지막 보완 전에\n통과했고, 보완 후 새 C++·Python 시험 2건과 격리 설치본 소비자 검증을 통과했다.\n독점 생성 직전의 제3자 파일 경합을 결정적으로 재현한 시험은 없다. macOS·iOS·\nWindows의 격리 SDK 빌드는 성공했으나 iOS·Windows의 실제 실행은 확인하지 않았다.\n운영 호스트, 실제 계정·기기와 사용자 컨테이너는 이 검증에 사용하지 않았다.\n[최종 회귀](../build/object-consistent-macos-final-tests-20261218.log)와\n[검증 기록](../build/object-consistent-snapshot-validation-20261218.json)을 참고한다.\n",
+      "id": "b000137"
+    },
+    {
+      "id": "b000138",
+      "kind": "blank",
+      "start_line": 200,
+      "end_line": 200,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 201,
+      "end_line": 201,
+      "raw": "---\n",
+      "id": "b000139"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 202,
+      "end_line": 203,
+      "raw": "수정: Codex (GPT-6) · 2026-12-18 05:17 KST · 일관된 임시 객체 스냅샷의 구현 전 경계와 제한을 정의한다.\n수정: Codex (GPT-6) · 2026-12-18 05:48 KST · 로컬 스냅샷 API, 수명·정리 제한과 격리 검증을 반영한다.\n",
+      "id": "b000140"
+    },
+    {
+      "id": "b000141",
+      "kind": "blank",
+      "start_line": 204,
+      "end_line": 204,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 205,
+      "end_line": 205,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000142"
+    },
+    {
+      "id": "b000143",
+      "kind": "blank",
+      "start_line": 206,
+      "end_line": 206,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 207,
+      "end_line": 208,
+      "raw": "- 변경: Codex | 2026-12-18T05:17:00+09:00 | WAL·동시 변경·취소·임시 수명과 비인증 경계를 명시한다.\n- 변경: Codex | 2026-12-18T05:48:00+09:00 | C++·C·Python API, 완료 상태와 플랫폼별 검증 범위를 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-18T05:17:00+09:00 | WAL·동시 변경·취소·임시 수명과 비인증 경계를 명시한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-18T05:48:00+09:00 | C++·C·Python API, 완료 상태와 플랫폼별 검증 범위를 기록한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000144"
+    },
+    {
+      "id": "b000145",
+      "kind": "blank",
+      "start_line": 209,
+      "end_line": 209,
+      "raw": "\n"
+    },
+    {
+      "id": "b000146",
+      "kind": "blank",
+      "start_line": 210,
+      "end_line": 210,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 211,
+      "end_line": 211,
+      "raw": "## 전송 준비를 위한 논리 스냅샷 계약\n",
+      "level": 2,
+      "title": "전송 준비를 위한 논리 스냅샷 계약",
+      "id": "b000147"
+    },
+    {
+      "id": "b000148",
+      "kind": "blank",
+      "start_line": 212,
+      "end_line": 212,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 213,
+      "end_line": 216,
+      "raw": "이 절은 구현된 로컬 API 계약이다. 기존 `snapshot`은 물리적 백업이므로 데이터베이스에서\n삭제된 레코드의 바이트가 미사용 페이지에 남아 복사될 수 있다. 시험용 삭제\n표식이 실제 물리 스냅샷에 남고 논리 재구성 결과에서는 나타나지 않는 것을\n[격리 확인](../build/object-snapshot-unallocated-data-audit-20261218.json)했다.\n",
+      "id": "b000149"
+    },
+    {
+      "id": "b000150",
+      "kind": "blank",
+      "start_line": 217,
+      "end_line": 217,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 218,
+      "end_line": 236,
+      "raw": "- 새 `ObjectStore::logicalSnapshot`은 기존 API와 별도로 한 커밋 시점의 객체\n  저장소를 논리적으로 재구성한 임시 패키지를 반환한다. 살아 있는 객체 ID·판본·\n  원본·작업 세션·온톨로지와 저널은 보존하고, 논리적으로 삭제된 SQLite 셀과\n  자유 페이지의 남은 내용은 결과 파일에 복사하지 않는다. tombstone이나 이력\n  테이블에 여전히 기록된 값은 삭제된 빈 공간이 아니므로 보존한다.\n- 원본은 쓰거나 체크포인트하지 않고, 기존 일관된 백업의 고정된 시점을 먼저\n  확보한다. 그 임시 백업을 재구성하며 원본과 후속 커밋을 변경하지 않는다.\n  명시적 작업·저널 시퀀스가 없는 스키마 3과 지원하지 않는 SQLite 런타임은\n  안전하게 거부한다. 기존 물리 `snapshot`의 동작과 ABI는 유지한다.\n- 호출자가 지정한 임시 경로와 바이트·시간 제한을 사용한다. 취소, 제한 초과,\n  재구성 실패는 성공한 핸들을 내놓지 않고 자신이 만든 임시 파일만 정리한다.\n  물리 백업과 논리 결과가 동시에 존재하고 SQLite 임시 공간이 추가로 필요할 수\n  있다. 시간·취소는 긴 SQLite 처리 중 확인하되 단일 차단 I/O의 즉시 중단을\n  보장하지 않는다. 진행 종료는 전체 작업이 끝났을 때만 표시한다.\n- C와 Python에도 같은 네이티브 논리 스냅샷을 노출한다. 기존 호출에는 새\n  옵션을 강제하지 않는다. 이 결과는 인증된 전송·수신 검증·병합·영구 삭제\n  전파가 아니다. 저장된 모든 논리 이력과 추가 테이블을 포함할 수 있고,\n  정리된 출력만의 성질이므로 임시 파일이나 저장 매체의 물리 소거도 아니다.\n  수신측에서 신뢰할 수 없는 SQLite를 그대로 여는 계약을 제공하지 않는다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "새 `ObjectStore::logicalSnapshot`은 기존 API와 별도로 한 커밋 시점의 객체 저장소를 논리적으로 재구성한 임시 패키지를 반환한다. 살아 있는 객체 ID·판본· 원본·작업 세션·온톨로지와 저널은 보존하고, 논리적으로 삭제된 SQLite 셀과 자유 페이지의 남은 내용은 결과 파일에 복사하지 않는다. tombstone이나 이력 테이블에 여전히 기록된 값은 삭제된 빈 공간이 아니므로 보존한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "원본은 쓰거나 체크포인트하지 않고, 기존 일관된 백업의 고정된 시점을 먼저 확보한다. 그 임시 백업을 재구성하며 원본과 후속 커밋을 변경하지 않는다. 명시적 작업·저널 시퀀스가 없는 스키마 3과 지원하지 않는 SQLite 런타임은 안전하게 거부한다. 기존 물리 `snapshot`의 동작과 ABI는 유지한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "호출자가 지정한 임시 경로와 바이트·시간 제한을 사용한다. 취소, 제한 초과, 재구성 실패는 성공한 핸들을 내놓지 않고 자신이 만든 임시 파일만 정리한다. 물리 백업과 논리 결과가 동시에 존재하고 SQLite 임시 공간이 추가로 필요할 수 있다. 시간·취소는 긴 SQLite 처리 중 확인하되 단일 차단 I/O의 즉시 중단을 보장하지 않는다. 진행 종료는 전체 작업이 끝났을 때만 표시한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "C와 Python에도 같은 네이티브 논리 스냅샷을 노출한다. 기존 호출에는 새 옵션을 강제하지 않는다. 이 결과는 인증된 전송·수신 검증·병합·영구 삭제 전파가 아니다. 저장된 모든 논리 이력과 추가 테이블을 포함할 수 있고, 정리된 출력만의 성질이므로 임시 파일이나 저장 매체의 물리 소거도 아니다. 수신측에서 신뢰할 수 없는 SQLite를 그대로 여는 계약을 제공하지 않는다.",
+          "checked": null
+        }
+      ],
+      "id": "b000151"
+    },
+    {
+      "id": "b000152",
+      "kind": "blank",
+      "start_line": 237,
+      "end_line": 237,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 238,
+      "end_line": 244,
+      "raw": "구현은 고정된 물리 백업에서 SQLite `VACUUM INTO`로 논리 사본을 만들고,\n출력의 형식·컨테이너 식별자·`quick_check`·외래 키를 확인한다. 이는 각 객체\n원본의 해시나 모든 의미 데이터의 진위를 검증한다는 뜻은 아니다. SQLite가\n암시적 rowid를 바꿀 수 있으므로 명시적 이력 시퀀스가 없는 스키마 3은 거부한다.\nC의 `iifp_objects_logical_snapshot`과 Python의 `logical_snapshot`은 같은\n소유 핸들을 반환하며, C++의 진행 바이트는 전체 작업이 끝날 때 갱신된다.\n[SQLite VACUUM 문서](https://www.sqlite.org/lang_vacuum.html)를 참고한다.\n",
+      "id": "b000153"
+    },
+    {
+      "id": "b000154",
+      "kind": "blank",
+      "start_line": 245,
+      "end_line": 245,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 246,
+      "end_line": 258,
+      "raw": "추가 확장 테이블은 공급자가 그 소유권과 식별 의미를 알 수 없으므로, 논리\n재구성 전후에 각 행의 값과 접근 가능한 암시적 rowid를 비교한다. 확장\n테이블이 있으면 확장이 참조할 수 있는 공급자 테이블의 rowid와 명시적 키의\n결합도 비교한다. 데이터나 행 식별자가 달라지거나 비교할 수 없으면 결과를\n반환하지 않고 원본을 보존한다. 세 rowid 별칭이 모두 가려진 알 수 없는\n테이블과 외부 모듈이 상태를 소유할 수 있는 가상 테이블은 비교할 수 없는\n경우에 해당한다. 확장 테이블이 없으면 전체 행 대조는 수행하지 않는다.\n확장 데이터 대조는 추가 읽기와 현재 행에 필요한 메모리를 사용하며 기존\n시간·취소 제한을 따른다.\n일부 SQLite 빌드 설정에서는 `VACUUM INTO`가 확장 테이블의 rowid를 바꿀 수\n있다. 이런 경우에는 해당 논리 스냅샷을 사용할 수 없으며, 행 식별자를 임의로\n재할당하거나 빠진 내용을 성공으로 처리하지 않는다. 공급자가 정의한 테이블의\n공개 식별자는 기존 명시적 객체 키와 이력 시퀀스 계약을 따른다.\n",
+      "id": "b000155"
+    },
+    {
+      "id": "b000156",
+      "kind": "blank",
+      "start_line": 259,
+      "end_line": 259,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 260,
+      "end_line": 265,
+      "raw": "합성 저장소 시험은 삭제된 바이트가 물리 백업에는 남는 경우를 만든 뒤 논리\n결과에는 없음을 확인한다. 보존된 원본·두 판본·관계·이력, 스키마 4의 저널,\n스키마 3 거절, 취소와 크기 제한, 이웃 파일 보존 및 C++·Python 호출도\n검사한다. 기존 물리 스냅샷·영구 삭제·온톨로지 저장소를 포함한 일곱 macOS\n회귀가 통과했다. [회귀 결과](../build/object-logical-snapshot-regression-20261218.log)는\n합성 데이터의 결과이며 실제 기기나 네트워크 복제 검증이 아니다.\n",
+      "id": "b000157"
+    },
+    {
+      "id": "b000158",
+      "kind": "blank",
+      "start_line": 266,
+      "end_line": 266,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 267,
+      "end_line": 267,
+      "raw": "---\n",
+      "id": "b000159"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 268,
+      "end_line": 268,
+      "raw": "수정: Codex (GPT-6) · 2026-12-18 11:54 KST · 물리 백업의 삭제 흔적 확인과 논리 스냅샷 구현 전 계약을 추가한다.\n",
+      "id": "b000160"
+    },
+    {
+      "id": "b000161",
+      "kind": "blank",
+      "start_line": 269,
+      "end_line": 269,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 270,
+      "end_line": 270,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000162"
+    },
+    {
+      "id": "b000163",
+      "kind": "blank",
+      "start_line": 271,
+      "end_line": 271,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 272,
+      "end_line": 272,
+      "raw": "- 변경: Codex | 2026-12-18T11:54:53+09:00 | 기존 스냅샷을 보존하면서 후속 동기화에 필요한 논리 재구성 및 실패 경계를 정의한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-18T11:54:53+09:00 | 기존 스냅샷을 보존하면서 후속 동기화에 필요한 논리 재구성 및 실패 경계를 정의한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000164"
+    },
+    {
+      "id": "b000165",
+      "kind": "blank",
+      "start_line": 273,
+      "end_line": 273,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 274,
+      "end_line": 274,
+      "raw": "---\n",
+      "id": "b000166"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 275,
+      "end_line": 275,
+      "raw": "수정: Codex (GPT-6) · 2026-12-18 12:07 KST · 논리 스냅샷 구현, 구조 검사와 회귀 결과를 반영한다\n",
+      "id": "b000167"
+    },
+    {
+      "id": "b000168",
+      "kind": "blank",
+      "start_line": 276,
+      "end_line": 276,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 277,
+      "end_line": 277,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000169"
+    },
+    {
+      "id": "b000170",
+      "kind": "blank",
+      "start_line": 278,
+      "end_line": 278,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 279,
+      "end_line": 279,
+      "raw": "- 변경: Codex | 2026-12-18T12:07:15+09:00 | 논리 스냅샷의 구현, 보존 범위, 실패 조건과 합성 검증을 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-18T12:07:15+09:00 | 논리 스냅샷의 구현, 보존 범위, 실패 조건과 합성 검증을 기록한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000171"
+    },
+    {
+      "id": "b000172",
+      "kind": "blank",
+      "start_line": 280,
+      "end_line": 280,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 281,
+      "end_line": 281,
+      "raw": "---\n",
+      "id": "b000173"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 282,
+      "end_line": 282,
+      "raw": "수정: Codex (GPT-6) · 2026-12-18 12:41 KST · 확장 테이블의 논리 스냅샷 식별자 보존 계약을 추가한다.\n",
+      "id": "b000174"
+    },
+    {
+      "id": "b000175",
+      "kind": "blank",
+      "start_line": 283,
+      "end_line": 283,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 284,
+      "end_line": 284,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000176"
+    },
+    {
+      "id": "b000177",
+      "kind": "blank",
+      "start_line": 285,
+      "end_line": 285,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 286,
+      "end_line": 286,
+      "raw": "- 변경: Codex | 2026-12-18T12:41:24+09:00 | 추가 테이블의 값과 행 식별자 확인 및 불일치 시 실패 계약을 명시한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-18T12:41:24+09:00 | 추가 테이블의 값과 행 식별자 확인 및 불일치 시 실패 계약을 명시한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000178"
+    },
+    {
+      "id": "b000179",
+      "kind": "blank",
+      "start_line": 287,
+      "end_line": 287,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 288,
+      "end_line": 288,
+      "raw": "## 확장 이력의 합성 검증\n",
+      "level": 2,
+      "title": "확장 이력의 합성 검증",
+      "id": "b000180"
+    },
+    {
+      "id": "b000181",
+      "kind": "blank",
+      "start_line": 289,
+      "end_line": 289,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 290,
+      "end_line": 298,
+      "raw": "SQLite 3.55.0을 `SQLITE_OMIT_XFER_OPT`로 빌드한 격리 구성에서는 수정 전\n`VACUUM INTO`가 드문 rowid의 확장 테이블을 재번호화했고, 성공 사본의\n식별자를 확인하는 [새 검사](../build/object-extension-red-direct-retry-20261218.log)가\n실패했다. 수정 후 같은 구성은 확장 자체의 rowid와 공급자 행을 참조하는\n확장이라는 두 사례를 모두 명시적 오류로 거부하고 원본을 보존했다.\n[최종 대체 구성 검사](../build/object-extension-compat-final-test-20261218.log)를\n보존한다. 기본 SQLite 구성에서는 두 사례 모두 행 식별자와 값을 유지했다.\n명시적 기본 키를 가진 `WITHOUT ROWID` 테이블, rowid 별칭이 가려진 테이블,\n알 수 없는 FTS5 가상 테이블의 보존 또는 안전한 거부도 함께 확인했다.\n",
+      "id": "b000182"
+    },
+    {
+      "id": "b000183",
+      "kind": "blank",
+      "start_line": 299,
+      "end_line": 299,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 300,
+      "end_line": 307,
+      "raw": "최초 macOS 관련 회귀는 8건 중 6건이 통과했다. 물리 스냅샷 검사는 시간\n초과로 실패했으나 제한을 바꾸지 않은 단독 재검사에서 통과했다. 새 확장\n검사의 최초 실패는 실제 오류가 기록되지 않아 원인을 확정하지 못했다.\n같은 기대값의 진단 재검사와 최종 검사는 통과했고, 최종 검사에서 Python\n논리 스냅샷 호출도 통과했다. [최초 회귀](../build/object-extension-integrity-macos-regression-20261218.log),\n[물리 스냅샷 재검사](../build/object-extension-integrity-macos-physical-retry-20261218.log),\n[최종 관련 검사](../build/object-extension-integrity-macos-final-tests-20261218.log)를\n구분한다.\n",
+      "id": "b000184"
+    },
+    {
+      "id": "b000185",
+      "kind": "blank",
+      "start_line": 308,
+      "end_line": 308,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 309,
+      "end_line": 313,
+      "raw": "초기 대체 SQLite의 선택 타깃 빌드에서는 시험 실행 파일을 만들었지만, 빌드하지\n않은 다른 Native 산출물을 설치하려는 단계가 실패했다. 이후 별도 기본 구성의\nmacOS·iOS·Windows iiSDKBuilder 전체 빌드는 성공했다. iOS와 Windows는 교차\n빌드 결과이며 기기 실행을 뜻하지 않는다. 이 변경은 운영 환경이나 설치 앱에\n적용하지 않았고, 이력의 네트워크 전송·수신 검증·병합도 구현하지 않았다.\n",
+      "id": "b000186"
+    },
+    {
+      "id": "b000187",
+      "kind": "blank",
+      "start_line": 314,
+      "end_line": 314,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 315,
+      "end_line": 315,
+      "raw": "---\n",
+      "id": "b000188"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 316,
+      "end_line": 316,
+      "raw": "수정: Codex (GPT-6) · 2026-12-18 13:13 KST · 확장 이력의 실패 재현, 검증과 미지원 범위를 기록한다.\n",
+      "id": "b000189"
+    },
+    {
+      "id": "b000190",
+      "kind": "blank",
+      "start_line": 317,
+      "end_line": 317,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 318,
+      "end_line": 318,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000191"
+    },
+    {
+      "id": "b000192",
+      "kind": "blank",
+      "start_line": 319,
+      "end_line": 319,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 320,
+      "end_line": 320,
+      "raw": "- 변경: Codex | 2026-12-18T13:13:14+09:00 | 기본·대체 SQLite 검사와 초기 실패, 플랫폼 빌드 및 미구현 네트워크 범위를 구분한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-18T13:13:14+09:00 | 기본·대체 SQLite 검사와 초기 실패, 플랫폼 빌드 및 미구현 네트워크 범위를 구분한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000193"
     }
   ],
   "outline": [
@@ -1061,6 +1619,70 @@
       "title": "최종 삭제 계약",
       "anchor": "최종-삭제-계약",
       "start_line": 143
+    },
+    {
+      "block_id": "b000131",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "객체 저장소의 일관된 임시 읽기 스냅샷 계약",
+      "anchor": "객체-저장소의-일관된-임시-읽기-스냅샷-계약",
+      "start_line": 154
+    },
+    {
+      "block_id": "b000142",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-2",
+      "start_line": 205
+    },
+    {
+      "block_id": "b000147",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "전송 준비를 위한 논리 스냅샷 계약",
+      "anchor": "전송-준비를-위한-논리-스냅샷-계약",
+      "start_line": 211
+    },
+    {
+      "block_id": "b000162",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-2-1",
+      "start_line": 270
+    },
+    {
+      "block_id": "b000169",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-2-2",
+      "start_line": 277
+    },
+    {
+      "block_id": "b000176",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-2-3",
+      "start_line": 284
+    },
+    {
+      "block_id": "b000180",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "확장 이력의 합성 검증",
+      "anchor": "확장-이력의-합성-검증",
+      "start_line": 288
+    },
+    {
+      "block_id": "b000191",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-2-4",
+      "start_line": 318
     }
   ],
   "indexes": {
@@ -1094,6 +1716,13 @@
         "context": "paragraph"
       },
       {
+        "block_id": "b000017",
+        "line": 22,
+        "text": "0.6의 분류 카탈로그와 조합할 때 `.iisacc.json` 동반 파일은 원본과 함께 패키징한다. `.iisacc-file-provider`, `.iisacc-temporary.lock`, `.iifile-stage-*`, `.society-extract-*`는 provider의 예약된 제어 이름이므로 모든 깊이의 인벤토리에서 제외한다. 다른 숨김 파일은 기존과 같이 포함하며, 그 외 제외는 호출자가 명시한다. 카탈로그·객체 저장소 조합 회귀 테스트는 실제 원본과 메타데이터가 저장되고 제어 파일이 노출되지 않는지 검증한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
         "block_id": "b000019",
         "line": 24,
         "text": "패키징과 감사는 개별 스냅샷 사이에도 staging 디렉터리의 공유 lease를 작업 전체 동안 유지한다. 새 카탈로그 조합 fixture는 첫 네이티브 스냅샷 뒤 OS provenance 기록이 안정화된 상태에서 검사할 인벤토리를 얻는다. 기존 패키징 fixture 및 런타임 소스 스탬프의 ctime 감지와 변경 거부 조건은 완화하지 않는다.",
@@ -1104,6 +1733,27 @@
         "block_id": "b000021",
         "line": 26,
         "text": "`iiFileProvider::Objects` 는 C++23/SQLite 타겟이며 Qt 또는 상향 SDK 의존성이 없습니다. 기존 Qt 작성자/파일 어댑터에 추가됩니다. 소비자는 `find_package(iiFileProviderObjects CONFIG REQUIRED)` 와 `<ObjectStore.h>` 를 사용합니다. 설치된 CMake 패키지는 SQLite 와 플랫폼 스레드 타겟을 모두 해결하며, 소비자는 스레드 링커 플래그를 수동으로 추가할 필요가 없습니다. `-DIIFILEPROVIDER_BUILD_QT_API=OFF` 를 Qt 없는 빌드를 위해 구성합니다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000031",
+        "line": 36,
+        "text": "WAL 내구성은 `synchronous=FULL` 로 유지되며 `fullfsync=ON` 입니다. 연결은 호출자가 4인수 `ObjectStore` 생성자를 통해 다른 페이지 임계값을 제공하지 않는 한 SQLite 의 기본 1,000-프레임 자동 체크포인트를 사용합니다. 패키지 CLI 는 이를 `--wal-autocheckpoint-pages` 로 노출하며 `0` 는 자동 체크포인트를 비활성화합니다. 임계값을 높이면 커밋이 메인 DB 를 체크포인트하는 빈도가 줄어들지만, WAL 사이드카가 체크포인트하기까지 임계값 (또는 단일 트랜잭션의 크기) 까지 성장할 수 있게 합니다. 이는 무료 공간 최적화가 아닌 내구성을 보존하는 스케줄링 선택입니다. 예상 WAL 에 패키지의 용량이 여유가 있을 때만 선택하세요. CLI 기본값은 1,000 프레임으로 유지됩니다. 임계값은 커밋에 의해 트리거되는 자동 체크포인트만 제어합니다. SQLite 는 마지막 연결이 닫힐 때 여전히 최종 체크포인트를 시도하며, 임계값을 0 로 설정한다고 해서 종료 시 디스크 동기화가 없게 되는 것은 아닙니다. CLI 요약은 연결 파괴 전에 방출되므로, 패키지를 다시 열기 위해 프로세스의 종료 상태와 그 요약 모두를 요구해야 합니다. 설치 전용 소비자 회귀 는 명시적인 임계값으로 작성하고 원래 생성자로 다시 열며, 두 가지 내보낸 호출 형식이 연결되고 동일한 검증된 객체 및 콤팩트 인덱스를 유지하는지 확인합니다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000049",
+        "line": 54,
+        "text": "명시 작업 세션은 작성자, 장치, 설명, 시작 및 종료 시간을 기록합니다. 종료된 세션은 파일을 수정할 수 없습니다. 귀속 기록은 도메인 메타데이터이며 신원 증명입니다. 기존 파일은 역사적 작성자로서 아무런 알림 없이 귀속되어서는 안 되며, 통합은 알 수 없는 출처와 파일을 가져온 액터를 구별해야 합니다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000051",
+        "line": 56,
+        "text": "`ObjectAuthor::profile` 는 레거시 FileAuthor 모델 ( `iiFileProvider.FileAuthor/1` ) 에서 정확한 인증서 없는 JSON 를 보존합니다. `ObjectRecord::authorship` 는 `Authorship::dump` ( `iiFileProvider.Authorship/3` ) 에서 독립적으로 원래 작성자/기여자 명단과 링크를 보존합니다. 빈 메타데이터는 알 수 없는 것을 의미하며, 역사적 작성자가 가져온 사람이라는 것을 의미하지는 않습니다. 제거된 저작권 작성 옵션은 이전 문서를 보존하며, 명시적 빈 메타데이터는 이를 지웁니다. 패키저는 선택적 소스 메타데이터 콜백을 받지만, CLI 은 운영체제 파일 소유자에서 누락된 원래 저자를 추측하지 않습니다. 기존 객체의 경우 콜백은 변경되지 않은 소스 스킵 전에 평가됩니다. 생략된 문서는 기록된 기원을 보존하며, 명시적으로 빈 문서는 이를 지웁니다. 다른 제공된 문서는 소스 바이트가 변경되지 않았더라도 동일한 객체/인덱스 키에 새 버전을 생성합니다. 기존 기원은 히스토리에 유지되고 검증 키가 변경되며, 변경되지 않은 바이트는 차분(diff)을 생성하지 않습니다. 동일한 문서들은 멱등성(idempotent)을 유지합니다. 리더는 재시도 또는 배치 미리보기 동안 다시 호출될 수 있으며, 소스 데이터를 변형하는 대신 메타데이터만 읽거나 해결해야 합니다. 액터 프로필과 원래 저자 명단은 상호 교환 가능한 형식이 아니며, 명단 슬롯에 FileAuthor 문서가 수신되면 새 객체를 할당하거나 버전을 진행하지 않고 실패합니다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
@@ -1165,6 +1815,13 @@
       },
       {
         "block_id": "b000129",
+        "line": 148,
+        "text": "이력은 보존한다. 레거시 분류 색인은 별도로 키와 기대 판본을 확인하고 해당 검색",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000129",
         "line": 149,
         "text": "항목만 제거한다. 취소되거나 판본이 다르면 아무것도 삭제하지 않는다. SQLite의",
         "basis": "lexical_match",
@@ -1174,6 +1831,153 @@
         "block_id": "b000129",
         "line": 152,
         "text": "기록은 보존하며 파일시스템 스냅샷까지 지우는 물리적 소거는 보장하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000135",
+        "line": 164,
+        "text": "동작은 해당 플랫폼에서 확인해야 한다. 원본 데이터베이스와 WAL을 독립된 일반",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000135",
+        "line": 165,
+        "text": "파일로 복사하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000135",
+        "line": 169,
+        "text": "전역 스냅샷은 보장하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000135",
+        "line": 171,
+        "text": "성공한 스냅샷을 반환하지 않는다. 원본과 다른 임시 작업은 건드리지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000135",
+        "line": 173,
+        "text": "즉시 중단이나 임시 잠금 대기의 시간 상한을 보장하지 않는다. 크기 한도는 완성된",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000135",
+        "line": 177,
+        "text": "읽기 연결을 먼저 닫고 핸들을 해제하며 예약된 SQLite 파일 이름을 교체하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000135",
+        "line": 178,
+        "text": "해제 시 예약된 파일을 정리하려 하고 알 수 없는 다른 파일은 삭제하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000135",
+        "line": 180,
+        "text": "남은 작업 공간을 별도로 정리해야 한다. 부모 디렉터리의 임시 잠금 표식은 유지한다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000135",
+        "line": 185,
+        "text": "인터페이스는 현재 크기·시간 제한을 제공하며 진행 구독과 중간 취소는 제공하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000151",
+        "line": 221,
+        "text": "자유 페이지의 남은 내용은 결과 파일에 복사하지 않는다. tombstone이나 이력",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000151",
+        "line": 222,
+        "text": "테이블에 여전히 기록된 값은 삭제된 빈 공간이 아니므로 보존한다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000151",
+        "line": 224,
+        "text": "확보한다. 그 임시 백업을 재구성하며 원본과 후속 커밋을 변경하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000151",
+        "line": 231,
+        "text": "보장하지 않는다. 진행 종료는 전체 작업이 끝났을 때만 표시한다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000151",
+        "line": 233,
+        "text": "옵션을 강제하지 않는다. 이 결과는 인증된 전송·수신 검증·병합·영구 삭제",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000151",
+        "line": 236,
+        "text": "수신측에서 신뢰할 수 없는 SQLite를 그대로 여는 계약을 제공하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000153",
+        "line": 240,
+        "text": "원본의 해시나 모든 의미 데이터의 진위를 검증한다는 뜻은 아니다. SQLite가",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000155",
+        "line": 250,
+        "text": "반환하지 않고 원본을 보존한다. 세 rowid 별칭이 모두 가려진 알 수 없는",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000155",
+        "line": 252,
+        "text": "경우에 해당한다. 확장 테이블이 없으면 전체 행 대조는 수행하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000155",
+        "line": 257,
+        "text": "재할당하거나 빠진 내용을 성공으로 처리하지 않는다. 공급자가 정의한 테이블의",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000182",
+        "line": 296,
+        "text": "보존한다. 기본 SQLite 구성에서는 두 사례 모두 행 식별자와 값을 유지했다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000186",
+        "line": 312,
+        "text": "빌드 결과이며 기기 실행을 뜻하지 않는다. 이 변경은 운영 환경이나 설치 앱에",
         "basis": "lexical_match",
         "context": "paragraph"
       }
@@ -1193,12 +1997,82 @@
         "target": "FILE_JOURNAL.md",
         "kind": "relative",
         "line": 20
+      },
+      {
+        "block_id": "b000137",
+        "label": "최종 회귀",
+        "target": "../build/object-consistent-macos-final-tests-20261218.log",
+        "kind": "relative",
+        "line": 198
+      },
+      {
+        "block_id": "b000137",
+        "label": "검증 기록",
+        "target": "../build/object-consistent-snapshot-validation-20261218.json",
+        "kind": "relative",
+        "line": 199
+      },
+      {
+        "block_id": "b000149",
+        "label": "격리 확인",
+        "target": "../build/object-snapshot-unallocated-data-audit-20261218.json",
+        "kind": "relative",
+        "line": 216
+      },
+      {
+        "block_id": "b000153",
+        "label": "SQLite VACUUM 문서",
+        "target": "https://www.sqlite.org/lang_vacuum.html",
+        "kind": "external",
+        "line": 244
+      },
+      {
+        "block_id": "b000157",
+        "label": "회귀 결과",
+        "target": "../build/object-logical-snapshot-regression-20261218.log",
+        "kind": "relative",
+        "line": 264
+      },
+      {
+        "block_id": "b000182",
+        "label": "새 검사",
+        "target": "../build/object-extension-red-direct-retry-20261218.log",
+        "kind": "relative",
+        "line": 292
+      },
+      {
+        "block_id": "b000182",
+        "label": "최종 대체 구성 검사",
+        "target": "../build/object-extension-compat-final-test-20261218.log",
+        "kind": "relative",
+        "line": 295
+      },
+      {
+        "block_id": "b000184",
+        "label": "최초 회귀",
+        "target": "../build/object-extension-integrity-macos-regression-20261218.log",
+        "kind": "relative",
+        "line": 304
+      },
+      {
+        "block_id": "b000184",
+        "label": "물리 스냅샷 재검사",
+        "target": "../build/object-extension-integrity-macos-physical-retry-20261218.log",
+        "kind": "relative",
+        "line": 305
+      },
+      {
+        "block_id": "b000184",
+        "label": "최종 관련 검사",
+        "target": "../build/object-extension-integrity-macos-final-tests-20261218.log",
+        "kind": "relative",
+        "line": 306
       }
     ],
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true

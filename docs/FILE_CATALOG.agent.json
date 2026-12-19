@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/FILE_CATALOG.md",
-    "sha256": "69b313242052394319739ffc088d70d605f0e522d9cc4951b914859b1b3c589f",
-    "bytes": 16801,
-    "line_count": 295,
+    "sha256": "3aaed94dbb9becf60c8090d6cc0df37d420f7d537dd12e809ff342d14a51bd05",
+    "bytes": 22920,
+    "line_count": 379,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -71,9 +71,9 @@
       "kind": "heading",
       "start_line": 19,
       "end_line": 19,
-      "raw": "## Storage contract\n",
+      "raw": "## 이동식 SQLite와 같은 프로세스의 연결\n",
       "level": 2,
-      "title": "Storage contract"
+      "title": "이동식 SQLite와 같은 프로세스의 연결"
     },
     {
       "id": "b000008",
@@ -86,21 +86,149 @@
       "id": "b000009",
       "kind": "paragraph",
       "start_line": 21,
-      "end_line": 24,
-      "raw": "Open an absolute local directory with `FileCatalog(root)`. `Access::Create`\ncreates missing storage, `ReadWrite` requires an existing catalog, and `ReadOnly`\nrejects provider mutations and never creates a missing root. SQLite may use its\nordinary WAL/shared-memory coordination files for an existing read-only connection.\n"
+      "end_line": 26,
+      "raw": "Android, iOS와 WebAssembly용 내장 원본은 공식 SQLite 3.55.0이다.\n기존 3.49.1은 여러 연결의 드문 동시 기록·체크포인트 상황에서 데이터베이스\n손상이 가능한 [WAL 재설정 결함](https://www.sqlite.org/wal.html#the_wal_reset_bug)의\n수정 이전 버전이다. 해당 조건의 존재는 실제 사용자 데이터가 손상되었다는\n증거가 아니다. 공식 배포 압축본과 `sqlite3.c`의 SHA3-256을 상류 공개값과\n비교한 뒤 출처 및 파일 해시를 함께 갱신했다.\n"
     },
     {
       "id": "b000010",
       "kind": "blank",
-      "start_line": 25,
-      "end_line": 25,
+      "start_line": 27,
+      "end_line": 27,
       "raw": "\n"
     },
     {
       "id": "b000011",
+      "kind": "paragraph",
+      "start_line": 28,
+      "end_line": 35,
+      "raw": "Apple 또는 Windows 대상에서 `BUILD_SHARED_LIBS=ON`과 내장 SQLite를 함께\n선택하면 Native, Catalog, Objects는 별도 정적 복사본 대신 공통 SQLite 동적\n라이브러리 또는 iOS 프레임워크에 연결한다. Windows 공유 대상은 SQLite의 함수와\n데이터 심벌을 내보내고 CMake 대상 소비자에게 가져오기 정의를 전달한다. 다른 모듈도 같은 프로세스에서 동일 데이터베이스를\n열거나 SQLite 연결을 전달받는다면 빌드 구성에서 동일한 런타임을 선택해야 한다.\nCMake 대상 이름이 같다는 사실만으로 모든 실행 이미지가 같은 구현에 연결되었다고\n가정하지 않는다. Android, WebAssembly, 정적 빌드 및 별도 시스템 SQLite의 런타임\n구성은 이번 검증 범위가 아니다.\n"
+    },
+    {
+      "id": "b000012",
+      "kind": "blank",
+      "start_line": 36,
+      "end_line": 36,
+      "raw": "\n"
+    },
+    {
+      "id": "b000013",
+      "kind": "paragraph",
+      "start_line": 37,
+      "end_line": 45,
+      "raw": "내장 SQLite를 Qt의 SQLite 드라이버와 함께 사용할 때는\n`IIFILEPROVIDER_SQLITE_QT_FEATURES=ON`을 명시할 수 있다. 기본값은 `OFF`이며\n시스템 SQLite에는 이 설정을 적용할 수 없다. 선택하면 FTS3·FTS4·FTS5,\n괄호가 있는 FTS3 검색, RTree, Geopoly와 수학 함수 등 기존 Qt 내장 구성의\n질의 기능을 포함한다. JSON 함수는 선택된 SQLite 버전의 기본 기능이다.\n동적 확장 로딩은 기존 제공 모듈 정책대로 비활성 상태이므로 Qt의 모든 빌드\n기능과 완전히 같다는 의미는 아니다. 설치한 `iiFileProviderSQLite3` 패키지는\n`iiFileProviderSQLite3_QT_FEATURES`에 이 빌드 선택을 기록한다. 이 표식만으로\n소비 드라이버의 실제 연결이나 실행을 증명하지 않는다.\n"
+    },
+    {
+      "id": "b000014",
+      "kind": "blank",
+      "start_line": 46,
+      "end_line": 46,
+      "raw": "\n"
+    },
+    {
+      "id": "b000015",
+      "kind": "paragraph",
+      "start_line": 47,
+      "end_line": 53,
+      "raw": "해당 설정의 macOS 빌드에서 메모리 내 질의 검사와 설치 경로를 옮긴 소비자\n검사가 통과했다. 별도의 Qt 드라이버 자동 검사에서도 같은 원본 ID와 질의 기능을\n확인했고, 로더 기록에서 선택한 드라이버와 SQLite 라이브러리를 확인했다.\nWindows와 iOS 산출물은 교차 빌드와 정적 표식 대조만 수행했다.\n[제공 모듈 시험](../build/qt-features-macos-ctest-20261217.log),\n[Qt 드라이버 시험](../../../Product/Society/build/qt-sqlite-driver-test-ctest-20261217.log),\n[Windows 연결](../../../Product/Society/build/qt-features-driver-windows-bindings-20261217.json)을 보존한다.\n"
+    },
+    {
+      "id": "b000016",
+      "kind": "blank",
+      "start_line": 54,
+      "end_line": 54,
+      "raw": "\n"
+    },
+    {
+      "id": "b000017",
+      "kind": "paragraph",
+      "start_line": 55,
+      "end_line": 60,
+      "raw": "공유 런타임의 macOS 모듈 회귀 75건과 별도의 설치 경로 이동 소비자 검사가\n통과했다. 이동 소비자 검사는 링크된 버전, WAL 읽기와 체크포인트, 객체 교체 및\n기존 저장 기능을 확인하며 드문 WAL 경쟁을 재현한 것은 아니다. 앞선 전체\nWorkspace 소스 경계 검사는 600초 제한으로 종료되어 미완료로 남아 있다.\n[Society 제품 정적 대조와 검사 기록](../../../Product/Society/build/sqlite-wal-shared-consistency-evidence-20261217.json)을\n참고한다. 기존 설치본이나 사용자 데이터베이스는 변경하지 않았다.\n"
+    },
+    {
+      "id": "b000018",
+      "kind": "blank",
+      "start_line": 61,
+      "end_line": 61,
+      "raw": "\n"
+    },
+    {
+      "id": "b000019",
+      "kind": "paragraph",
+      "start_line": 62,
+      "end_line": 69,
+      "raw": "Windows 교차 빌드의 파일 제공 모듈, Job, ProjectManager, Container와 별도로\n준비한 Qt 드라이버 등 선택된 PE 이미지 9개에서 같은 SQLite 3.55 DLL의 이름을\n가져오는 것을 확인했다. 설치 경로를 옮긴 뒤 CMake 대상이 함수와 데이터 심벌을\n가져오는 소비자도 교차 빌드했다. 이 검사는 가져오기 이름과 보이는 원본 식별자를\n대조하며, 다른 이름으로 동적 로드된 구현이나 실제 Windows 실행을 증명하지 않는다.\n서로 다른 SQLite DLL 이름의 동시 참조를 거부하는 검사에는 합성 회귀 3개를 추가했다.\n[PE 대조](../build/windows-shared-sqlite-all-consumers-final-20261217.json)와\n[검사 회귀](../build/windows-shared-sqlite-binding-ctest-20261217.log)를 보존한다.\n"
+    },
+    {
+      "id": "b000020",
+      "kind": "blank",
+      "start_line": 70,
+      "end_line": 70,
+      "raw": "\n"
+    },
+    {
+      "id": "b000021",
+      "kind": "paragraph",
+      "start_line": 71,
+      "end_line": 75,
+      "raw": "호스트의 파일 제공 모듈 빌드와 객체 저장 회귀 3건이 통과했다. 이동식 SQLite\n소비자 검사의 첫 실행은 상속된 라이브러리 검색 경로가 이전 Native 라이브러리를\n선택하여 실패했고, 그 경로를 제거한 재실행은 통과했다. 첫 실패를 재실행의\n성공으로 지우지 않는다. [첫 시험](../build/windows-shared-sqlite-host-tests-20261217.log)과\n[재시험](../build/windows-shared-sqlite-host-portable-retry-20261217.log)을 보존한다.\n"
+    },
+    {
+      "id": "b000022",
+      "kind": "blank",
+      "start_line": 76,
+      "end_line": 76,
+      "raw": "\n"
+    },
+    {
+      "id": "b000023",
+      "kind": "paragraph",
+      "start_line": 77,
+      "end_line": 80,
+      "raw": "Society에서 별도로 패키지하는 Qt SQLite 드라이버는 이 제공 모듈을 갱신한다고\n자동으로 바뀌지 않는다. 기존 macOS·Windows 드라이버의 이전 SQLite 식별자와\n공유 런타임용 별도 드라이버의 정적 대조, 기능 차이 및 미배포 상태는\n[Society 빌드 기록](../../../Product/Society/docs/SingleAppBuild.md)을 따른다.\n"
+    },
+    {
+      "id": "b000024",
+      "kind": "blank",
+      "start_line": 81,
+      "end_line": 81,
+      "raw": "\n"
+    },
+    {
+      "id": "b000025",
+      "kind": "heading",
+      "start_line": 82,
+      "end_line": 82,
+      "raw": "## Storage contract\n",
+      "level": 2,
+      "title": "Storage contract"
+    },
+    {
+      "id": "b000026",
+      "kind": "blank",
+      "start_line": 83,
+      "end_line": 83,
+      "raw": "\n"
+    },
+    {
+      "id": "b000027",
+      "kind": "paragraph",
+      "start_line": 84,
+      "end_line": 87,
+      "raw": "Open an absolute local directory with `FileCatalog(root)`. `Access::Create`\ncreates missing storage, `ReadWrite` requires an existing catalog, and `ReadOnly`\nrejects provider mutations and never creates a missing root. SQLite may use its\nordinary WAL/shared-memory coordination files for an existing read-only connection.\n"
+    },
+    {
+      "id": "b000028",
+      "kind": "blank",
+      "start_line": 88,
+      "end_line": 88,
+      "raw": "\n"
+    },
+    {
+      "id": "b000029",
       "kind": "list",
-      "start_line": 26,
-      "end_line": 32,
+      "start_line": 89,
+      "end_line": 95,
       "raw": "- Original payload bytes remain unchanged by annotation.\n- `<filename>.iisacc.json` holds UTF-8 portable metadata: stable file key, revision,\n  title, description, keywords, rating, color, custom fields, collection keys/names.\n- `.iisacc-file-provider/catalog.sqlite3` holds the transactional index, saved\n  filters, collections, filesystem versions and pending-publication journal.\n  Its schema is independent of Society object packages.\n- `.iisacc-temporary.lock` coordinates provider-owned staging and cleanup.\n",
       "items": [
         {
@@ -126,274 +254,143 @@
       ]
     },
     {
-      "id": "b000012",
-      "kind": "blank",
-      "start_line": 33,
-      "end_line": 33,
-      "raw": "\n"
-    },
-    {
-      "id": "b000013",
-      "kind": "paragraph",
-      "start_line": 34,
-      "end_line": 38,
-      "raw": "ObjectPackager excludes the reserved `.iisacc-file-provider` directory,\n`.iisacc-temporary.lock`, `.iifile-stage-*` and `.society-extract-*` control names\nat every tree depth. Public payloads and `.iisacc.json` companions are packaged\ntogether. Reserved controls and companion suffixes are compared without ASCII\ncase sensitivity. Other hidden files retain the ordinary inventory policy.\n"
-    },
-    {
-      "id": "b000014",
-      "kind": "blank",
-      "start_line": 39,
-      "end_line": 39,
-      "raw": "\n"
-    },
-    {
-      "id": "b000015",
-      "kind": "paragraph",
-      "start_line": 40,
-      "end_line": 45,
-      "raw": "Keep companions with originals when transporting files. An arbitrary image,\nvideo, archive or model cannot safely accept generic metadata inserted into its\npayload. This schema is not automatically recognized as EXIF, IPTC, XMP, ID3 or\nan OS filesystem tag. Format-specific embedding stays in a codec supplied with\na provider-owned stream or staging path. Classification does not authenticate\nauthors; existing `Authorship`, `FileAuthor` and `FileLink` contracts are preserved.\n"
-    },
-    {
-      "id": "b000016",
-      "kind": "blank",
-      "start_line": 46,
-      "end_line": 46,
-      "raw": "\n"
-    },
-    {
-      "id": "b000017",
-      "kind": "heading",
-      "start_line": 47,
-      "end_line": 47,
-      "raw": "## Build and consume\n",
-      "level": 2,
-      "title": "Build and consume"
-    },
-    {
-      "id": "b000018",
-      "kind": "blank",
-      "start_line": 48,
-      "end_line": 48,
-      "raw": "\n"
-    },
-    {
-      "id": "b000019",
-      "kind": "fenced_code",
-      "start_line": 49,
-      "end_line": 55,
-      "raw": "```sh\ncmake -S . -B build -DIIFILEPROVIDER_BUILD_QT_API=OFF \\\n  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=\"$PWD/build/install\"\ncmake --build build --parallel 2\nctest --test-dir build --output-on-failure\ncmake --install build\n```\n",
-      "language": "sh",
-      "code": "cmake -S . -B build -DIIFILEPROVIDER_BUILD_QT_API=OFF \\\n  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=\"$PWD/build/install\"\ncmake --build build --parallel 2\nctest --test-dir build --output-on-failure\ncmake --install build\n",
-      "closed": true
-    },
-    {
-      "id": "b000020",
-      "kind": "blank",
-      "start_line": 56,
-      "end_line": 56,
-      "raw": "\n"
-    },
-    {
-      "id": "b000021",
-      "kind": "fenced_code",
-      "start_line": 57,
-      "end_line": 60,
-      "raw": "```cmake\nfind_package(iiFileProviderCatalog 0.6.0 CONFIG REQUIRED)\ntarget_link_libraries(application PRIVATE iiFileProvider::Catalog)\n```\n",
-      "language": "cmake",
-      "code": "find_package(iiFileProviderCatalog 0.6.0 CONFIG REQUIRED)\ntarget_link_libraries(application PRIVATE iiFileProvider::Catalog)\n",
-      "closed": true
-    },
-    {
-      "id": "b000022",
-      "kind": "blank",
-      "start_line": 61,
-      "end_line": 61,
-      "raw": "\n"
-    },
-    {
-      "id": "b000023",
-      "kind": "paragraph",
-      "start_line": 62,
-      "end_line": 64,
-      "raw": "The public header is `<FileCatalog.h>`. No vendored dependency type appears in\nits interface. The existing Qt package re-exports the Catalog target. The native\nCLI installs as `bin/ii-file-provider`.\n"
-    },
-    {
-      "id": "b000024",
-      "kind": "blank",
-      "start_line": 65,
-      "end_line": 65,
-      "raw": "\n"
-    },
-    {
-      "id": "b000025",
-      "kind": "heading",
-      "start_line": 66,
-      "end_line": 66,
-      "raw": "## Creation and editing\n",
-      "level": 2,
-      "title": "Creation and editing"
-    },
-    {
-      "id": "b000026",
-      "kind": "blank",
-      "start_line": 67,
-      "end_line": 67,
-      "raw": "\n"
-    },
-    {
-      "id": "b000027",
-      "kind": "paragraph",
-      "start_line": 68,
-      "end_line": 76,
-      "raw": "For a caller-controlled atomic replacement of a legacy classified file, a\nreplacement guard pins the current catalog revision, native identity and exact\nportable companion before the write. A separately observed candidate can then\nbe rebound without ingesting its bytes or changing the classification key. The\ncaller must serialize the write and perform the replacement itself; these\nchecks cannot identify an uncooperative external writer. Catalog and companion\npublication use the existing pending-publication recovery contract. A crash\nbetween the native replacement and catalog commit can still require explicit\nreconciliation; it must never silently adopt another file.\n"
-    },
-    {
-      "id": "b000028",
-      "kind": "blank",
-      "start_line": 77,
-      "end_line": 77,
-      "raw": "\n"
-    },
-    {
-      "id": "b000029",
-      "kind": "fenced_code",
-      "start_line": 78,
-      "end_line": 102,
-      "raw": "```cpp\n#include <FileCatalog.h>\n#include <ostream>\n\niiFileProvider::FileCatalog files(absoluteLibraryDirectory);\nauto campaign = files.createCollection(\"Autumn campaign\");\niiFileProvider::FileMetadata metadata;\nmetadata.title = \"Seoul portrait\";\nmetadata.description = \"Approved original\";\nmetadata.keywords = {\"Portrait\", \"Seoul\"};\nmetadata.rating = 5;\nmetadata.color = iiFileProvider::ColorLabel::Purple;\nmetadata.fields = {{\"project\", \"Campaign 2026\"}};\nmetadata.collections = {campaign.key};\n\nauto created = files.createFileWith(\"originals/portrait.bin\",\n    [&](std::ostream &output) { encodeOriginal(output); }, metadata);\n// Inspect created.metadataWritten and metadataError before reporting export complete.\nauto edit = created.file.metadata;\nedit.rating = 4;\nauto updated = files.updateMetadata(created.file.key, created.file.revision, edit);\nauto chunk = files.read(updated.file.key, 0, 256 * 1024);\nauto next = files.read(updated.file.key, chunk.bytes.size(), 256 * 1024,\n                       chunk.contentVersion);\n```\n",
-      "language": "cpp",
-      "code": "#include <FileCatalog.h>\n#include <ostream>\n\niiFileProvider::FileCatalog files(absoluteLibraryDirectory);\nauto campaign = files.createCollection(\"Autumn campaign\");\niiFileProvider::FileMetadata metadata;\nmetadata.title = \"Seoul portrait\";\nmetadata.description = \"Approved original\";\nmetadata.keywords = {\"Portrait\", \"Seoul\"};\nmetadata.rating = 5;\nmetadata.color = iiFileProvider::ColorLabel::Purple;\nmetadata.fields = {{\"project\", \"Campaign 2026\"}};\nmetadata.collections = {campaign.key};\n\nauto created = files.createFileWith(\"originals/portrait.bin\",\n    [&](std::ostream &output) { encodeOriginal(output); }, metadata);\n// Inspect created.metadataWritten and metadataError before reporting export complete.\nauto edit = created.file.metadata;\nedit.rating = 4;\nauto updated = files.updateMetadata(created.file.key, created.file.revision, edit);\nauto chunk = files.read(updated.file.key, 0, 256 * 1024);\nauto next = files.read(updated.file.key, chunk.bytes.size(), 256 * 1024,\n                       chunk.contentVersion);\n",
-      "closed": true
-    },
-    {
       "id": "b000030",
       "kind": "blank",
-      "start_line": 103,
-      "end_line": 103,
+      "start_line": 96,
+      "end_line": 96,
       "raw": "\n"
     },
     {
       "id": "b000031",
       "kind": "paragraph",
-      "start_line": 104,
-      "end_line": 108,
-      "raw": "`createFile` accepts a byte span. `createFileWith` streams an encoder into staging\nand publishes after successful completion/flush. An encoder exception publishes\nnothing. Creation/import reject an existing payload or companion without replacing\nit, before running an expensive encoder/copy, then recheck before publication.\nMetadata updates replace classification, never payload content.\n"
+      "start_line": 97,
+      "end_line": 101,
+      "raw": "ObjectPackager excludes the reserved `.iisacc-file-provider` directory,\n`.iisacc-temporary.lock`, `.iifile-stage-*` and `.society-extract-*` control names\nat every tree depth. Public payloads and `.iisacc.json` companions are packaged\ntogether. Reserved controls and companion suffixes are compared without ASCII\ncase sensitivity. Other hidden files retain the ordinary inventory policy.\n"
     },
     {
       "id": "b000032",
+      "kind": "blank",
+      "start_line": 102,
+      "end_line": 102,
+      "raw": "\n"
+    },
+    {
+      "id": "b000033",
+      "kind": "paragraph",
+      "start_line": 103,
+      "end_line": 108,
+      "raw": "Keep companions with originals when transporting files. An arbitrary image,\nvideo, archive or model cannot safely accept generic metadata inserted into its\npayload. This schema is not automatically recognized as EXIF, IPTC, XMP, ID3 or\nan OS filesystem tag. Format-specific embedding stays in a codec supplied with\na provider-owned stream or staging path. Classification does not authenticate\nauthors; existing `Authorship`, `FileAuthor` and `FileLink` contracts are preserved.\n"
+    },
+    {
+      "id": "b000034",
       "kind": "blank",
       "start_line": 109,
       "end_line": 109,
       "raw": "\n"
     },
     {
-      "id": "b000033",
-      "kind": "paragraph",
-      "start_line": 110,
-      "end_line": 114,
-      "raw": "`importFile(source, relativeDestination)` copies with a 1 MiB maximum buffer and\nchecks the source version before/after copying. A recognized source companion\nsupplies metadata and collections, while the copy receives a new file key.\nExplicit metadata replaces inherited classification. An unknown companion is an\nerror, never permission to overwrite it.\n"
-    },
-    {
-      "id": "b000034",
-      "kind": "blank",
-      "start_line": 115,
-      "end_line": 115,
-      "raw": "\n"
-    },
-    {
       "id": "b000035",
-      "kind": "paragraph",
-      "start_line": 116,
-      "end_line": 122,
-      "raw": "`registerFile(relativePath)` reads filesystem metadata, not payload content.\nExisting indexed paths retain classification; new paths import a recognized\ncompanion and stable key. Index rebuilding can therefore recover file-owned\nmetadata/memberships. Saved filters and empty collections remain catalog-owned\nand require an index backup. `registerFiles` commits up to 1,024 entries and\n16 MiB of annotations atomically; a failure rolls back the complete batch.\nBatch registration defers companion writes to `publishMetadata(limit)`.\n"
+      "kind": "heading",
+      "start_line": 110,
+      "end_line": 110,
+      "raw": "## Build and consume\n",
+      "level": 2,
+      "title": "Build and consume"
     },
     {
       "id": "b000036",
       "kind": "blank",
-      "start_line": 123,
-      "end_line": 123,
+      "start_line": 111,
+      "end_line": 111,
       "raw": "\n"
     },
     {
       "id": "b000037",
-      "kind": "paragraph",
-      "start_line": 124,
-      "end_line": 127,
-      "raw": "Do not copy only the SQLite main file while WAL writers are active. Back up a\nconsistent SQLite snapshot, or close all catalog connections before copying the\nindex and before any explicit rebuild. Do not discard a pending journal before\nits companions have been published.\n"
+      "kind": "fenced_code",
+      "start_line": 112,
+      "end_line": 118,
+      "raw": "```sh\ncmake -S . -B build -DIIFILEPROVIDER_BUILD_QT_API=OFF \\\n  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=\"$PWD/build/install\"\ncmake --build build --parallel 2\nctest --test-dir build --output-on-failure\ncmake --install build\n```\n",
+      "language": "sh",
+      "code": "cmake -S . -B build -DIIFILEPROVIDER_BUILD_QT_API=OFF \\\n  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=\"$PWD/build/install\"\ncmake --build build --parallel 2\nctest --test-dir build --output-on-failure\ncmake --install build\n",
+      "closed": true
     },
     {
       "id": "b000038",
+      "kind": "blank",
+      "start_line": 119,
+      "end_line": 119,
+      "raw": "\n"
+    },
+    {
+      "id": "b000039",
+      "kind": "fenced_code",
+      "start_line": 120,
+      "end_line": 123,
+      "raw": "```cmake\nfind_package(iiFileProviderCatalog 0.6.0 CONFIG REQUIRED)\ntarget_link_libraries(application PRIVATE iiFileProvider::Catalog)\n```\n",
+      "language": "cmake",
+      "code": "find_package(iiFileProviderCatalog 0.6.0 CONFIG REQUIRED)\ntarget_link_libraries(application PRIVATE iiFileProvider::Catalog)\n",
+      "closed": true
+    },
+    {
+      "id": "b000040",
+      "kind": "blank",
+      "start_line": 124,
+      "end_line": 124,
+      "raw": "\n"
+    },
+    {
+      "id": "b000041",
+      "kind": "paragraph",
+      "start_line": 125,
+      "end_line": 127,
+      "raw": "The public header is `<FileCatalog.h>`. No vendored dependency type appears in\nits interface. The existing Qt package re-exports the Catalog target. The native\nCLI installs as `bin/ii-file-provider`.\n"
+    },
+    {
+      "id": "b000042",
       "kind": "blank",
       "start_line": 128,
       "end_line": 128,
       "raw": "\n"
     },
     {
-      "id": "b000039",
-      "kind": "paragraph",
-      "start_line": 129,
-      "end_line": 135,
-      "raw": "Each instance serializes calls. Independent instances/processes use SQLite WAL\nand writer transactions, with up to 30 seconds of writer contention waiting for\ndurable external-storage flushes. Encoders run inside their instance's operation;\nuse a separate catalog connection for reads made by an encoder callback.\n`updateMetadata` requires the caller's last-read revision;\nstale edits fail without replacing the current data. Metadata arguments are complete\nreplacements: load the current record, edit desired fields, submit its revision.\n"
-    },
-    {
-      "id": "b000040",
-      "kind": "blank",
-      "start_line": 136,
-      "end_line": 136,
-      "raw": "\n"
-    },
-    {
-      "id": "b000041",
-      "kind": "paragraph",
-      "start_line": 137,
-      "end_line": 141,
-      "raw": "Ratings range from 0 (unrated) to 5. Colors are None, Red, Orange, Yellow, Green,\nBlue, Purple and Gray. Keywords use NFC normalization and Unicode case folding\nfor duplicate detection/exact filtering, preserving the first display spelling.\nCustom fields use NFC and exact matching. Collections are virtual memberships;\nthey never move or duplicate a payload.\n"
-    },
-    {
-      "id": "b000042",
-      "kind": "blank",
-      "start_line": 142,
-      "end_line": 142,
-      "raw": "\n"
-    },
-    {
       "id": "b000043",
       "kind": "heading",
-      "start_line": 143,
-      "end_line": 143,
-      "raw": "## Search and saved filters\n",
+      "start_line": 129,
+      "end_line": 129,
+      "raw": "## Creation and editing\n",
       "level": 2,
-      "title": "Search and saved filters"
+      "title": "Creation and editing"
     },
     {
       "id": "b000044",
       "kind": "blank",
-      "start_line": 144,
-      "end_line": 144,
+      "start_line": 130,
+      "end_line": 130,
       "raw": "\n"
     },
     {
       "id": "b000045",
-      "kind": "fenced_code",
-      "start_line": 145,
-      "end_line": 157,
-      "raw": "```cpp\niiFileProvider::FileFilter filter;\nfilter.text = \"서울 por\";\nfilter.pathPrefix = \"originals\";\nfilter.allKeywords = {\"Portrait\"};\nfilter.minimumRating = 4;\nfilter.colors = {iiFileProvider::ColorLabel::Purple};\nfilter.collections = {campaign.key};\nfilter.fields = {{\"project\", \"Campaign 2026\"}};\nauto saved = files.saveFilter(\"Approved portraits\", filter);\nauto page = files.searchSaved(saved.key, {}, 128);\nif (page.next) page = files.searchSaved(saved.key, page.next, 128);\n```\n",
-      "language": "cpp",
-      "code": "iiFileProvider::FileFilter filter;\nfilter.text = \"서울 por\";\nfilter.pathPrefix = \"originals\";\nfilter.allKeywords = {\"Portrait\"};\nfilter.minimumRating = 4;\nfilter.colors = {iiFileProvider::ColorLabel::Purple};\nfilter.collections = {campaign.key};\nfilter.fields = {{\"project\", \"Campaign 2026\"}};\nauto saved = files.saveFilter(\"Approved portraits\", filter);\nauto page = files.searchSaved(saved.key, {}, 128);\nif (page.next) page = files.searchSaved(saved.key, page.next, 128);\n",
-      "closed": true
+      "kind": "paragraph",
+      "start_line": 131,
+      "end_line": 139,
+      "raw": "For a caller-controlled atomic replacement of a legacy classified file, a\nreplacement guard pins the current catalog revision, native identity and exact\nportable companion before the write. A separately observed candidate can then\nbe rebound without ingesting its bytes or changing the classification key. The\ncaller must serialize the write and perform the replacement itself; these\nchecks cannot identify an uncooperative external writer. Catalog and companion\npublication use the existing pending-publication recovery contract. A crash\nbetween the native replacement and catalog commit can still require explicit\nreconciliation; it must never silently adopt another file.\n"
     },
     {
       "id": "b000046",
       "kind": "blank",
-      "start_line": 158,
-      "end_line": 158,
+      "start_line": 140,
+      "end_line": 140,
       "raw": "\n"
     },
     {
       "id": "b000047",
-      "kind": "paragraph",
-      "start_line": 159,
+      "kind": "fenced_code",
+      "start_line": 141,
       "end_line": 165,
-      "raw": "Text consists of Unicode word prefixes with AND semantics across path, title,\ndescription, keywords and custom fields. It is never raw SQL/FTS syntax. FTS5\nuses `unicode61` and 2/3/4-character prefix indexes. This is token-prefix search,\nnot arbitrary substring matching or morphological analysis. See\n[SQLite FTS5](https://www.sqlite.org/fts5.html).\nThe minimum SQLite version follows the `remove_diacritics=2` option added in\n[SQLite 3.27.0](https://www.sqlite.org/releaselog/3_27_0.html).\n"
+      "raw": "```cpp\n#include <FileCatalog.h>\n#include <ostream>\n\niiFileProvider::FileCatalog files(absoluteLibraryDirectory);\nauto campaign = files.createCollection(\"Autumn campaign\");\niiFileProvider::FileMetadata metadata;\nmetadata.title = \"Seoul portrait\";\nmetadata.description = \"Approved original\";\nmetadata.keywords = {\"Portrait\", \"Seoul\"};\nmetadata.rating = 5;\nmetadata.color = iiFileProvider::ColorLabel::Purple;\nmetadata.fields = {{\"project\", \"Campaign 2026\"}};\nmetadata.collections = {campaign.key};\n\nauto created = files.createFileWith(\"originals/portrait.bin\",\n    [&](std::ostream &output) { encodeOriginal(output); }, metadata);\n// Inspect created.metadataWritten and metadataError before reporting export complete.\nauto edit = created.file.metadata;\nedit.rating = 4;\nauto updated = files.updateMetadata(created.file.key, created.file.revision, edit);\nauto chunk = files.read(updated.file.key, 0, 256 * 1024);\nauto next = files.read(updated.file.key, chunk.bytes.size(), 256 * 1024,\n                       chunk.contentVersion);\n```\n",
+      "language": "cpp",
+      "code": "#include <FileCatalog.h>\n#include <ostream>\n\niiFileProvider::FileCatalog files(absoluteLibraryDirectory);\nauto campaign = files.createCollection(\"Autumn campaign\");\niiFileProvider::FileMetadata metadata;\nmetadata.title = \"Seoul portrait\";\nmetadata.description = \"Approved original\";\nmetadata.keywords = {\"Portrait\", \"Seoul\"};\nmetadata.rating = 5;\nmetadata.color = iiFileProvider::ColorLabel::Purple;\nmetadata.fields = {{\"project\", \"Campaign 2026\"}};\nmetadata.collections = {campaign.key};\n\nauto created = files.createFileWith(\"originals/portrait.bin\",\n    [&](std::ostream &output) { encodeOriginal(output); }, metadata);\n// Inspect created.metadataWritten and metadataError before reporting export complete.\nauto edit = created.file.metadata;\nedit.rating = 4;\nauto updated = files.updateMetadata(created.file.key, created.file.revision, edit);\nauto chunk = files.read(updated.file.key, 0, 256 * 1024);\nauto next = files.read(updated.file.key, chunk.bytes.size(), 256 * 1024,\n                       chunk.contentVersion);\n",
+      "closed": true
     },
     {
       "id": "b000048",
@@ -407,7 +404,7 @@
       "kind": "paragraph",
       "start_line": 167,
       "end_line": 171,
-      "raw": "Filter groups combine with AND. `allKeywords` requires every keyword;\n`anyKeywords`, `colors` and `collections` use OR within their own group.\nRating/size ranges are inclusive. Path prefixes match the path and descendants,\nnot unrelated names sharing initial letters. A deleted collection is an empty\nmatch in saved filters; removing it never broadens a filter to all files.\n"
+      "raw": "`createFile` accepts a byte span. `createFileWith` streams an encoder into staging\nand publishes after successful completion/flush. An encoder exception publishes\nnothing. Creation/import reject an existing payload or companion without replacing\nit, before running an expensive encoder/copy, then recheck before publication.\nMetadata updates replace classification, never payload content.\n"
     },
     {
       "id": "b000050",
@@ -420,213 +417,211 @@
       "id": "b000051",
       "kind": "paragraph",
       "start_line": 173,
-      "end_line": 178,
-      "raw": "Pages contain up to 1,024 `CatalogFileSummary` values: key, index, revision, path,\n64-bit size, modification time, content version, title, rating, color and pending\nstatus. Search does not load full descriptions, fields, memberships or original\ncontents. `lookup(key)` retrieves full metadata. Keyset cursors bind catalog ID,\nindex revision and normalized filter. Classification/index mutations expire earlier cursors;\nrestart search instead of silently skipping/duplicating results.\n"
+      "end_line": 177,
+      "raw": "`importFile(source, relativeDestination)` copies with a 1 MiB maximum buffer and\nchecks the source version before/after copying. A recognized source companion\nsupplies metadata and collections, while the copy receives a new file key.\nExplicit metadata replaces inherited classification. An unknown companion is an\nerror, never permission to overwrite it.\n"
     },
     {
       "id": "b000052",
       "kind": "blank",
-      "start_line": 179,
-      "end_line": 179,
+      "start_line": 178,
+      "end_line": 178,
       "raw": "\n"
     },
     {
       "id": "b000053",
       "kind": "paragraph",
-      "start_line": 180,
-      "end_line": 182,
-      "raw": "Saved filters upsert by normalized name and keep stable keys. Collection names\nare unique after normalization/case folding. Renaming a collection queues member\ncompanions; publish the updates in bounded batches.\n"
+      "start_line": 179,
+      "end_line": 185,
+      "raw": "`registerFile(relativePath)` reads filesystem metadata, not payload content.\nExisting indexed paths retain classification; new paths import a recognized\ncompanion and stable key. Index rebuilding can therefore recover file-owned\nmetadata/memberships. Saved filters and empty collections remain catalog-owned\nand require an index backup. `registerFiles` commits up to 1,024 entries and\n16 MiB of annotations atomically; a failure rolls back the complete batch.\nBatch registration defers companion writes to `publishMetadata(limit)`.\n"
     },
     {
       "id": "b000054",
       "kind": "blank",
-      "start_line": 183,
-      "end_line": 183,
+      "start_line": 186,
+      "end_line": 186,
       "raw": "\n"
     },
     {
       "id": "b000055",
-      "kind": "heading",
-      "start_line": 184,
-      "end_line": 184,
-      "raw": "## Recovery and boundaries\n",
-      "level": 2,
-      "title": "Recovery and boundaries"
+      "kind": "paragraph",
+      "start_line": 187,
+      "end_line": 190,
+      "raw": "Do not copy only the SQLite main file while WAL writers are active. Back up a\nconsistent SQLite snapshot, or close all catalog connections before copying the\nindex and before any explicit rebuild. Do not discard a pending journal before\nits companions have been published.\n"
     },
     {
       "id": "b000056",
       "kind": "blank",
-      "start_line": 185,
-      "end_line": 185,
+      "start_line": 191,
+      "end_line": 191,
       "raw": "\n"
     },
     {
       "id": "b000057",
       "kind": "paragraph",
-      "start_line": 186,
-      "end_line": 192,
-      "raw": "The index and pending journal commit together before companion publication.\nSingle-file methods return `MetadataWrite` with the committed file,\n`metadataWritten` and `metadataError`. A blocked companion leaves durable metadata\nand a retry entry. Correct the blockage, then call `publishMetadata`; it throws\non the first failure and leaves unprocessed entries pending. Check\n`pendingMetadata()` for remaining work. Repeating a publication after a crash\nbetween atomic replacement and journal acknowledgement is safe at the same revision.\n"
+      "start_line": 192,
+      "end_line": 198,
+      "raw": "Each instance serializes calls. Independent instances/processes use SQLite WAL\nand writer transactions, with up to 30 seconds of writer contention waiting for\ndurable external-storage flushes. Encoders run inside their instance's operation;\nuse a separate catalog connection for reads made by an encoder callback.\n`updateMetadata` requires the caller's last-read revision;\nstale edits fail without replacing the current data. Metadata arguments are complete\nreplacements: load the current record, edit desired fields, submit its revision.\n"
     },
     {
       "id": "b000058",
-      "kind": "blank",
-      "start_line": 193,
-      "end_line": 193,
-      "raw": "\n"
-    },
-    {
-      "id": "b000059",
-      "kind": "paragraph",
-      "start_line": 194,
-      "end_line": 198,
-      "raw": "Staging resides on the destination filesystem. Native exclusive publication\npreserves existing payloads. Companion replacements use atomic native rename,\nfile flush and directory flush where supported. SQLite uses `synchronous=FULL`.\nPayload publication and SQLite are separate commits; a power failure between them\ncan leave an unindexed original. Register that original to recover it.\n"
-    },
-    {
-      "id": "b000060",
       "kind": "blank",
       "start_line": 199,
       "end_line": 199,
       "raw": "\n"
     },
     {
-      "id": "b000061",
+      "id": "b000059",
       "kind": "paragraph",
       "start_line": 200,
-      "end_line": 211,
-      "raw": "Managed paths are canonical root-relative UTF-8. Absolute/parent paths,\nbackslashes, colons, reserved provider control names, companion names, Windows-reserved\ncharacters/device names, control characters and trailing spaces/dots are rejected.\nThe device/character rules follow [Microsoft's filename conventions](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file).\nOrdinary hidden files such as `.config/app.json` are supported; hidden names are\nnot excluded as a category.\nComponents have a 220-byte limit to reserve suffix\nspace. Existing symbolic links/reparse points and replaced root/state/database\nidentities are rejected. The same hard-linked file cannot be registered twice.\nThis is coordination for cooperating local applications, not authorization\nagainst a hostile process racing path replacement. Remote access must retain its\ntransport's confinement and authority checks.\n"
+      "end_line": 204,
+      "raw": "Ratings range from 0 (unrated) to 5. Colors are None, Red, Orange, Yellow, Green,\nBlue, Purple and Gray. Keywords use NFC normalization and Unicode case folding\nfor duplicate detection/exact filtering, preserving the first display spelling.\nCustom fields use NFC and exact matching. Collections are virtual memberships;\nthey never move or duplicate a payload.\n"
+    },
+    {
+      "id": "b000060",
+      "kind": "blank",
+      "start_line": 205,
+      "end_line": 205,
+      "raw": "\n"
+    },
+    {
+      "id": "b000061",
+      "kind": "heading",
+      "start_line": 206,
+      "end_line": 206,
+      "raw": "## Search and saved filters\n",
+      "level": 2,
+      "title": "Search and saved filters"
     },
     {
       "id": "b000062",
       "kind": "blank",
-      "start_line": 212,
-      "end_line": 212,
+      "start_line": 207,
+      "end_line": 207,
       "raw": "\n"
     },
     {
       "id": "b000063",
-      "kind": "paragraph",
-      "start_line": 213,
-      "end_line": 216,
-      "raw": "There is no recursive disk scan, background watcher, network server or automatic\nmount. The owner decides which files to register. Externally changed files require\nexplicit registration refresh. External file relocation requires owner-managed\nindex maintenance; this release adds no catalog move/delete operation.\n"
+      "kind": "fenced_code",
+      "start_line": 208,
+      "end_line": 220,
+      "raw": "```cpp\niiFileProvider::FileFilter filter;\nfilter.text = \"서울 por\";\nfilter.pathPrefix = \"originals\";\nfilter.allKeywords = {\"Portrait\"};\nfilter.minimumRating = 4;\nfilter.colors = {iiFileProvider::ColorLabel::Purple};\nfilter.collections = {campaign.key};\nfilter.fields = {{\"project\", \"Campaign 2026\"}};\nauto saved = files.saveFilter(\"Approved portraits\", filter);\nauto page = files.searchSaved(saved.key, {}, 128);\nif (page.next) page = files.searchSaved(saved.key, page.next, 128);\n```\n",
+      "language": "cpp",
+      "code": "iiFileProvider::FileFilter filter;\nfilter.text = \"서울 por\";\nfilter.pathPrefix = \"originals\";\nfilter.allKeywords = {\"Portrait\"};\nfilter.minimumRating = 4;\nfilter.colors = {iiFileProvider::ColorLabel::Purple};\nfilter.collections = {campaign.key};\nfilter.fields = {{\"project\", \"Campaign 2026\"}};\nauto saved = files.saveFilter(\"Approved portraits\", filter);\nauto page = files.searchSaved(saved.key, {}, 128);\nif (page.next) page = files.searchSaved(saved.key, page.next, 128);\n",
+      "closed": true
     },
     {
       "id": "b000064",
-      "kind": "blank",
-      "start_line": 217,
-      "end_line": 217,
-      "raw": "\n"
-    },
-    {
-      "id": "b000065",
-      "kind": "paragraph",
-      "start_line": 218,
-      "end_line": 220,
-      "raw": "Limits: 256 KiB encoded companion, 4 KiB title, 64 KiB description, 128 keywords,\n128 memberships, 64 custom fields, 4,096 collections/saved filters per catalog,\n1 MiB provision chunks, 32 text-search prefixes.\n"
-    },
-    {
-      "id": "b000066",
       "kind": "blank",
       "start_line": 221,
       "end_line": 221,
       "raw": "\n"
     },
     {
-      "id": "b000067",
-      "kind": "heading",
+      "id": "b000065",
+      "kind": "paragraph",
       "start_line": 222,
-      "end_line": 222,
-      "raw": "## Native CLI\n",
-      "level": 2,
-      "title": "Native CLI"
+      "end_line": 228,
+      "raw": "Text consists of Unicode word prefixes with AND semantics across path, title,\ndescription, keywords and custom fields. It is never raw SQL/FTS syntax. FTS5\nuses `unicode61` and 2/3/4-character prefix indexes. This is token-prefix search,\nnot arbitrary substring matching or morphological analysis. See\n[SQLite FTS5](https://www.sqlite.org/fts5.html).\nThe minimum SQLite version follows the `remove_diacritics=2` option added in\n[SQLite 3.27.0](https://www.sqlite.org/releaselog/3_27_0.html).\n"
+    },
+    {
+      "id": "b000066",
+      "kind": "blank",
+      "start_line": 229,
+      "end_line": 229,
+      "raw": "\n"
+    },
+    {
+      "id": "b000067",
+      "kind": "paragraph",
+      "start_line": 230,
+      "end_line": 234,
+      "raw": "Filter groups combine with AND. `allKeywords` requires every keyword;\n`anyKeywords`, `colors` and `collections` use OR within their own group.\nRating/size ranges are inclusive. Path prefixes match the path and descendants,\nnot unrelated names sharing initial letters. A deleted collection is an empty\nmatch in saved filters; removing it never broadens a filter to all files.\n"
     },
     {
       "id": "b000068",
       "kind": "blank",
-      "start_line": 223,
-      "end_line": 223,
+      "start_line": 235,
+      "end_line": 235,
       "raw": "\n"
     },
     {
       "id": "b000069",
       "kind": "paragraph",
-      "start_line": 224,
-      "end_line": 227,
-      "raw": "Use an absolute `ROOT`. Metadata requests/results use UTF-8 JSON stdin/stdout.\nFailures return JSON stderr and a nonzero exit code. `create` consumes binary\nstdin; `read` emits binary stdout. Commands:\nJSON requests are bounded to 1 MiB, including serialized continuation cursors.\n"
+      "start_line": 236,
+      "end_line": 241,
+      "raw": "Pages contain up to 1,024 `CatalogFileSummary` values: key, index, revision, path,\n64-bit size, modification time, content version, title, rating, color and pending\nstatus. Search does not load full descriptions, fields, memberships or original\ncontents. `lookup(key)` retrieves full metadata. Keyset cursors bind catalog ID,\nindex revision and normalized filter. Classification/index mutations expire earlier cursors;\nrestart search instead of silently skipping/duplicating results.\n"
     },
     {
       "id": "b000070",
       "kind": "blank",
-      "start_line": 228,
-      "end_line": 228,
+      "start_line": 242,
+      "end_line": 242,
       "raw": "\n"
     },
     {
       "id": "b000071",
-      "kind": "fenced_code",
-      "start_line": 229,
-      "end_line": 242,
-      "raw": "```text\nii-file-provider ROOT init\nii-file-provider ROOT create RELATIVE\nii-file-provider ROOT import SOURCE RELATIVE\nii-file-provider ROOT annotate KEY EXPECTED_REVISION\nii-file-provider ROOT metadata KEY\nii-file-provider ROOT query\nii-file-provider ROOT collection NAME\nii-file-provider ROOT collections\nii-file-provider ROOT save-filter NAME\nii-file-provider ROOT search-filter KEY\nii-file-provider ROOT recover\nii-file-provider ROOT read KEY OFFSET LENGTH\n```\n",
-      "language": "text",
-      "code": "ii-file-provider ROOT init\nii-file-provider ROOT create RELATIVE\nii-file-provider ROOT import SOURCE RELATIVE\nii-file-provider ROOT annotate KEY EXPECTED_REVISION\nii-file-provider ROOT metadata KEY\nii-file-provider ROOT query\nii-file-provider ROOT collection NAME\nii-file-provider ROOT collections\nii-file-provider ROOT save-filter NAME\nii-file-provider ROOT search-filter KEY\nii-file-provider ROOT recover\nii-file-provider ROOT read KEY OFFSET LENGTH\n",
-      "closed": true
+      "kind": "paragraph",
+      "start_line": 243,
+      "end_line": 245,
+      "raw": "Saved filters upsert by normalized name and keep stable keys. Collection names\nare unique after normalization/case folding. Renaming a collection queues member\ncompanions; publish the updates in bounded batches.\n"
     },
     {
       "id": "b000072",
       "kind": "blank",
-      "start_line": 243,
-      "end_line": 243,
+      "start_line": 246,
+      "end_line": 246,
       "raw": "\n"
     },
     {
       "id": "b000073",
-      "kind": "paragraph",
-      "start_line": 244,
-      "end_line": 248,
-      "raw": "`annotate` consumes a full metadata object. `save-filter` consumes a filter.\n`query` consumes `{filter, limit, cursor}`; pass its returned `next` object as the\nnext cursor. `search-filter` currently exposes the first page; use the C++ API\nor `query` with the same conditions for subsequent pages. Unknown request fields\nand fractional/negative/overflowing integer values are rejected.\n"
+      "kind": "heading",
+      "start_line": 247,
+      "end_line": 247,
+      "raw": "## Recovery and boundaries\n",
+      "level": 2,
+      "title": "Recovery and boundaries"
     },
     {
       "id": "b000074",
       "kind": "blank",
-      "start_line": 249,
-      "end_line": 249,
+      "start_line": 248,
+      "end_line": 248,
       "raw": "\n"
     },
     {
       "id": "b000075",
       "kind": "paragraph",
-      "start_line": 250,
-      "end_line": 256,
-      "raw": "Native tests cover payload preservation, Unicode, conflicts, restart, filters,\npagination, 513-file batches, rollback, sparse multi-gigabyte provision, portable\nimport, independent concurrent connections, encoder failure, foreign state,\nredirected roots, recovery, CLI and installed consumers. Qt adapters and Society\nexport have separate tests. Host execution evidence includes macOS and Windows x64; other targets\nrequire native toolchains and target execution. Browser storage requires an\nexplicit filesystem/SQLite adapter; this release does not provide it.\n"
+      "start_line": 249,
+      "end_line": 255,
+      "raw": "The index and pending journal commit together before companion publication.\nSingle-file methods return `MetadataWrite` with the committed file,\n`metadataWritten` and `metadataError`. A blocked companion leaves durable metadata\nand a retry entry. Correct the blockage, then call `publishMetadata`; it throws\non the first failure and leaves unprocessed entries pending. Check\n`pendingMetadata()` for remaining work. Repeating a publication after a crash\nbetween atomic replacement and journal acknowledgement is safe at the same revision.\n"
     },
     {
       "id": "b000076",
       "kind": "blank",
-      "start_line": 257,
-      "end_line": 257,
+      "start_line": 256,
+      "end_line": 256,
       "raw": "\n"
     },
     {
       "id": "b000077",
       "kind": "paragraph",
-      "start_line": 258,
-      "end_line": 271,
-      "raw": "On macOS, packaging fixtures prime their first native snapshot, then establish\none second of stable native metadata before capturing their asserted inventory.\nNew-file provenance attributes can\notherwise arrive asynchronously and change ctime during an unrelated test phase.\nProduction source identity/conflict checks remain unchanged and include ctime.\nThe quiet-fixture helper is confined to the new catalog/object integration test;\nexisting packaging regression fixtures retain their original behavior. Their\nmetadata-change failures are recorded separately from classification validation.\nPackaging and audit hold a shared staging lease across the complete operation,\nincluding intervals between individual snapshots, so cleanup cannot enter a gap.\nNative temporary admission retries a transient concurrent-first-create ENOENT\nat most eight times, only while the pinned parent still matches the live path.\nInvalid, redirected, replaced or removed parents retain their failure behavior.\nThe regression exercises eight simultaneous writers in 32 fresh directories.\n"
+      "start_line": 257,
+      "end_line": 261,
+      "raw": "Staging resides on the destination filesystem. Native exclusive publication\npreserves existing payloads. Companion replacements use atomic native rename,\nfile flush and directory flush where supported. SQLite uses `synchronous=FULL`.\nPayload publication and SQLite are separate commits; a power failure between them\ncan leave an unindexed original. Register that original to recover it.\n"
     },
     {
       "id": "b000078",
       "kind": "blank",
-      "start_line": 272,
-      "end_line": 273,
-      "raw": "\n\n"
+      "start_line": 262,
+      "end_line": 262,
+      "raw": "\n"
     },
     {
       "id": "b000079",
-      "kind": "heading",
-      "start_line": 274,
+      "kind": "paragraph",
+      "start_line": 263,
       "end_line": 274,
-      "raw": "# 격리된 분류 문서 저장 계약\n",
-      "level": 1,
-      "title": "격리된 분류 문서 저장 계약"
+      "raw": "Managed paths are canonical root-relative UTF-8. Absolute/parent paths,\nbackslashes, colons, reserved provider control names, companion names, Windows-reserved\ncharacters/device names, control characters and trailing spaces/dots are rejected.\nThe device/character rules follow [Microsoft's filename conventions](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file).\nOrdinary hidden files such as `.config/app.json` are supported; hidden names are\nnot excluded as a category.\nComponents have a 220-byte limit to reserve suffix\nspace. Existing symbolic links/reparse points and replaced root/state/database\nidentities are rejected. The same hard-linked file cannot be registered twice.\nThis is coordination for cooperating local applications, not authorization\nagainst a hostile process racing path replacement. Remote access must retain its\ntransport's confinement and authority checks.\n"
     },
     {
       "id": "b000080",
@@ -639,36 +634,343 @@
       "id": "b000081",
       "kind": "paragraph",
       "start_line": 276,
-      "end_line": 281,
-      "raw": "iiFileProvider 카탈로그는 기본적으로 기존의 파일 옆 이동식 분류 문서를 유지한다.\n호스트가 별도의 절대 경로를 명시한 경우에는 그 경로 아래에 자원 주소별 분류 문서를\n보관한다. 문서의 `fileKey`는 논리 식별자이고 주소나 내용 해시와 같지 않다.\n기존 파일이나 문서를 덮어쓰지 않고 형식·식별자·판본을 검증하며, 기록은 임시 파일과\n원자적 게시를 이용한다. 기존 인접 문서는 새 문서가 안전하게 게시된 후 전용 보존\n영역으로 옮긴다. 원본을 식별할 수 없거나 충돌하는 문서는 임의로 병합하지 않는다.\n"
+      "end_line": 279,
+      "raw": "There is no recursive disk scan, background watcher, network server or automatic\nmount. The owner decides which files to register. Externally changed files require\nexplicit registration refresh. External file relocation requires owner-managed\nindex maintenance; this release adds no catalog move/delete operation.\n"
     },
     {
       "id": "b000082",
       "kind": "blank",
-      "start_line": 282,
-      "end_line": 282,
+      "start_line": 280,
+      "end_line": 280,
       "raw": "\n"
     },
     {
       "id": "b000083",
       "kind": "paragraph",
-      "start_line": 283,
-      "end_line": 288,
-      "raw": "카탈로그의 주소 조회와 분류 문서 조회는 모두 선택한 저장 경로를 따른다. 동일 파일의\n이름 변경·이동, 다른 자원으로서의 복제, 삭제·복원은 호스트가 파일과 해당 분류\n문서의 주소 갱신을 함께 조정한다. 일반 JSON 자원은 분류 문서가 아니다.\n`classificationOwnerAt()`은 검증된 문서의 소유 키를 반환하고,\n`matchesIdentity(key, relativePath)`는 카탈로그의 파일시스템 식별자와 후보 경로의\n실제 식별자를 비교한다. 이 비교는 파일 내용이나 콘텐츠 해시를 읽지 않는다.\n"
+      "start_line": 281,
+      "end_line": 283,
+      "raw": "Limits: 256 KiB encoded companion, 4 KiB title, 64 KiB description, 128 keywords,\n128 memberships, 64 custom fields, 4,096 collections/saved filters per catalog,\n1 MiB provision chunks, 32 text-search prefixes.\n"
     },
     {
       "id": "b000084",
       "kind": "blank",
-      "start_line": 289,
-      "end_line": 289,
+      "start_line": 284,
+      "end_line": 284,
       "raw": "\n"
     },
     {
       "id": "b000085",
+      "kind": "heading",
+      "start_line": 285,
+      "end_line": 285,
+      "raw": "## Native CLI\n",
+      "level": 2,
+      "title": "Native CLI"
+    },
+    {
+      "id": "b000086",
+      "kind": "blank",
+      "start_line": 286,
+      "end_line": 286,
+      "raw": "\n"
+    },
+    {
+      "id": "b000087",
       "kind": "paragraph",
-      "start_line": 290,
-      "end_line": 295,
+      "start_line": 287,
+      "end_line": 290,
+      "raw": "Use an absolute `ROOT`. Metadata requests/results use UTF-8 JSON stdin/stdout.\nFailures return JSON stderr and a nonzero exit code. `create` consumes binary\nstdin; `read` emits binary stdout. Commands:\nJSON requests are bounded to 1 MiB, including serialized continuation cursors.\n"
+    },
+    {
+      "id": "b000088",
+      "kind": "blank",
+      "start_line": 291,
+      "end_line": 291,
+      "raw": "\n"
+    },
+    {
+      "id": "b000089",
+      "kind": "fenced_code",
+      "start_line": 292,
+      "end_line": 305,
+      "raw": "```text\nii-file-provider ROOT init\nii-file-provider ROOT create RELATIVE\nii-file-provider ROOT import SOURCE RELATIVE\nii-file-provider ROOT annotate KEY EXPECTED_REVISION\nii-file-provider ROOT metadata KEY\nii-file-provider ROOT query\nii-file-provider ROOT collection NAME\nii-file-provider ROOT collections\nii-file-provider ROOT save-filter NAME\nii-file-provider ROOT search-filter KEY\nii-file-provider ROOT recover\nii-file-provider ROOT read KEY OFFSET LENGTH\n```\n",
+      "language": "text",
+      "code": "ii-file-provider ROOT init\nii-file-provider ROOT create RELATIVE\nii-file-provider ROOT import SOURCE RELATIVE\nii-file-provider ROOT annotate KEY EXPECTED_REVISION\nii-file-provider ROOT metadata KEY\nii-file-provider ROOT query\nii-file-provider ROOT collection NAME\nii-file-provider ROOT collections\nii-file-provider ROOT save-filter NAME\nii-file-provider ROOT search-filter KEY\nii-file-provider ROOT recover\nii-file-provider ROOT read KEY OFFSET LENGTH\n",
+      "closed": true
+    },
+    {
+      "id": "b000090",
+      "kind": "blank",
+      "start_line": 306,
+      "end_line": 306,
+      "raw": "\n"
+    },
+    {
+      "id": "b000091",
+      "kind": "paragraph",
+      "start_line": 307,
+      "end_line": 311,
+      "raw": "`annotate` consumes a full metadata object. `save-filter` consumes a filter.\n`query` consumes `{filter, limit, cursor}`; pass its returned `next` object as the\nnext cursor. `search-filter` currently exposes the first page; use the C++ API\nor `query` with the same conditions for subsequent pages. Unknown request fields\nand fractional/negative/overflowing integer values are rejected.\n"
+    },
+    {
+      "id": "b000092",
+      "kind": "blank",
+      "start_line": 312,
+      "end_line": 312,
+      "raw": "\n"
+    },
+    {
+      "id": "b000093",
+      "kind": "paragraph",
+      "start_line": 313,
+      "end_line": 319,
+      "raw": "Native tests cover payload preservation, Unicode, conflicts, restart, filters,\npagination, 513-file batches, rollback, sparse multi-gigabyte provision, portable\nimport, independent concurrent connections, encoder failure, foreign state,\nredirected roots, recovery, CLI and installed consumers. Qt adapters and Society\nexport have separate tests. Host execution evidence includes macOS and Windows x64; other targets\nrequire native toolchains and target execution. Browser storage requires an\nexplicit filesystem/SQLite adapter; this release does not provide it.\n"
+    },
+    {
+      "id": "b000094",
+      "kind": "blank",
+      "start_line": 320,
+      "end_line": 320,
+      "raw": "\n"
+    },
+    {
+      "id": "b000095",
+      "kind": "paragraph",
+      "start_line": 321,
+      "end_line": 334,
+      "raw": "On macOS, packaging fixtures prime their first native snapshot, then establish\none second of stable native metadata before capturing their asserted inventory.\nNew-file provenance attributes can\notherwise arrive asynchronously and change ctime during an unrelated test phase.\nProduction source identity/conflict checks remain unchanged and include ctime.\nThe quiet-fixture helper is confined to the new catalog/object integration test;\nexisting packaging regression fixtures retain their original behavior. Their\nmetadata-change failures are recorded separately from classification validation.\nPackaging and audit hold a shared staging lease across the complete operation,\nincluding intervals between individual snapshots, so cleanup cannot enter a gap.\nNative temporary admission retries a transient concurrent-first-create ENOENT\nat most eight times, only while the pinned parent still matches the live path.\nInvalid, redirected, replaced or removed parents retain their failure behavior.\nThe regression exercises eight simultaneous writers in 32 fresh directories.\n"
+    },
+    {
+      "id": "b000096",
+      "kind": "blank",
+      "start_line": 335,
+      "end_line": 336,
+      "raw": "\n\n"
+    },
+    {
+      "id": "b000097",
+      "kind": "heading",
+      "start_line": 337,
+      "end_line": 337,
+      "raw": "# 격리된 분류 문서 저장 계약\n",
+      "level": 1,
+      "title": "격리된 분류 문서 저장 계약"
+    },
+    {
+      "id": "b000098",
+      "kind": "blank",
+      "start_line": 338,
+      "end_line": 338,
+      "raw": "\n"
+    },
+    {
+      "id": "b000099",
+      "kind": "paragraph",
+      "start_line": 339,
+      "end_line": 344,
+      "raw": "iiFileProvider 카탈로그는 기본적으로 기존의 파일 옆 이동식 분류 문서를 유지한다.\n호스트가 별도의 절대 경로를 명시한 경우에는 그 경로 아래에 자원 주소별 분류 문서를\n보관한다. 문서의 `fileKey`는 논리 식별자이고 주소나 내용 해시와 같지 않다.\n기존 파일이나 문서를 덮어쓰지 않고 형식·식별자·판본을 검증하며, 기록은 임시 파일과\n원자적 게시를 이용한다. 기존 인접 문서는 새 문서가 안전하게 게시된 후 전용 보존\n영역으로 옮긴다. 원본을 식별할 수 없거나 충돌하는 문서는 임의로 병합하지 않는다.\n"
+    },
+    {
+      "id": "b000100",
+      "kind": "blank",
+      "start_line": 345,
+      "end_line": 345,
+      "raw": "\n"
+    },
+    {
+      "id": "b000101",
+      "kind": "paragraph",
+      "start_line": 346,
+      "end_line": 351,
+      "raw": "카탈로그의 주소 조회와 분류 문서 조회는 모두 선택한 저장 경로를 따른다. 동일 파일의\n이름 변경·이동, 다른 자원으로서의 복제, 삭제·복원은 호스트가 파일과 해당 분류\n문서의 주소 갱신을 함께 조정한다. 일반 JSON 자원은 분류 문서가 아니다.\n`classificationOwnerAt()`은 검증된 문서의 소유 키를 반환하고,\n`matchesIdentity(key, relativePath)`는 카탈로그의 파일시스템 식별자와 후보 경로의\n실제 식별자를 비교한다. 이 비교는 파일 내용이나 콘텐츠 해시를 읽지 않는다.\n"
+    },
+    {
+      "id": "b000102",
+      "kind": "blank",
+      "start_line": 352,
+      "end_line": 352,
+      "raw": "\n"
+    },
+    {
+      "id": "b000103",
+      "kind": "paragraph",
+      "start_line": 353,
+      "end_line": 358,
       "raw": "Windows에서 분류 문서를 원자적으로 게시할 때 임시 파일명 또는 대상 경로가\n기존 Win32 경로 길이 제한을 넘을 수 있다. 이 게시와 기존 분류 문서의 교체는\n긴 경로 네임스페이스를 이용하며, 유니코드 경로와 원본 파일은 그대로 보존한다.\nWindows의 Python 디렉터리 분류 시험은 빌드 트리에서 분리된 네이티브 DLL\n디렉터리를 보안 DLL 검색 경로에 명시한다. 설치 패키지에서는 DLL이 같은\n실행 파일 디렉터리에 배치된다.\n"
+    },
+    {
+      "id": "b000104",
+      "kind": "blank",
+      "start_line": 359,
+      "end_line": 359,
+      "raw": "\n"
+    },
+    {
+      "id": "b000105",
+      "kind": "thematic_break",
+      "start_line": 360,
+      "end_line": 360,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000106",
+      "kind": "paragraph",
+      "start_line": 361,
+      "end_line": 361,
+      "raw": "수정: Codex (GPT-6) · 2026-12-17 00:57 KST · 내장 SQLite 갱신과 Apple 공유 런타임의 검증 범위 기록\n"
+    },
+    {
+      "id": "b000107",
+      "kind": "blank",
+      "start_line": 362,
+      "end_line": 362,
+      "raw": "\n"
+    },
+    {
+      "id": "b000108",
+      "kind": "heading",
+      "start_line": 363,
+      "end_line": 363,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000109",
+      "kind": "blank",
+      "start_line": 364,
+      "end_line": 364,
+      "raw": "\n"
+    },
+    {
+      "id": "b000110",
+      "kind": "list",
+      "start_line": 365,
+      "end_line": 365,
+      "raw": "- 변경: Codex | 2026-12-17T00:57:28+09:00 | WAL 결함 수정 버전, 공통 연결 계약과 검증 한계를 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-17T00:57:28+09:00 | WAL 결함 수정 버전, 공통 연결 계약과 검증 한계를 기록한다.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000111",
+      "kind": "blank",
+      "start_line": 366,
+      "end_line": 366,
+      "raw": "\n"
+    },
+    {
+      "id": "b000112",
+      "kind": "thematic_break",
+      "start_line": 367,
+      "end_line": 367,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000113",
+      "kind": "paragraph",
+      "start_line": 368,
+      "end_line": 368,
+      "raw": "수정: Codex (GPT-6) · 2026-12-17 02:50 KST · Windows 공유 SQLite와 정적 검사, 시험 실패 및 재실행 범위를 기록한다.\n"
+    },
+    {
+      "id": "b000114",
+      "kind": "blank",
+      "start_line": 369,
+      "end_line": 369,
+      "raw": "\n"
+    },
+    {
+      "id": "b000115",
+      "kind": "heading",
+      "start_line": 370,
+      "end_line": 370,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000116",
+      "kind": "blank",
+      "start_line": 371,
+      "end_line": 371,
+      "raw": "\n"
+    },
+    {
+      "id": "b000117",
+      "kind": "list",
+      "start_line": 372,
+      "end_line": 372,
+      "raw": "- 변경: Codex | 2026-12-17T02:50:33+09:00 | Windows 공유 SQLite와 정적 검사, 시험 실패 및 재실행 범위를 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-17T02:50:33+09:00 | Windows 공유 SQLite와 정적 검사, 시험 실패 및 재실행 범위를 기록한다.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000118",
+      "kind": "blank",
+      "start_line": 373,
+      "end_line": 373,
+      "raw": "\n"
+    },
+    {
+      "id": "b000119",
+      "kind": "thematic_break",
+      "start_line": 374,
+      "end_line": 374,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000120",
+      "kind": "paragraph",
+      "start_line": 375,
+      "end_line": 375,
+      "raw": "수정: Codex (GPT-6) · 2026-12-17 03:42 KST · Qt 질의 기능 선택과 플랫폼별 검증 범위를 기록한다.\n"
+    },
+    {
+      "id": "b000121",
+      "kind": "blank",
+      "start_line": 376,
+      "end_line": 376,
+      "raw": "\n"
+    },
+    {
+      "id": "b000122",
+      "kind": "heading",
+      "start_line": 377,
+      "end_line": 377,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000123",
+      "kind": "blank",
+      "start_line": 378,
+      "end_line": 378,
+      "raw": "\n"
+    },
+    {
+      "id": "b000124",
+      "kind": "list",
+      "start_line": 379,
+      "end_line": 379,
+      "raw": "- 변경: Codex | 2026-12-17T03:42:00+09:00 | Qt 질의 기능 선택과 플랫폼별 검증 범위를 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-17T03:42:00+09:00 | Qt 질의 기능 선택과 플랫폼별 검증 범위를 기록한다.",
+          "checked": null
+        }
+      ]
     }
   ],
   "outline": [
@@ -684,57 +986,89 @@
       "block_id": "b000007",
       "parent_id": "b000001",
       "level": 2,
-      "title": "Storage contract",
-      "anchor": "storage-contract",
+      "title": "이동식 SQLite와 같은 프로세스의 연결",
+      "anchor": "이동식-sqlite와-같은-프로세스의-연결",
       "start_line": 19
-    },
-    {
-      "block_id": "b000017",
-      "parent_id": "b000001",
-      "level": 2,
-      "title": "Build and consume",
-      "anchor": "build-and-consume",
-      "start_line": 47
     },
     {
       "block_id": "b000025",
       "parent_id": "b000001",
       "level": 2,
-      "title": "Creation and editing",
-      "anchor": "creation-and-editing",
-      "start_line": 66
+      "title": "Storage contract",
+      "anchor": "storage-contract",
+      "start_line": 82
+    },
+    {
+      "block_id": "b000035",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "Build and consume",
+      "anchor": "build-and-consume",
+      "start_line": 110
     },
     {
       "block_id": "b000043",
       "parent_id": "b000001",
       "level": 2,
-      "title": "Search and saved filters",
-      "anchor": "search-and-saved-filters",
-      "start_line": 143
+      "title": "Creation and editing",
+      "anchor": "creation-and-editing",
+      "start_line": 129
     },
     {
-      "block_id": "b000055",
+      "block_id": "b000061",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "Search and saved filters",
+      "anchor": "search-and-saved-filters",
+      "start_line": 206
+    },
+    {
+      "block_id": "b000073",
       "parent_id": "b000001",
       "level": 2,
       "title": "Recovery and boundaries",
       "anchor": "recovery-and-boundaries",
-      "start_line": 184
+      "start_line": 247
     },
     {
-      "block_id": "b000067",
+      "block_id": "b000085",
       "parent_id": "b000001",
       "level": 2,
       "title": "Native CLI",
       "anchor": "native-cli",
-      "start_line": 222
+      "start_line": 285
     },
     {
-      "block_id": "b000079",
+      "block_id": "b000097",
       "parent_id": null,
       "level": 1,
       "title": "격리된 분류 문서 저장 계약",
       "anchor": "격리된-분류-문서-저장-계약",
-      "start_line": 274
+      "start_line": 337
+    },
+    {
+      "block_id": "b000108",
+      "parent_id": "b000097",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 363
+    },
+    {
+      "block_id": "b000115",
+      "parent_id": "b000097",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-1",
+      "start_line": 370
+    },
+    {
+      "block_id": "b000122",
+      "parent_id": "b000097",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-2",
+      "start_line": 377
     }
   ],
   "indexes": {
@@ -747,85 +1081,113 @@
         "context": "paragraph"
       },
       {
-        "block_id": "b000009",
-        "line": 23,
+        "block_id": "b000011",
+        "line": 32,
+        "text": "열거나 SQLite 연결을 전달받는다면 빌드 구성에서 동일한 런타임을 선택해야 한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000011",
+        "line": 34,
+        "text": "가정하지 않는다. Android, WebAssembly, 정적 빌드 및 별도 시스템 SQLite의 런타임",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000013",
+        "line": 45,
+        "text": "소비 드라이버의 실제 연결이나 실행을 증명하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000019",
+        "line": 66,
+        "text": "대조하며, 다른 이름으로 동적 로드된 구현이나 실제 Windows 실행을 증명하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000027",
+        "line": 86,
         "text": "rejects provider mutations and never creates a missing root. SQLite may use its",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000027",
-        "line": 72,
+        "block_id": "b000045",
+        "line": 135,
         "text": "caller must serialize the write and perform the replacement itself; these",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000027",
-        "line": 76,
+        "block_id": "b000045",
+        "line": 139,
         "text": "reconciliation; it must never silently adopt another file.",
-        "basis": "lexical_match",
-        "context": "paragraph"
-      },
-      {
-        "block_id": "b000031",
-        "line": 108,
-        "text": "Metadata updates replace classification, never payload content.",
-        "basis": "lexical_match",
-        "context": "paragraph"
-      },
-      {
-        "block_id": "b000033",
-        "line": 114,
-        "text": "error, never permission to overwrite it.",
-        "basis": "lexical_match",
-        "context": "paragraph"
-      },
-      {
-        "block_id": "b000037",
-        "line": 124,
-        "text": "Do not copy only the SQLite main file while WAL writers are active. Back up a",
-        "basis": "lexical_match",
-        "context": "paragraph"
-      },
-      {
-        "block_id": "b000037",
-        "line": 126,
-        "text": "index and before any explicit rebuild. Do not discard a pending journal before",
-        "basis": "lexical_match",
-        "context": "paragraph"
-      },
-      {
-        "block_id": "b000041",
-        "line": 141,
-        "text": "they never move or duplicate a payload.",
-        "basis": "lexical_match",
-        "context": "paragraph"
-      },
-      {
-        "block_id": "b000047",
-        "line": 160,
-        "text": "description, keywords and custom fields. It is never raw SQL/FTS syntax. FTS5",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000049",
         "line": 171,
+        "text": "Metadata updates replace classification, never payload content.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000051",
+        "line": 177,
+        "text": "error, never permission to overwrite it.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000055",
+        "line": 187,
+        "text": "Do not copy only the SQLite main file while WAL writers are active. Back up a",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000055",
+        "line": 189,
+        "text": "index and before any explicit rebuild. Do not discard a pending journal before",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000059",
+        "line": 204,
+        "text": "they never move or duplicate a payload.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000065",
+        "line": 223,
+        "text": "description, keywords and custom fields. It is never raw SQL/FTS syntax. FTS5",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000067",
+        "line": 234,
         "text": "match in saved filters; removing it never broadens a filter to all files.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000061",
-        "line": 210,
+        "block_id": "b000079",
+        "line": 273,
         "text": "against a hostile process racing path replacement. Remote access must retain its",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000081",
-        "line": 281,
+        "block_id": "b000099",
+        "line": 344,
         "text": "영역으로 옮긴다. 원본을 식별할 수 없거나 충돌하는 문서는 임의로 병합하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
@@ -833,32 +1195,102 @@
     ],
     "commands": [
       {
-        "block_id": "b000019",
+        "block_id": "b000037",
         "language": "sh",
         "code": "cmake -S . -B build -DIIFILEPROVIDER_BUILD_QT_API=OFF \\\n  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=\"$PWD/build/install\"\ncmake --build build --parallel 2\nctest --test-dir build --output-on-failure\ncmake --install build\n"
       }
     ],
     "links": [
       {
-        "block_id": "b000047",
+        "block_id": "b000009",
+        "label": "WAL 재설정 결함",
+        "target": "https://www.sqlite.org/wal.html#the_wal_reset_bug",
+        "kind": "external",
+        "line": 23
+      },
+      {
+        "block_id": "b000015",
+        "label": "제공 모듈 시험",
+        "target": "../build/qt-features-macos-ctest-20261217.log",
+        "kind": "relative",
+        "line": 51
+      },
+      {
+        "block_id": "b000015",
+        "label": "Qt 드라이버 시험",
+        "target": "../../../Product/Society/build/qt-sqlite-driver-test-ctest-20261217.log",
+        "kind": "relative",
+        "line": 52
+      },
+      {
+        "block_id": "b000015",
+        "label": "Windows 연결",
+        "target": "../../../Product/Society/build/qt-features-driver-windows-bindings-20261217.json",
+        "kind": "relative",
+        "line": 53
+      },
+      {
+        "block_id": "b000017",
+        "label": "Society 제품 정적 대조와 검사 기록",
+        "target": "../../../Product/Society/build/sqlite-wal-shared-consistency-evidence-20261217.json",
+        "kind": "relative",
+        "line": 59
+      },
+      {
+        "block_id": "b000019",
+        "label": "PE 대조",
+        "target": "../build/windows-shared-sqlite-all-consumers-final-20261217.json",
+        "kind": "relative",
+        "line": 68
+      },
+      {
+        "block_id": "b000019",
+        "label": "검사 회귀",
+        "target": "../build/windows-shared-sqlite-binding-ctest-20261217.log",
+        "kind": "relative",
+        "line": 69
+      },
+      {
+        "block_id": "b000021",
+        "label": "첫 시험",
+        "target": "../build/windows-shared-sqlite-host-tests-20261217.log",
+        "kind": "relative",
+        "line": 74
+      },
+      {
+        "block_id": "b000021",
+        "label": "재시험",
+        "target": "../build/windows-shared-sqlite-host-portable-retry-20261217.log",
+        "kind": "relative",
+        "line": 75
+      },
+      {
+        "block_id": "b000023",
+        "label": "Society 빌드 기록",
+        "target": "../../../Product/Society/docs/SingleAppBuild.md",
+        "kind": "relative",
+        "line": 80
+      },
+      {
+        "block_id": "b000065",
         "label": "SQLite FTS5",
         "target": "https://www.sqlite.org/fts5.html",
         "kind": "external",
-        "line": 163
+        "line": 226
       },
       {
-        "block_id": "b000047",
+        "block_id": "b000065",
         "label": "SQLite 3.27.0",
         "target": "https://www.sqlite.org/releaselog/3_27_0.html",
         "kind": "external",
-        "line": 165
+        "line": 228
       },
       {
-        "block_id": "b000061",
+        "block_id": "b000079",
         "label": "Microsoft's filename conventions",
         "target": "https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file",
         "kind": "external",
-        "line": 203
+        "line": 266
       }
     ],
     "tables": []

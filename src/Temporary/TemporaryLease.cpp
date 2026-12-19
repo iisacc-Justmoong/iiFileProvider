@@ -100,6 +100,20 @@ void inspect(int directory, int lock) {
         || handle.st_nlink != 1 || handle.st_dev != entry.st_dev || handle.st_ino != entry.st_ino)
         fail("temporary lease sentinel is redirected or not an empty regular file");
 }
+// A lock waiter owns an open directory descriptor, but another participant can
+// move that directory while the waiter is blocked. Reopen the caller's path
+// without following links after admission and compare it with the pinned inode;
+// the acquired flock prevents a cooperating cleaner from moving it afterward.
+void inspectDirectory(const fs::path &path, int pinned) {
+    Descriptor current;
+    current.value = openDirectory(path);
+    struct stat original{}, observed{};
+    if (::fstat(pinned, &original) || ::fstat(current.value, &observed))
+        io("cannot inspect temporary lease directory", errno);
+    if (!S_ISDIR(original.st_mode) || !S_ISDIR(observed.st_mode) || !original.st_nlink
+        || original.st_dev != observed.st_dev || original.st_ino != observed.st_ino)
+        fail("temporary lease directory changed while acquiring the lock");
+}
 #else
 void directDirectory(const fs::path &directory) {
     auto inspect = [](const fs::path &path) {
@@ -243,6 +257,7 @@ TemporaryLease::TemporaryLease(const fs::path &directory, Mode mode) : m_impl(st
     }
     m_impl->acquired = true;
     inspect(parent.value, m_impl->file);
+    inspectDirectory(directory, parent.value);
 #endif
 }
 TemporaryLease::~TemporaryLease() = default;

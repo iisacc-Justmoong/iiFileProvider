@@ -78,17 +78,39 @@ void Device::open(const std::filesystem::path& name, OpenOptions options) {
     auto lock = impl_->lock();
 #ifdef _WIN32
     DWORD access = (options.read ? GENERIC_READ : 0) | (options.write ? GENERIC_WRITE : 0);
-    const DWORD disposition = options.exclusive ? CREATE_NEW : options.existing ?
+    const bool deferredTruncate=options.noFollow && options.truncate && !options.exclusive;
+    const DWORD disposition = deferredTruncate ? (options.existing ? OPEN_EXISTING : OPEN_ALWAYS) : options.exclusive ? CREATE_NEW : options.existing ?
         (options.truncate ? TRUNCATE_EXISTING : OPEN_EXISTING) : options.write ?
         (options.truncate ? CREATE_ALWAYS : OPEN_ALWAYS) : OPEN_EXISTING;
     if (options.noFollow && std::filesystem::is_symlink(std::filesystem::symlink_status(impl_->path)))
         throw FileError("Refusing a file link", FileCode::InvalidPath);
+    // Pin the directory entry itself when no-follow is requested. A separate
+    // pathname check alone can race a replacement with a reparse point.
+    const DWORD flags = FILE_ATTRIBUTE_NORMAL | (options.noFollow ? FILE_FLAG_OPEN_REPARSE_POINT : 0);
     auto handle = CreateFileW(impl_->path.c_str(), access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-                              nullptr, disposition, FILE_ATTRIBUTE_NORMAL, nullptr);
+                              nullptr, disposition, flags, nullptr);
     if (handle == INVALID_HANDLE_VALUE) {
         const auto error = GetLastError();
         throw FileError("Open file: " + std::system_category().message(int(error)),
             error == ERROR_ALREADY_EXISTS || error == ERROR_FILE_EXISTS ? FileCode::AlreadyExists : FileCode::IoFailure);
+    }
+    if (options.noFollow) {
+        FILE_ATTRIBUTE_TAG_INFO attributes{};
+        if (!GetFileInformationByHandleEx(handle, FileAttributeTagInfo, &attributes, sizeof(attributes))
+            || (attributes.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
+            CloseHandle(handle);
+            throw FileError("Refusing a redirected file", FileCode::InvalidPath);
+        }
+    }
+    // TRUNCATE_EXISTING and CREATE_ALWAYS can mutate the named entry while it
+    // is opened. With no-follow, verify the pinned handle first and truncate
+    // that same handle only after it is known not to be a reparse point.
+    if (deferredTruncate) {
+        LARGE_INTEGER start{};
+        if (!SetFilePointerEx(handle,start,nullptr,FILE_BEGIN) || !SetEndOfFile(handle)) {
+            const auto error=GetLastError();CloseHandle(handle);
+            throw FileError("Truncate file: " + std::system_category().message(int(error)),FileCode::IoFailure);
+        }
     }
     const int mode = _O_BINARY | _O_NOINHERIT | (options.read && options.write ? _O_RDWR : options.write ? _O_WRONLY : _O_RDONLY);
     impl_->fd = _open_osfhandle(reinterpret_cast<intptr_t>(handle), mode);

@@ -32,9 +32,9 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderSwiftConfig.cmake"
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProviderSwift)
 include(CTest)
 include(cmake/SourceHeaders.cmake)
+option(BUILD_SHARED_LIBS "Build iiFileProvider components as shared libraries" ON)
 include(cmake/iiFileProviderSQLite.cmake)
 include(cmake/TestWorkspace.cmake)
-option(BUILD_SHARED_LIBS "Build iiFileProvider components as shared libraries" ON)
 if(EMSCRIPTEN AND BUILD_SHARED_LIBS)
     set_property(GLOBAL PROPERTY TARGET_SUPPORTS_SHARED_LIBS TRUE)
 endif()
@@ -70,6 +70,8 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     endif()
     add_test(NAME iiFileProvider.ResourceWorkspace COMMAND ${_iifp_test_runner}
         "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_resource_runner.py")
+    add_test(NAME iiFileProvider.windows_sqlite_bindings COMMAND ${_iifp_test_runner}
+        "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_windows_sqlite_bindings.py")
 endif()
 if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     add_test(NAME iiFileProvider.portable_sqlite
@@ -77,9 +79,18 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
             "-DSOURCE_ROOT=${CMAKE_CURRENT_SOURCE_DIR}"
             "-DBINARY_ROOT=${CMAKE_CURRENT_BINARY_DIR}"
             "-DCXX_COMPILER=${CMAKE_CXX_COMPILER}"
+            "-DQT_FEATURES=${IIFILEPROVIDER_SQLITE_QT_FEATURES}"
             "-DCTEST_COMMAND=${CMAKE_CTEST_COMMAND}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/portable_sqlite.cmake")
     set_tests_properties(iiFileProvider.portable_sqlite PROPERTIES TIMEOUT 360)
+endif()
+if(BUILD_TESTING AND IIFILEPROVIDER_USE_BUNDLED_SQLITE AND IIFILEPROVIDER_SQLITE_QT_FEATURES AND NOT CMAKE_CROSSCOMPILING)
+    # This in-memory consumer verifies query behavior of the selected runtime;
+    # it does not open a user database or launch a product application.
+    add_executable(iiFileProvider_sqlite_qt_features tests/sqlite_qt_features.cpp)
+    target_compile_features(iiFileProvider_sqlite_qt_features PRIVATE cxx_std_23)
+    target_link_libraries(iiFileProvider_sqlite_qt_features PRIVATE SQLite3::SQLite3)
+    add_test(NAME iiFileProvider.sqlite_qt_features COMMAND iiFileProvider_sqlite_qt_features)
 endif()
 if(IIFILEPROVIDER_BUILD_NATIVE_API)
     add_subdirectory(Native)
@@ -154,7 +165,8 @@ if(IIFILEPROVIDER_BUILD_DIRECTORY_METADATA)
     endif()
     target_sources(iiFileProviderCatalog PRIVATE src/Catalog/DirectoryMetadataIndex.cpp src/Catalog/DirectoryMetadataIndex.h
         src/Catalog/DirectoryMetadataIndexC.cpp src/Catalog/DirectoryMetadataIndexC.h)
-    target_compile_definitions(iiFileProviderCatalog INTERFACE IISDK_IMPORT_IIFILEPROVIDER_DIRECTORY_METADATA=1)
+    target_compile_definitions(iiFileProviderCatalog INTERFACE IISDK_IMPORT_IIFILEPROVIDER_DIRECTORY_METADATA=1
+        IISDK_IMPORT_IIFILEPROVIDER_REPLICA_BINDING=1)
     install(FILES src/Catalog/DirectoryMetadataIndex.h src/Catalog/DirectoryMetadataIndexC.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
     install(FILES docs/DIRECTORY_METADATA_PATHS.md docs/DIRECTORY_METADATA_PATHS.agent.json DESTINATION ${CMAKE_INSTALL_DATADIR}/iiFileProvider/docs)
     if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
@@ -162,11 +174,58 @@ if(IIFILEPROVIDER_BUILD_DIRECTORY_METADATA)
         target_link_libraries(iiFileProvider_directory_metadata_index PRIVATE iiFileProvider::Catalog SQLite3::SQLite3 Threads::Threads)
         iifp_fixture_test(iiFileProvider.directory_metadata_index iiFileProvider_directory_metadata_index @WORK@)
         set_tests_properties(iiFileProvider.directory_metadata_index PROPERTIES TIMEOUT 180)
+        add_executable(iiFileProvider_directory_metadata_replica_binding tests/directory_metadata_replica_binding.cpp)
+        target_link_libraries(iiFileProvider_directory_metadata_replica_binding PRIVATE iiFileProvider::Catalog iiFileProvider::Native)
+        iifp_fixture_test(iiFileProvider.directory_metadata_replica_binding iiFileProvider_directory_metadata_replica_binding @WORK@)
+        set_tests_properties(iiFileProvider.directory_metadata_replica_binding PROPERTIES TIMEOUT 180)
+        add_executable(iiFileProvider_directory_metadata_replica_edit tests/directory_metadata_replica_edit.cpp)
+        target_link_libraries(iiFileProvider_directory_metadata_replica_edit PRIVATE iiFileProvider::Catalog iiFileProvider::Native)
+        iifp_fixture_test(iiFileProvider.directory_metadata_replica_edit iiFileProvider_directory_metadata_replica_edit @WORK@)
+        set_tests_properties(iiFileProvider.directory_metadata_replica_edit PROPERTIES TIMEOUT 180)
+        add_executable(iiFileProvider_directory_metadata_replica_advance tests/directory_metadata_replica_advance.cpp)
+        target_link_libraries(iiFileProvider_directory_metadata_replica_advance PRIVATE iiFileProvider::Catalog iiFileProvider::Native)
+        iifp_fixture_test(iiFileProvider.directory_metadata_replica_advance iiFileProvider_directory_metadata_replica_advance @WORK@)
+        set_tests_properties(iiFileProvider.directory_metadata_replica_advance PROPERTIES TIMEOUT 180)
+        add_executable(iiFileProvider_directory_metadata_host_edit tests/directory_metadata_host_edit.cpp)
+        target_link_libraries(iiFileProvider_directory_metadata_host_edit PRIVATE iiFileProvider::Catalog iiFileProvider::Native)
+        iifp_fixture_test(iiFileProvider.directory_metadata_host_edit iiFileProvider_directory_metadata_host_edit @WORK@)
+        set_tests_properties(iiFileProvider.directory_metadata_host_edit PROPERTIES TIMEOUT 180)
+        add_executable(iiFileProvider_directory_metadata_replica_rebind tests/directory_metadata_replica_rebind.cpp)
+        target_link_libraries(iiFileProvider_directory_metadata_replica_rebind PRIVATE iiFileProvider::Catalog iiFileProvider::Native)
+        iifp_fixture_test(iiFileProvider.directory_metadata_replica_rebind iiFileProvider_directory_metadata_replica_rebind @WORK@)
+        set_tests_properties(iiFileProvider.directory_metadata_replica_rebind PROPERTIES TIMEOUT 180)
         if(BUILD_SHARED_LIBS AND NOT IIFILEPROVIDER_NATIVE_STATIC AND NOT EMSCRIPTEN)
             iifp_python_fixture_test(iiFileProvider.python_directory_metadata_index
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/python_directory_metadata_index.py")
             set_tests_properties(iiFileProvider.python_directory_metadata_index PROPERTIES TIMEOUT 180
                 ENVIRONMENT "IIFILEPROVIDER_CATALOG_LIBRARY=$<TARGET_FILE:iiFileProviderCatalog>")
+            iifp_python_fixture_test(iiFileProvider.python_directory_metadata_replica_binding
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/python_directory_metadata_replica_binding.py")
+            set_tests_properties(iiFileProvider.python_directory_metadata_replica_binding PROPERTIES TIMEOUT 180
+                ENVIRONMENT "IIFILEPROVIDER_CATALOG_LIBRARY=$<TARGET_FILE:iiFileProviderCatalog>")
+            iifp_python_fixture_test(iiFileProvider.python_directory_metadata_replica_edit
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/python_directory_metadata_replica_edit.py")
+            set_tests_properties(iiFileProvider.python_directory_metadata_replica_edit PROPERTIES TIMEOUT 180
+                ENVIRONMENT "IIFILEPROVIDER_CATALOG_LIBRARY=$<TARGET_FILE:iiFileProviderCatalog>")
+            iifp_python_fixture_test(iiFileProvider.python_directory_metadata_host_edit
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/python_directory_metadata_host_edit.py")
+            set_tests_properties(iiFileProvider.python_directory_metadata_host_edit PROPERTIES TIMEOUT 180
+                ENVIRONMENT "IIFILEPROVIDER_CATALOG_LIBRARY=$<TARGET_FILE:iiFileProviderCatalog>")
+            iifp_python_fixture_test(iiFileProvider.python_directory_metadata_replica_rebind
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/python_directory_metadata_replica_rebind.py")
+            set_tests_properties(iiFileProvider.python_directory_metadata_replica_rebind PROPERTIES TIMEOUT 180
+                ENVIRONMENT "IIFILEPROVIDER_CATALOG_LIBRARY=$<TARGET_FILE:iiFileProviderCatalog>")
+        endif()
+        if(APPLE AND NOT IOS)
+            # A developer's global DYLD path may contain an older provider with
+            # the same install name. Keep these fixture processes on the native
+            # and catalog libraries built together in this tree.
+            set(_iifp_metadata_fixture_tests iiFileProvider.directory_metadata_index iiFileProvider.directory_metadata_replica_binding iiFileProvider.directory_metadata_replica_edit iiFileProvider.directory_metadata_replica_advance iiFileProvider.directory_metadata_host_edit iiFileProvider.directory_metadata_replica_rebind)
+            if(BUILD_SHARED_LIBS AND NOT IIFILEPROVIDER_NATIVE_STATIC AND NOT EMSCRIPTEN)
+                list(APPEND _iifp_metadata_fixture_tests iiFileProvider.python_directory_metadata_index iiFileProvider.python_directory_metadata_replica_binding iiFileProvider.python_directory_metadata_replica_edit iiFileProvider.python_directory_metadata_host_edit iiFileProvider.python_directory_metadata_replica_rebind)
+            endif()
+            set_tests_properties(${_iifp_metadata_fixture_tests} PROPERTIES ENVIRONMENT_MODIFICATION
+                "DYLD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:iiFileProviderCatalog>;DYLD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:iiFileProviderNative>")
         endif()
     endif()
 endif()
@@ -211,7 +270,7 @@ endif()
 install(TARGETS iiFileProviderCli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
 
-add_library(iiFileProviderObjects src/Objects/ObjectStore.cpp src/Objects/ObjectStoreC.cpp src/Objects/ObjectStoreC.h src/Objects/OntologyFileSystem.cpp src/Objects/ObjectMetadataCodec.cpp src/Objects/ObjectHash.cpp src/Objects/ObjectSource.cpp src/Objects/ObjectBatchRead.cpp src/Objects/ObjectSnapshotBatch.cpp src/Objects/ObjectPackager.cpp src/Objects/ObjectAudit.cpp)
+add_library(iiFileProviderObjects src/Objects/ObjectStore.cpp src/Objects/ObjectStoreC.cpp src/Objects/ObjectStoreC.h src/Objects/OntologyFileSystem.cpp src/Objects/ObjectMetadataCodec.cpp src/Objects/ObjectHash.cpp src/Objects/ObjectSource.cpp src/Objects/ObjectBatchRead.cpp src/Objects/ObjectSnapshotBatch.cpp src/Objects/ObjectLogicalEquivalence.cpp src/Objects/ObjectPackager.cpp src/Objects/ObjectAudit.cpp)
 iifp_configure_shared(iiFileProviderObjects)
 add_library(iiFileProvider::Objects ALIAS iiFileProviderObjects)
 if(EMSCRIPTEN)
@@ -241,7 +300,7 @@ if(BUILD_TESTING)
     add_executable(iiFileProvider_file_search_index tests/file_search_index.cpp)
     target_link_libraries(iiFileProvider_file_search_index PRIVATE iiFileProvider::Catalog Threads::Threads)
     iifp_fixture_test(iiFileProvider.file_search_index iiFileProvider_file_search_index)
-    foreach(_test IN ITEMS object_document object_journal object_journal_storage object_metadata_limits object_purge object_replacement ontology_filesystem ontology_storage ontology_boundaries)
+    foreach(_test IN ITEMS object_document object_journal object_journal_storage object_metadata_limits object_purge object_replacement object_consistent_snapshot object_logical_snapshot object_logical_snapshot_extensions ontology_filesystem ontology_storage ontology_boundaries)
         add_executable(iiFileProvider_${_test} tests/${_test}.cpp)
         target_compile_definitions(iiFileProvider_${_test} PRIVATE OBJECT_TEST_DIRECTORY="${CMAKE_CURRENT_BINARY_DIR}")
         target_link_libraries(iiFileProvider_${_test} PRIVATE iiFileProvider::Objects SQLite3::SQLite3 Threads::Threads)
@@ -254,6 +313,12 @@ if(BUILD_TESTING)
             ENVIRONMENT "IIFILEPROVIDER_OBJECTS_LIBRARY=$<TARGET_FILE:iiFileProviderObjects>")
         iifp_python_fixture_test(iiFileProvider.python_object_purge "${CMAKE_CURRENT_SOURCE_DIR}/tests/python_object_purge.py")
         set_tests_properties(iiFileProvider.python_object_purge PROPERTIES TIMEOUT 120
+            ENVIRONMENT "IIFILEPROVIDER_OBJECTS_LIBRARY=$<TARGET_FILE:iiFileProviderObjects>")
+        iifp_python_fixture_test(iiFileProvider.python_object_consistent_snapshot "${CMAKE_CURRENT_SOURCE_DIR}/tests/python_object_consistent_snapshot.py")
+        set_tests_properties(iiFileProvider.python_object_consistent_snapshot PROPERTIES TIMEOUT 120
+            ENVIRONMENT "IIFILEPROVIDER_OBJECTS_LIBRARY=$<TARGET_FILE:iiFileProviderObjects>")
+        iifp_python_fixture_test(iiFileProvider.python_object_logical_snapshot "${CMAKE_CURRENT_SOURCE_DIR}/tests/python_object_logical_snapshot.py")
+        set_tests_properties(iiFileProvider.python_object_logical_snapshot PROPERTIES TIMEOUT 120
             ENVIRONMENT "IIFILEPROVIDER_OBJECTS_LIBRARY=$<TARGET_FILE:iiFileProviderObjects>")
         iifp_python_fixture_test(iiFileProvider.installed_object_replacement
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/installed_object_replacement.py" "${CMAKE_CURRENT_BINARY_DIR}"

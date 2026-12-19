@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/IPADOS_TEMPORARY.md",
-    "sha256": "98704162ff06490b18fd09d4a5dade08337b5f4b2515166d407fa71d0014ad7a",
-    "bytes": 2267,
-    "line_count": 14,
+    "sha256": "9d72f941e7bbfe715ff0e093d3fcabde07e67b83cd68793f2ed2b7f5c3e5968b",
+    "bytes": 6760,
+    "line_count": 87,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -130,6 +130,347 @@
         }
       ],
       "id": "b000014"
+    },
+    {
+      "id": "b000015",
+      "kind": "blank",
+      "start_line": 15,
+      "end_line": 15,
+      "raw": "\n"
+    },
+    {
+      "id": "b000016",
+      "kind": "blank",
+      "start_line": 16,
+      "end_line": 16,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 17,
+      "end_line": 17,
+      "raw": "## POSIX 임시 디렉터리 재확인 계약\n",
+      "level": 2,
+      "title": "POSIX 임시 디렉터리 재확인 계약",
+      "id": "b000017"
+    },
+    {
+      "id": "b000018",
+      "kind": "blank",
+      "start_line": 18,
+      "end_line": 18,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 19,
+      "end_line": 22,
+      "raw": "이 절은 구현된 POSIX 임대 계약이다. 공유 임대가 기존 독점 잠금의 해제를 기다리는 동안\n요청한 디렉터리가 이동되거나 같은 경로에 다른 디렉터리가 생길 수 있다. 잠금\n파일이 이동된 옛 디렉터리에서 유효하다는 사실만으로 원래 경로에서 새 임시\n작업을 수행할 권한을 인정해서는 안 된다.\n",
+      "id": "b000019"
+    },
+    {
+      "id": "b000020",
+      "kind": "blank",
+      "start_line": 23,
+      "end_line": 23,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 24,
+      "end_line": 29,
+      "raw": "POSIX에서 임대를 획득한 뒤에는 요청 경로를 기존의 링크를 따르지 않는 방식으로\n다시 열고, 처음 고정한 디렉터리와 장치·inode가 일치하는지 확인한다. 원래\n디렉터리가 사라졌거나 바뀌었거나 재확인할 수 없으면 임대를 호출자에게 반환하지\n않고 잠금을 해제하며 오류를 보고한다. 경로가 그대로인 공유·독점 잠금과 기존\nWindows 정책은 유지한다. 잠금에 참여하지 않는 외부 프로세스가 최종 확인 이후에\n강제로 이름을 바꾸는 경우까지 원자적으로 방지한다는 보장은 아니다.\n",
+      "id": "b000021"
+    },
+    {
+      "id": "b000022",
+      "kind": "blank",
+      "start_line": 30,
+      "end_line": 30,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 31,
+      "end_line": 34,
+      "raw": "합성 디렉터리에서 대기 중인 공유 임대의 잠금 파일 핸들이 열렸음을 확인한 뒤\n원래 폴더를 이동하고 같은 경로에 새 폴더를 만든다. 이전 잠금이 풀려도 대기자는\n새 경로의 작업을 수행할 수 없어야 한다. 이는 임대 경계이며 제품의 네트워크\n동기화가 완료되었다는 뜻은 아니다.\n",
+      "id": "b000023"
+    },
+    {
+      "id": "b000024",
+      "kind": "blank",
+      "start_line": 35,
+      "end_line": 35,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 36,
+      "end_line": 36,
+      "raw": "---\n",
+      "id": "b000025"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 37,
+      "end_line": 37,
+      "raw": "수정: Codex (GPT-6) · 2026-12-19 00:49 KST · 임대 대기 중 디렉터리 교체에 대한 구현 전 계약을 기록한다.\n",
+      "id": "b000026"
+    },
+    {
+      "id": "b000027",
+      "kind": "blank",
+      "start_line": 38,
+      "end_line": 38,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 39,
+      "end_line": 39,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000028"
+    },
+    {
+      "id": "b000029",
+      "kind": "blank",
+      "start_line": 40,
+      "end_line": 40,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 41,
+      "end_line": 41,
+      "raw": "- 변경: Codex | 2026-12-19T00:49:17+09:00 | POSIX 경로 재확인과 잠금에 참여하지 않는 외부 변경의 한계를 정의한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-19T00:49:17+09:00 | POSIX 경로 재확인과 잠금에 참여하지 않는 외부 변경의 한계를 정의한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000030"
+    },
+    {
+      "id": "b000031",
+      "kind": "blank",
+      "start_line": 42,
+      "end_line": 42,
+      "raw": "\n"
+    },
+    {
+      "id": "b000032",
+      "kind": "blank",
+      "start_line": 43,
+      "end_line": 43,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 44,
+      "end_line": 44,
+      "raw": "## 임대 경합 수정과 검증\n",
+      "level": 2,
+      "title": "임대 경합 수정과 검증",
+      "id": "b000033"
+    },
+    {
+      "id": "b000034",
+      "kind": "blank",
+      "start_line": 45,
+      "end_line": 45,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 46,
+      "end_line": 48,
+      "raw": "`TemporaryLease`는 POSIX에서 잠금을 얻은 뒤 요청 경로를 다시 열어 처음 고정한\n디렉터리와 장치·inode를 비교한다. 확인에 실패하면 생성자가 오류를 반환하고\n획득한 잠금을 해제한다. 기존 Windows 핸들 경로와 공개 API 형태는 변경하지 않았다.\n",
+      "id": "b000035"
+    },
+    {
+      "id": "b000036",
+      "kind": "blank",
+      "start_line": 49,
+      "end_line": 49,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 50,
+      "end_line": 57,
+      "raw": "[수정 전 시험](../build/lease-parent-red-test-20261219.log)은 대기자가 옮겨진\n폴더의 잠금으로 잘못 승인되는 문제를 재현했다. 수정 후에는 교체된 폴더와\n사라진 폴더를 각각 거부하고 오래된 잠금도 해제했다. 이 검사는 시험 프로세스의\n열린 잠금 파일을 확인한 다음 폴더를 이동하며 실제 사용자 저장소는 사용하지 않는다.\n[확장 시험](../build/lease-parent-expanded-green-test-20261219.log)과 임대·파일·\n객체 스냅샷을 포함한 [관련 회귀 8건](../build/lease-parent-provider-regression-20261219.log)이\nmacOS에서 통과했다. 전체 회귀에는 확장 시험 전의 교체 사례가 포함되고, 확장\n시험은 교체와 소실 두 사례를 별도로 포함한다.\n",
+      "id": "b000037"
+    },
+    {
+      "id": "b000038",
+      "kind": "blank",
+      "start_line": 58,
+      "end_line": 58,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 59,
+      "end_line": 64,
+      "raw": "수정된 FileProvider의 iiSDKBuilder 빌드는\n[macOS](../build/iiSDKBuilder/lease-parent-macos-20261219/report.json),\n[iOS](../build/iiSDKBuilder/lease-parent-ios-20261219/report.json),\n[Windows](../build/iiSDKBuilder/lease-parent-windows-20261219/report.json)에서 성공했다.\niOS와 Windows는 교차 빌드이며 기기 실행을 뜻하지 않는다. 외부 프로세스의\n비협력적 이름 변경, 실제 별도 볼륨과 정전 내구성은 이 시험으로 검증하지 않았다.\n",
+      "id": "b000039"
+    },
+    {
+      "id": "b000040",
+      "kind": "blank",
+      "start_line": 65,
+      "end_line": 65,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 66,
+      "end_line": 66,
+      "raw": "---\n",
+      "id": "b000041"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 67,
+      "end_line": 67,
+      "raw": "수정: Codex (GPT-6) · 2026-12-19 01:12 KST · 임대 경합 수정과 회귀 결과를 반영한다.\n",
+      "id": "b000042"
+    },
+    {
+      "id": "b000043",
+      "kind": "blank",
+      "start_line": 68,
+      "end_line": 68,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 69,
+      "end_line": 69,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000044"
+    },
+    {
+      "id": "b000045",
+      "kind": "blank",
+      "start_line": 70,
+      "end_line": 70,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 71,
+      "end_line": 71,
+      "raw": "- 변경: Codex | 2026-12-19T01:12:13+09:00 | 디렉터리 재확인 구현과 시험·플랫폼별 검증 범위를 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-19T01:12:13+09:00 | 디렉터리 재확인 구현과 시험·플랫폼별 검증 범위를 기록한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000046"
+    },
+    {
+      "id": "b000047",
+      "kind": "blank",
+      "start_line": 72,
+      "end_line": 72,
+      "raw": "\n"
+    },
+    {
+      "id": "b000048",
+      "kind": "blank",
+      "start_line": 73,
+      "end_line": 73,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 74,
+      "end_line": 74,
+      "raw": "## 제품 연결을 포함한 최종 검증\n",
+      "level": 2,
+      "title": "제품 연결을 포함한 최종 검증",
+      "id": "b000049"
+    },
+    {
+      "id": "b000050",
+      "kind": "blank",
+      "start_line": 75,
+      "end_line": 75,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 76,
+      "end_line": 80,
+      "raw": "확장된 교체·소실 시험을 포함하도록 macOS SDK 시험 대상을 다시 빌드했고,\n[최종 임대 시험](../build/lease-parent-provider-final-test-20261219.log)이 통과했다.\n[통합 검증 기록](../build/lease-parent-validation-20261219.json)은 수정 전 실패,\n수정 후 회귀, 플랫폼 빌드, Society의 합성 연결 시험과 번들 대조를 구분한다.\n실기기와 운영 환경은 사용하지 않았고 독립적인 의미 이력 동기화는 여전히 미구현이다.\n",
+      "id": "b000051"
+    },
+    {
+      "id": "b000052",
+      "kind": "blank",
+      "start_line": 81,
+      "end_line": 81,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 82,
+      "end_line": 82,
+      "raw": "---\n",
+      "id": "b000053"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 83,
+      "end_line": 83,
+      "raw": "수정: Codex (GPT-6) · 2026-12-19 01:29 KST · 최종 시험과 Society 연결 검증을 기록한다.\n",
+      "id": "b000054"
+    },
+    {
+      "id": "b000055",
+      "kind": "blank",
+      "start_line": 84,
+      "end_line": 84,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 85,
+      "end_line": 85,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000056"
+    },
+    {
+      "id": "b000057",
+      "kind": "blank",
+      "start_line": 86,
+      "end_line": 86,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 87,
+      "end_line": 87,
+      "raw": "- 변경: Codex | 2026-12-19T01:29:45+09:00 | 확장 시험의 SDK 재빌드와 제품 검증 근거를 추가한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-19T01:29:45+09:00 | 확장 시험의 SDK 재빌드와 제품 검증 근거를 추가한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000058"
     }
   ],
   "outline": [
@@ -146,14 +487,134 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록",
+      "anchor": "작성변경-기록-1-2",
       "start_line": 12
+    },
+    {
+      "block_id": "b000017",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "POSIX 임시 디렉터리 재확인 계약",
+      "anchor": "posix-임시-디렉터리-재확인-계약",
+      "start_line": 17
+    },
+    {
+      "block_id": "b000028",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-1-2-1",
+      "start_line": 39
+    },
+    {
+      "block_id": "b000033",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "임대 경합 수정과 검증",
+      "anchor": "임대-경합-수정과-검증",
+      "start_line": 44
+    },
+    {
+      "block_id": "b000044",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-1-2-2",
+      "start_line": 69
+    },
+    {
+      "block_id": "b000049",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "제품 연결을 포함한 최종 검증",
+      "anchor": "제품-연결을-포함한-최종-검증",
+      "start_line": 74
+    },
+    {
+      "block_id": "b000056",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-1-2-3",
+      "start_line": 85
     }
   ],
   "indexes": {
-    "directive_candidates": [],
+    "directive_candidates": [
+      {
+        "block_id": "b000037",
+        "line": 53,
+        "text": "열린 잠금 파일을 확인한 다음 폴더를 이동하며 실제 사용자 저장소는 사용하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000039",
+        "line": 63,
+        "text": "iOS와 Windows는 교차 빌드이며 기기 실행을 뜻하지 않는다. 외부 프로세스의",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      }
+    ],
     "commands": [],
-    "links": [],
+    "links": [
+      {
+        "block_id": "b000037",
+        "label": "수정 전 시험",
+        "target": "../build/lease-parent-red-test-20261219.log",
+        "kind": "relative",
+        "line": 50
+      },
+      {
+        "block_id": "b000037",
+        "label": "확장 시험",
+        "target": "../build/lease-parent-expanded-green-test-20261219.log",
+        "kind": "relative",
+        "line": 54
+      },
+      {
+        "block_id": "b000037",
+        "label": "관련 회귀 8건",
+        "target": "../build/lease-parent-provider-regression-20261219.log",
+        "kind": "relative",
+        "line": 55
+      },
+      {
+        "block_id": "b000039",
+        "label": "macOS",
+        "target": "../build/iiSDKBuilder/lease-parent-macos-20261219/report.json",
+        "kind": "relative",
+        "line": 60
+      },
+      {
+        "block_id": "b000039",
+        "label": "iOS",
+        "target": "../build/iiSDKBuilder/lease-parent-ios-20261219/report.json",
+        "kind": "relative",
+        "line": 61
+      },
+      {
+        "block_id": "b000039",
+        "label": "Windows",
+        "target": "../build/iiSDKBuilder/lease-parent-windows-20261219/report.json",
+        "kind": "relative",
+        "line": 62
+      },
+      {
+        "block_id": "b000051",
+        "label": "최종 임대 시험",
+        "target": "../build/lease-parent-provider-final-test-20261219.log",
+        "kind": "relative",
+        "line": 77
+      },
+      {
+        "block_id": "b000051",
+        "label": "통합 검증 기록",
+        "target": "../build/lease-parent-validation-20261219.json",
+        "kind": "relative",
+        "line": 78
+      }
+    ],
     "tables": []
   },
   "provenance": {

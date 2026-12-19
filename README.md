@@ -8,6 +8,14 @@ process-local FTS snapshot for caller-supplied file metadata. It performs no
 filesystem access and does not modify the persistent catalog. See
 [the snapshot index contract](docs/FILE_SEARCH_INDEX.md).
 
+`DirectoryMetadataIndex` also provides recoverable replica drafts, host metadata
+proposals and crash-recoverable replica rebinds. The C and Python interfaces
+expose those operations, proposal validation and a binding-presence hint. The
+caller authenticates the account and coordinates the host journal; the local
+API does not establish a network session or prove that a proposal synchronized.
+Publication fails closed when the platform or volume cannot provide the required
+atomic exchange. See [directory metadata](docs/DIRECTORY_METADATA_PATHS.md).
+
 File I/O and atomic saving are now owned by the native C++23 provider.
 `FileDevice`, `SaveFile` and `TemporaryFile` no longer inherit or call Qt file
 engines. Qt codecs retain a QIODevice adapter; Native 0.10.0 exposes `Device`,
@@ -18,13 +26,32 @@ so consumers must rebuild. See [owned file I/O](docs/OWNED_FILE_IO.md).
 a mutable working object while sharing stored chunks. `original(workingKey)`
 retains original recovery after edits, moves and deletion. See
 [object storage](docs/OBJECT_STORE.md) for the native C++23 integration contract.
+`ObjectStore::snapshot()` also captures a bounded committed SQLite view,
+including WAL content, in a caller-owned temporary workspace. C and Python
+expose the same local snapshot lifetime. It is not an authenticated transfer or
+a merge of different devices' histories, and it requires temporary disk space.
+`ObjectStore::logicalSnapshot()` separately rebuilds the retained logical
+records without copying deleted SQLite free-page content. It needs schema 4 or
+5 and additional temporary space; it does not itself transfer or merge data.
+When extension tables exist, capture checks their values and row identities,
+as well as provider row identities they may reference. A changed or
+unverifiable extension, including an unknown virtual table, fails capture.
 
 [Windows build and execution](docs/WindowsBuildAndRun.md)
 
-Android, iOS and WebAssembly builds compile pinned public-domain SQLite 3.49.1
-with FTS5 from the verified official amalgamation. Host builds retain system
+Android, iOS and WebAssembly builds compile pinned public-domain SQLite 3.55.0
+with FTS5 from the verified official amalgamation. Apple and Windows shared-library
+builds that select bundled SQLite use one shared SQLite runtime for the provider
+components. Every other library
+that exchanges SQLite connections or opens the same database in one process
+must be configured to use that same runtime; already-built products, system
+SQLite and other linkage modes require their own verification, including a Qt
+SQLite driver packaged separately from the provider. Host builds retain system
 SQLite by default; `IIFILEPROVIDER_USE_BUNDLED_SQLITE=ON` exercises the portable
-path. Installed Native, Catalog and Objects packages export the same SQLite
+path. `IIFILEPROVIDER_SQLITE_QT_FEATURES=ON` additionally enables Qt's bundled
+full-text, spatial and math query features in the selected bundled SQLite;
+dynamic extension loading remains disabled. Installed Native, Catalog and
+Objects packages export the same SQLite
 target after relocation. iOS and WebAssembly use static file-adapter libraries.
 The `iiFileProvider.portable_sqlite` regression builds and relocates a Qt-free
 installation, then runs metadata, search, collections and persistence through
@@ -369,3 +396,57 @@ scoped document access and cooperative locks, chunked writes, atomic commits,
 linked-asset probes and raw or versioned preset storage. C++ and Python callers
 supply paths, handles, limits and a native library explicitly. See
 [document workflow contracts](docs/DOCUMENT_WORKFLOWS.md).
+
+---
+<!-- 수정: Codex (GPT-6) · 2026-12-17 00:57 KST · Update the bundled SQLite and shared-runtime contract. -->
+<!-- ## 작성·변경 기록 -->
+<!-- - 변경: Codex | 2026-12-17T00:57:28+09:00 | Update bundled SQLite provenance and Apple shared-runtime behavior. -->
+
+---
+수정: Codex (GPT-6) · 2026-12-17 02:50 KST · Windows 공유 SQLite와 별도 Qt 드라이버 확인 조건을 반영한다.
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-17T02:50:33+09:00 | Windows 공유 SQLite와 별도 Qt 드라이버 확인 조건을 반영한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-17 03:42 KST · 선택형 Qt SQLite 질의 기능과 확장 로딩 정책을 설명한다.
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-17T03:42:00+09:00 | 선택형 Qt SQLite 질의 기능과 확장 로딩 정책을 설명한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-17 17:53 KST · 디렉터리 분류의 로컬 복구 API와 인증 경계를 연결한다.
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-17T17:53:07+09:00 | 공개 진입점에서 로컬 제안, 상위 인증과 플랫폼 제한을 설명한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-17 19:22 KST · 중단 복구 재연결과 검증 API의 공개 범위를 갱신한다.
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-17T19:22:26+09:00 | 복제 재연결, 사전 검증 및 상위 계층의 인증 책임을 명시한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-18 05:48 KST · 객체 저장소의 로컬 일관 스냅샷과 네트워크 경계를 추가한다.
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-18T05:48:00+09:00 | Add the bounded object snapshot API and its integration limits.
+
+---
+수정: Codex (GPT-6) · 2026-12-18 12:07 KST · 논리 스냅샷 API와 미전송 범위 추가
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-18T12:07:15+09:00 | Describe the logical snapshot and its integration limits.
+
+---
+수정: Codex (GPT-6) · 2026-12-18 13:13 KST · 확장 테이블 보존 검증과 실패 조건 추가
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-18T13:13:14+09:00 | Describe extension identity checks and safe snapshot failure.

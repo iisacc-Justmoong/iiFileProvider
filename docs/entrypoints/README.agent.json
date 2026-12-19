@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "README.md",
-    "sha256": "5ab6b17c9fd9052a99db0dc84303b471078f51be37a0eb0f5f236a22529f134a",
-    "bytes": 25611,
-    "line_count": 371,
+    "sha256": "435ce8a6f10d860ea69dd23f670966546845e5c4fc3edf6e6579b0d2332f25d9",
+    "bytes": 29704,
+    "line_count": 452,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -67,1187 +67,1215 @@
       "raw": "\n"
     },
     {
-      "id": "b000007",
       "kind": "paragraph",
       "start_line": 11,
-      "end_line": 15,
-      "raw": "File I/O and atomic saving are now owned by the native C++23 provider.\n`FileDevice`, `SaveFile` and `TemporaryFile` no longer inherit or call Qt file\nengines. Qt codecs retain a QIODevice adapter; Native 0.10.0 exposes `Device`,\n`AtomicSave` and exclusive publication/rename. The Qt adapter has a new 0.8 ABI,\nso consumers must rebuild. See [owned file I/O](docs/OWNED_FILE_IO.md).\n"
+      "end_line": 17,
+      "raw": "`DirectoryMetadataIndex` also provides recoverable replica drafts, host metadata\nproposals and crash-recoverable replica rebinds. The C and Python interfaces\nexpose those operations, proposal validation and a binding-presence hint. The\ncaller authenticates the account and coordinates the host journal; the local\nAPI does not establish a network session or prove that a proposal synchronized.\nPublication fails closed when the platform or volume cannot provide the required\natomic exchange. See [directory metadata](docs/DIRECTORY_METADATA_PATHS.md).\n",
+      "id": "b000007"
     },
     {
       "id": "b000008",
       "kind": "blank",
-      "start_line": 16,
-      "end_line": 16,
+      "start_line": 18,
+      "end_line": 18,
       "raw": "\n"
     },
     {
       "id": "b000009",
       "kind": "paragraph",
-      "start_line": 17,
-      "end_line": 20,
-      "raw": "`ObjectStore::importDocument()` atomically connects an immutable RAW original to\na mutable working object while sharing stored chunks. `original(workingKey)`\nretains original recovery after edits, moves and deletion. See\n[object storage](docs/OBJECT_STORE.md) for the native C++23 integration contract.\n"
+      "start_line": 19,
+      "end_line": 23,
+      "raw": "File I/O and atomic saving are now owned by the native C++23 provider.\n`FileDevice`, `SaveFile` and `TemporaryFile` no longer inherit or call Qt file\nengines. Qt codecs retain a QIODevice adapter; Native 0.10.0 exposes `Device`,\n`AtomicSave` and exclusive publication/rename. The Qt adapter has a new 0.8 ABI,\nso consumers must rebuild. See [owned file I/O](docs/OWNED_FILE_IO.md).\n"
     },
     {
       "id": "b000010",
       "kind": "blank",
-      "start_line": 21,
-      "end_line": 21,
+      "start_line": 24,
+      "end_line": 24,
       "raw": "\n"
     },
     {
-      "id": "b000011",
       "kind": "paragraph",
-      "start_line": 22,
-      "end_line": 22,
-      "raw": "[Windows build and execution](docs/WindowsBuildAndRun.md)\n"
+      "start_line": 25,
+      "end_line": 38,
+      "raw": "`ObjectStore::importDocument()` atomically connects an immutable RAW original to\na mutable working object while sharing stored chunks. `original(workingKey)`\nretains original recovery after edits, moves and deletion. See\n[object storage](docs/OBJECT_STORE.md) for the native C++23 integration contract.\n`ObjectStore::snapshot()` also captures a bounded committed SQLite view,\nincluding WAL content, in a caller-owned temporary workspace. C and Python\nexpose the same local snapshot lifetime. It is not an authenticated transfer or\na merge of different devices' histories, and it requires temporary disk space.\n`ObjectStore::logicalSnapshot()` separately rebuilds the retained logical\nrecords without copying deleted SQLite free-page content. It needs schema 4 or\n5 and additional temporary space; it does not itself transfer or merge data.\nWhen extension tables exist, capture checks their values and row identities,\nas well as provider row identities they may reference. A changed or\nunverifiable extension, including an unknown virtual table, fails capture.\n",
+      "id": "b000011"
     },
     {
       "id": "b000012",
       "kind": "blank",
-      "start_line": 23,
-      "end_line": 23,
+      "start_line": 39,
+      "end_line": 39,
       "raw": "\n"
     },
     {
       "id": "b000013",
       "kind": "paragraph",
-      "start_line": 24,
-      "end_line": 54,
-      "raw": "Android, iOS and WebAssembly builds compile pinned public-domain SQLite 3.49.1\nwith FTS5 from the verified official amalgamation. Host builds retain system\nSQLite by default; `IIFILEPROVIDER_USE_BUNDLED_SQLITE=ON` exercises the portable\npath. Installed Native, Catalog and Objects packages export the same SQLite\ntarget after relocation. iOS and WebAssembly use static file-adapter libraries.\nThe `iiFileProvider.portable_sqlite` regression builds and relocates a Qt-free\ninstallation, then runs metadata, search, collections and persistence through\nan independent installed-package consumer.\n`IIFILEPROVIDER_BUILD_TOOLS` defaults to ON for desktop hosts and OFF for\niOS, Android and WASM library packages. The catalog and object-store libraries\nremain available on these targets; the desktop command-line tools are not\ninstalled as unsigned mobile application bundles.\nWebAssembly uses Emscripten pthreads and exports the flag to consumers for the\nnative worker and standard cancellation types. Use a multithread Qt WASM kit\nand cross-origin-isolated browser hosting. Android requires an NDK whose libc++\nships the standard stop-token header; NDK r30 was validated for this release.\nThe LLVM libc++ bundled with the Qt-compatible Emscripten release exposes stop\ntokens through `-fexperimental-library`; the WASM exports carry this C++ flag.\nA compiled WebAssembly cancellation callback was executed successfully with\nthat toolchain before validating the complete provider libraries.\nC and Python adapters expose `normalize_change_time` over pinned stat values.\nConsumers can keep hash/cache identities stable across provider-owned preview\nattributes while still detecting external edits with restored modification time.\nPrivate object batches use standard threads with a scope join guard because the\nQt-compatible Emscripten libc++ has stop tokens but no jthread implementation.\nAll workers still join on success, cancellation and thread-creation failure;\nthe caller's standard stop token and batch concurrency/memory limits are retained.\nWhen the Qt WASM kit omits its timezone database, author metadata validates IANA\nzones through the browser's native Intl API; UTC and bounded fixed offsets are\nvalidated directly. Invalid zones are rejected. Desktop timezone validation\ncontinues to use its platform-backed Qt timezone provider.\n"
+      "start_line": 40,
+      "end_line": 40,
+      "raw": "[Windows build and execution](docs/WindowsBuildAndRun.md)\n"
     },
     {
       "id": "b000014",
       "kind": "blank",
-      "start_line": 55,
-      "end_line": 55,
+      "start_line": 41,
+      "end_line": 41,
       "raw": "\n"
     },
     {
-      "id": "b000015",
       "kind": "paragraph",
-      "start_line": 56,
-      "end_line": 58,
-      "raw": "Package release: **0.8.0** (2026-10-27). The GUI read adapter coordinates actual\nsource reads and descriptor closure with Native 0.10.0 source access. Idle open\ndevices do not retain access. Earlier versioned feature notes remain historical.\n"
+      "start_line": 42,
+      "end_line": 81,
+      "raw": "Android, iOS and WebAssembly builds compile pinned public-domain SQLite 3.55.0\nwith FTS5 from the verified official amalgamation. Apple and Windows shared-library\nbuilds that select bundled SQLite use one shared SQLite runtime for the provider\ncomponents. Every other library\nthat exchanges SQLite connections or opens the same database in one process\nmust be configured to use that same runtime; already-built products, system\nSQLite and other linkage modes require their own verification, including a Qt\nSQLite driver packaged separately from the provider. Host builds retain system\nSQLite by default; `IIFILEPROVIDER_USE_BUNDLED_SQLITE=ON` exercises the portable\npath. `IIFILEPROVIDER_SQLITE_QT_FEATURES=ON` additionally enables Qt's bundled\nfull-text, spatial and math query features in the selected bundled SQLite;\ndynamic extension loading remains disabled. Installed Native, Catalog and\nObjects packages export the same SQLite\ntarget after relocation. iOS and WebAssembly use static file-adapter libraries.\nThe `iiFileProvider.portable_sqlite` regression builds and relocates a Qt-free\ninstallation, then runs metadata, search, collections and persistence through\nan independent installed-package consumer.\n`IIFILEPROVIDER_BUILD_TOOLS` defaults to ON for desktop hosts and OFF for\niOS, Android and WASM library packages. The catalog and object-store libraries\nremain available on these targets; the desktop command-line tools are not\ninstalled as unsigned mobile application bundles.\nWebAssembly uses Emscripten pthreads and exports the flag to consumers for the\nnative worker and standard cancellation types. Use a multithread Qt WASM kit\nand cross-origin-isolated browser hosting. Android requires an NDK whose libc++\nships the standard stop-token header; NDK r30 was validated for this release.\nThe LLVM libc++ bundled with the Qt-compatible Emscripten release exposes stop\ntokens through `-fexperimental-library`; the WASM exports carry this C++ flag.\nA compiled WebAssembly cancellation callback was executed successfully with\nthat toolchain before validating the complete provider libraries.\nC and Python adapters expose `normalize_change_time` over pinned stat values.\nConsumers can keep hash/cache identities stable across provider-owned preview\nattributes while still detecting external edits with restored modification time.\nPrivate object batches use standard threads with a scope join guard because the\nQt-compatible Emscripten libc++ has stop tokens but no jthread implementation.\nAll workers still join on success, cancellation and thread-creation failure;\nthe caller's standard stop token and batch concurrency/memory limits are retained.\nWhen the Qt WASM kit omits its timezone database, author metadata validates IANA\nzones through the browser's native Intl API; UTC and bounded fixed offsets are\nvalidated directly. Invalid zones are rejected. Desktop timezone validation\ncontinues to use its platform-backed Qt timezone provider.\n",
+      "id": "b000015"
     },
     {
       "id": "b000016",
       "kind": "blank",
-      "start_line": 59,
-      "end_line": 60,
-      "raw": "\n\n"
+      "start_line": 82,
+      "end_line": 82,
+      "raw": "\n"
     },
     {
       "id": "b000017",
       "kind": "paragraph",
-      "start_line": 61,
-      "end_line": 67,
-      "raw": "The optional [Core I/O consumer adapter](example/CoreIO/README.md) composes iiSDKCore 0.13 with\nNative file creation, atomic saves and post-close details/previews. Build it\nas the separately configured `example/CoreIO/` project after finding both\nindependent libraries. `IIFILEPROVIDER_BUILD_CORE_IO=ON` no longer embeds the\nadapter in the provider build and reports an explicit migration error. The\napplication chooses and links `iiFileProvider::CoreIO`; the provider has no\nCore dependency.\n"
+      "start_line": 83,
+      "end_line": 85,
+      "raw": "Package release: **0.8.0** (2026-10-27). The GUI read adapter coordinates actual\nsource reads and descriptor closure with Native 0.10.0 source access. Idle open\ndevices do not retain access. Earlier versioned feature notes remain historical.\n"
     },
     {
       "id": "b000018",
-      "kind": "blank",
-      "start_line": 68,
-      "end_line": 68,
-      "raw": "\n"
-    },
-    {
-      "id": "b000019",
-      "kind": "paragraph",
-      "start_line": 69,
-      "end_line": 73,
-      "raw": "Version 0.7.0 is the common iisacc file creation/provision module. Native\n`iiFileProvider::Catalog` adds editable titles/descriptions, Unicode keywords,\n0–5 ratings, color labels, custom fields, virtual collections, saved filters,\nindexed search and bounded file provision. UTF-8 companions preserve metadata\nwithout changing original media bytes, with a SQLite pending-publication journal.\n"
-    },
-    {
-      "id": "b000020",
-      "kind": "blank",
-      "start_line": 74,
-      "end_line": 74,
-      "raw": "\n"
-    },
-    {
-      "id": "b000021",
-      "kind": "paragraph",
-      "start_line": 75,
-      "end_line": 79,
-      "raw": "Use `find_package(iiFileProviderCatalog 0.6.0 CONFIG REQUIRED)` and link\n`iiFileProvider::Catalog` for the Qt-free C++23 API. The compiled\n`ii-file-provider` CLI exposes creation/import, metadata edits and queries to\nother callers. See [the catalog contract](docs/FILE_CATALOG.md) and\n[the common file ownership policy](docs/FILE_OWNERSHIP.md).\n"
-    },
-    {
-      "id": "b000022",
-      "kind": "blank",
-      "start_line": 80,
-      "end_line": 80,
-      "raw": "\n"
-    },
-    {
-      "id": "b000023",
-      "kind": "paragraph",
-      "start_line": 81,
-      "end_line": 85,
-      "raw": "Complete app saves and external Society intake now generate persistent file\ndetails and bounded content previews. The native presentation component embeds\nthe document in file attributes/streams and a portable hidden companion while\npreserving the source data fork. See [file presentation](docs/FILE_PRESENTATION.md)\nfor supported formats, lifecycle hooks, native platform adapters and verification.\n"
-    },
-    {
-      "id": "b000024",
       "kind": "blank",
       "start_line": 86,
       "end_line": 86,
       "raw": "\n"
     },
     {
-      "id": "b000025",
-      "kind": "paragraph",
+      "id": "b000019",
+      "kind": "blank",
       "start_line": 87,
       "end_line": 87,
-      "raw": "Catalog can register an `.iiproject` directory as one package item without enumerating its assets. See [project packages](docs/PROJECT_PACKAGES.md).\n"
-    },
-    {
-      "id": "b000026",
-      "kind": "blank",
-      "start_line": 88,
-      "end_line": 88,
       "raw": "\n"
     },
     {
+      "id": "b000020",
+      "kind": "paragraph",
+      "start_line": 88,
+      "end_line": 94,
+      "raw": "The optional [Core I/O consumer adapter](example/CoreIO/README.md) composes iiSDKCore 0.13 with\nNative file creation, atomic saves and post-close details/previews. Build it\nas the separately configured `example/CoreIO/` project after finding both\nindependent libraries. `IIFILEPROVIDER_BUILD_CORE_IO=ON` no longer embeds the\nadapter in the provider build and reports an explicit migration error. The\napplication chooses and links `iiFileProvider::CoreIO`; the provider has no\nCore dependency.\n"
+    },
+    {
+      "id": "b000021",
+      "kind": "blank",
+      "start_line": 95,
+      "end_line": 95,
+      "raw": "\n"
+    },
+    {
+      "id": "b000022",
+      "kind": "paragraph",
+      "start_line": 96,
+      "end_line": 100,
+      "raw": "Version 0.7.0 is the common iisacc file creation/provision module. Native\n`iiFileProvider::Catalog` adds editable titles/descriptions, Unicode keywords,\n0–5 ratings, color labels, custom fields, virtual collections, saved filters,\nindexed search and bounded file provision. UTF-8 companions preserve metadata\nwithout changing original media bytes, with a SQLite pending-publication journal.\n"
+    },
+    {
+      "id": "b000023",
+      "kind": "blank",
+      "start_line": 101,
+      "end_line": 101,
+      "raw": "\n"
+    },
+    {
+      "id": "b000024",
+      "kind": "paragraph",
+      "start_line": 102,
+      "end_line": 106,
+      "raw": "Use `find_package(iiFileProviderCatalog 0.6.0 CONFIG REQUIRED)` and link\n`iiFileProvider::Catalog` for the Qt-free C++23 API. The compiled\n`ii-file-provider` CLI exposes creation/import, metadata edits and queries to\nother callers. See [the catalog contract](docs/FILE_CATALOG.md) and\n[the common file ownership policy](docs/FILE_OWNERSHIP.md).\n"
+    },
+    {
+      "id": "b000025",
+      "kind": "blank",
+      "start_line": 107,
+      "end_line": 107,
+      "raw": "\n"
+    },
+    {
+      "id": "b000026",
+      "kind": "paragraph",
+      "start_line": 108,
+      "end_line": 112,
+      "raw": "Complete app saves and external Society intake now generate persistent file\ndetails and bounded content previews. The native presentation component embeds\nthe document in file attributes/streams and a portable hidden companion while\npreserving the source data fork. See [file presentation](docs/FILE_PRESENTATION.md)\nfor supported formats, lifecycle hooks, native platform adapters and verification.\n"
+    },
+    {
       "id": "b000027",
+      "kind": "blank",
+      "start_line": 113,
+      "end_line": 113,
+      "raw": "\n"
+    },
+    {
+      "id": "b000028",
+      "kind": "paragraph",
+      "start_line": 114,
+      "end_line": 114,
+      "raw": "Catalog can register an `.iiproject` directory as one package item without enumerating its assets. See [project packages](docs/PROJECT_PACKAGES.md).\n"
+    },
+    {
+      "id": "b000029",
+      "kind": "blank",
+      "start_line": 115,
+      "end_line": 115,
+      "raw": "\n"
+    },
+    {
+      "id": "b000030",
       "kind": "heading",
-      "start_line": 89,
-      "end_line": 89,
+      "start_line": 116,
+      "end_line": 116,
       "raw": "## C++23 Society object store\n",
       "level": 2,
       "title": "C++23 Society object store"
     },
     {
-      "id": "b000028",
-      "kind": "blank",
-      "start_line": 90,
-      "end_line": 90,
-      "raw": "\n"
-    },
-    {
-      "id": "b000029",
-      "kind": "paragraph",
-      "start_line": 91,
-      "end_line": 95,
-      "raw": "`iiFileProvider::Objects` provides a Qt-independent transactional object package:\nstable object/index keys, directory-path projections, SHA-256, attribution,\nversioned binary diffs, mutation journals and work sessions. See\n[the object-store contract and integration boundaries](docs/OBJECT_STORE.md).\nThe existing Qt APIs below are preserved; this new target does not depend on them.\n"
-    },
-    {
-      "id": "b000030",
-      "kind": "blank",
-      "start_line": 96,
-      "end_line": 96,
-      "raw": "\n"
-    },
-    {
       "id": "b000031",
-      "kind": "paragraph",
-      "start_line": 97,
-      "end_line": 107,
-      "raw": "RAW envelopes now retain exact original bytes alongside versioned `FileMetadata`\nannotations. `wrapRaw()` captures a stable source snapshot; `reviseMetadata()`\nchanges annotations without reading or copying the original payload, and\n`metadataDiff()` exposes JSON Pointer changes. `journal()` provides persistent\nkeyset pagination across imports, edits, moves and tombstones, with object/session\nfilters. Work sessions additionally record application/version, project, document\nand caller-defined context through `ObjectSessionContext` and `workSession()`.\nThese APIs require database schema 4 or later; writer migration preserves existing payloads\nand revision hashes. Camera RAW decoding remains a separate concern. See\n[RAW envelopes, file journals and work sessions](docs/FILE_JOURNAL.md) for the\nAPI example, migration rules and verification procedure.\n"
+      "kind": "blank",
+      "start_line": 117,
+      "end_line": 117,
+      "raw": "\n"
     },
     {
       "id": "b000032",
-      "kind": "blank",
-      "start_line": 108,
-      "end_line": 108,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 118,
+      "end_line": 122,
+      "raw": "`iiFileProvider::Objects` provides a Qt-independent transactional object package:\nstable object/index keys, directory-path projections, SHA-256, attribution,\nversioned binary diffs, mutation journals and work sessions. See\n[the object-store contract and integration boundaries](docs/OBJECT_STORE.md).\nThe existing Qt APIs below are preserved; this new target does not depend on them.\n"
     },
     {
       "id": "b000033",
-      "kind": "paragraph",
-      "start_line": 109,
-      "end_line": 118,
-      "raw": "`OntologyFileSystem` adds a native semantic filesystem to the same package:\neditable class hierarchies, file and domain entities, typed properties, directed\nrelations, persistent query directories and bounded forward/reverse traversal.\nFiles keep their existing object keys and payloads when moved or classified.\nAtomic ontology batches use revision checks and work-session journals. Queries\nuse indexed candidates and reject stale cursors after file or graph changes.\nThe current database schema is 5; writers migrate schemas 1–4 without rewriting\nfile revisions. Read-only file access still supports schemas 3–5, while ontology\naccess requires schema 5. Link the existing `iiFileProvider::Objects` target and\ninclude `<OntologyFileSystem.h>`. See [the ontology filesystem contract](docs/ONTOLOGY_FILESYSTEM.md).\n"
+      "kind": "blank",
+      "start_line": 123,
+      "end_line": 123,
+      "raw": "\n"
     },
     {
       "id": "b000034",
-      "kind": "blank",
-      "start_line": 119,
-      "end_line": 119,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 124,
+      "end_line": 134,
+      "raw": "RAW envelopes now retain exact original bytes alongside versioned `FileMetadata`\nannotations. `wrapRaw()` captures a stable source snapshot; `reviseMetadata()`\nchanges annotations without reading or copying the original payload, and\n`metadataDiff()` exposes JSON Pointer changes. `journal()` provides persistent\nkeyset pagination across imports, edits, moves and tombstones, with object/session\nfilters. Work sessions additionally record application/version, project, document\nand caller-defined context through `ObjectSessionContext` and `workSession()`.\nThese APIs require database schema 4 or later; writer migration preserves existing payloads\nand revision hashes. Camera RAW decoding remains a separate concern. See\n[RAW envelopes, file journals and work sessions](docs/FILE_JOURNAL.md) for the\nAPI example, migration rules and verification procedure.\n"
     },
     {
       "id": "b000035",
-      "kind": "paragraph",
-      "start_line": 120,
-      "end_line": 132,
-      "raw": "`iiFileProvider::Temporary` is a separate Qt-independent C++23 target, available\nthrough `find_package(iiFileProviderTemporary CONFIG REQUIRED)`. Its move-only\n`TemporaryLease(directory, Mode::Shared)` protects managed temporary files before\ncreation until after removal. `Mode::TryExclusive` gives a cleaner a nonblocking\nexclusive lease; `locked() == false` means that active writers or another cleaner\nmust be left alone. Invalid, missing, symbolic-link or reparse-point directories\nand redirected lock files throw standard exceptions. The directory must be an\nabsolute normalized existing path. `StagedFile`, `ObjectSource`, and\n`ObjectStore::extract()` hold writer leases for their complete staging lifetimes. The zero-byte\n`.iisacc-temporary.lock` sentinel remains in each participating directory so that\nconcurrent processes always lock the same file. It is metadata, not a temporary\npayload to delete. The lease uses `flock` on POSIX and `LockFileEx` on Windows;\ncleanup policy and ownership of user files remain the caller's responsibility.\n"
-    },
-    {
-      "id": "b000036",
-      "kind": "blank",
-      "start_line": 133,
-      "end_line": 133,
-      "raw": "\n"
-    },
-    {
-      "id": "b000037",
-      "kind": "paragraph",
-      "start_line": 134,
-      "end_line": 134,
-      "raw": "A dynamic library, version 0.5.0, using C++20 and Qt 6.8.3 Core. `File` handles format-independent file CRUD, and `Database` handles SQLite storage transactions. `FileAuthor` extends the iisacc.com account model and records a file author's identity, detailed profile, contributions, and authoring device. `Authorship` keeps one initial editor and the subsequent editing-participant list as persistent metadata. `FileLink` represents an optional file link as a name/URL pair, while `AuthenticationToken` holds a separate runtime authentication token. Metadata value objects do not perform file I/O directly. Login HTTP requests and JWT signature verification are outside this SDK's role.\n"
-    },
-    {
-      "id": "b000038",
       "kind": "blank",
       "start_line": 135,
       "end_line": 135,
       "raw": "\n"
     },
     {
-      "id": "b000039",
+      "id": "b000036",
       "kind": "paragraph",
       "start_line": 136,
-      "end_line": 136,
-      "raw": "The public repository is [iisacc-Justmoong/iiFileProvider](https://github.com/iisacc-Justmoong/iiFileProvider). On 2026-09-07, SDK identifiers in headers, namespaces, the CMake package, shared library, and installation paths were unified as `iiFileProvider`. Consumers must use the new headers and CMake target below and reconfigure their existing build caches.\n"
+      "end_line": 145,
+      "raw": "`OntologyFileSystem` adds a native semantic filesystem to the same package:\neditable class hierarchies, file and domain entities, typed properties, directed\nrelations, persistent query directories and bounded forward/reverse traversal.\nFiles keep their existing object keys and payloads when moved or classified.\nAtomic ontology batches use revision checks and work-session journals. Queries\nuse indexed candidates and reject stale cursors after file or graph changes.\nThe current database schema is 5; writers migrate schemas 1–4 without rewriting\nfile revisions. Read-only file access still supports schemas 3–5, while ontology\naccess requires schema 5. Link the existing `iiFileProvider::Objects` target and\ninclude `<OntologyFileSystem.h>`. See [the ontology filesystem contract](docs/ONTOLOGY_FILESYSTEM.md).\n"
+    },
+    {
+      "id": "b000037",
+      "kind": "blank",
+      "start_line": 146,
+      "end_line": 146,
+      "raw": "\n"
+    },
+    {
+      "id": "b000038",
+      "kind": "paragraph",
+      "start_line": 147,
+      "end_line": 159,
+      "raw": "`iiFileProvider::Temporary` is a separate Qt-independent C++23 target, available\nthrough `find_package(iiFileProviderTemporary CONFIG REQUIRED)`. Its move-only\n`TemporaryLease(directory, Mode::Shared)` protects managed temporary files before\ncreation until after removal. `Mode::TryExclusive` gives a cleaner a nonblocking\nexclusive lease; `locked() == false` means that active writers or another cleaner\nmust be left alone. Invalid, missing, symbolic-link or reparse-point directories\nand redirected lock files throw standard exceptions. The directory must be an\nabsolute normalized existing path. `StagedFile`, `ObjectSource`, and\n`ObjectStore::extract()` hold writer leases for their complete staging lifetimes. The zero-byte\n`.iisacc-temporary.lock` sentinel remains in each participating directory so that\nconcurrent processes always lock the same file. It is metadata, not a temporary\npayload to delete. The lease uses `flock` on POSIX and `LockFileEx` on Windows;\ncleanup policy and ownership of user files remain the caller's responsibility.\n"
+    },
+    {
+      "id": "b000039",
+      "kind": "blank",
+      "start_line": 160,
+      "end_line": 160,
+      "raw": "\n"
     },
     {
       "id": "b000040",
-      "kind": "blank",
-      "start_line": 137,
-      "end_line": 137,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 161,
+      "end_line": 161,
+      "raw": "A dynamic library, version 0.5.0, using C++20 and Qt 6.8.3 Core. `File` handles format-independent file CRUD, and `Database` handles SQLite storage transactions. `FileAuthor` extends the iisacc.com account model and records a file author's identity, detailed profile, contributions, and authoring device. `Authorship` keeps one initial editor and the subsequent editing-participant list as persistent metadata. `FileLink` represents an optional file link as a name/URL pair, while `AuthenticationToken` holds a separate runtime authentication token. Metadata value objects do not perform file I/O directly. Login HTTP requests and JWT signature verification are outside this SDK's role.\n"
     },
     {
       "id": "b000041",
-      "kind": "html",
-      "start_line": 138,
-      "end_line": 138,
-      "raw": "<a id=\"공개-api\"></a>\n"
-    },
-    {
-      "id": "b000042",
       "kind": "blank",
-      "start_line": 139,
-      "end_line": 139,
+      "start_line": 162,
+      "end_line": 162,
       "raw": "\n"
     },
     {
+      "id": "b000042",
+      "kind": "paragraph",
+      "start_line": 163,
+      "end_line": 163,
+      "raw": "The public repository is [iisacc-Justmoong/iiFileProvider](https://github.com/iisacc-Justmoong/iiFileProvider). On 2026-09-07, SDK identifiers in headers, namespaces, the CMake package, shared library, and installation paths were unified as `iiFileProvider`. Consumers must use the new headers and CMake target below and reconfigure their existing build caches.\n"
+    },
+    {
       "id": "b000043",
+      "kind": "blank",
+      "start_line": 164,
+      "end_line": 164,
+      "raw": "\n"
+    },
+    {
+      "id": "b000044",
+      "kind": "html",
+      "start_line": 165,
+      "end_line": 165,
+      "raw": "<a id=\"공개-api\"></a>\n"
+    },
+    {
+      "id": "b000045",
+      "kind": "blank",
+      "start_line": 166,
+      "end_line": 166,
+      "raw": "\n"
+    },
+    {
+      "id": "b000046",
       "kind": "heading",
-      "start_line": 140,
-      "end_line": 140,
+      "start_line": 167,
+      "end_line": 167,
       "raw": "## Public API\n",
       "level": 2,
       "title": "Public API"
     },
     {
-      "id": "b000044",
+      "id": "b000047",
       "kind": "blank",
-      "start_line": 141,
-      "end_line": 141,
+      "start_line": 168,
+      "end_line": 168,
       "raw": "\n"
     },
     {
-      "id": "b000045",
+      "id": "b000048",
       "kind": "paragraph",
-      "start_line": 142,
-      "end_line": 142,
+      "start_line": 169,
+      "end_line": 169,
       "raw": "Using `<iiFileProvider.h>`, the author model, file links, and authentication tokens can be used. The public headers are `src/Identity/FileAuthor.h`, `src/Identity/AuthenticationToken.h`, `src/Identity/Authorship.h`, and `src/Identity/FileLink.h`. `Authorship` stores the distinction between the first editor and participants, the first and recent contribution times per author, file links, and change numbers, and updates the JSON dump immediately after changes. Classes are C++ value objects, not QObject, and do not depend on the lifespan of Qt Network or account managers.\n"
     },
     {
-      "id": "b000046",
+      "id": "b000049",
       "kind": "blank",
-      "start_line": 143,
-      "end_line": 143,
+      "start_line": 170,
+      "end_line": 170,
       "raw": "\n"
     },
     {
-      "id": "b000047",
+      "id": "b000050",
       "kind": "fenced_code",
-      "start_line": 144,
-      "end_line": 160,
+      "start_line": 171,
+      "end_line": 187,
       "raw": "```cpp\n#include <iiFileProvider.h>\n\nQString error;\nauto author = iiFileProvider::FileAuthor::fromIisaccAccount(\n    accountJson, QUrl(\"https://iisacc.com\"), QDateTime::currentDateTimeUtc(), &error);\nif (author) {\n    auto metadata = author->metadata();\n    metadata.details.organization = \"Example Studio\";\n    metadata.attribution.roles = {\"creator\", \"editor\"};\n    // Specify the actual file creation time known to the host.\n    metadata.attribution.createdAt = actualFileCreationTime;\n    if (author->setMetadata(metadata, &error)) {\n        const QJsonObject fileMetadata = author->toJson(); // Excludes tokens and login sessions\n    }\n}\n```\n",
       "language": "cpp",
       "code": "#include <iiFileProvider.h>\n\nQString error;\nauto author = iiFileProvider::FileAuthor::fromIisaccAccount(\n    accountJson, QUrl(\"https://iisacc.com\"), QDateTime::currentDateTimeUtc(), &error);\nif (author) {\n    auto metadata = author->metadata();\n    metadata.details.organization = \"Example Studio\";\n    metadata.attribution.roles = {\"creator\", \"editor\"};\n    // Specify the actual file creation time known to the host.\n    metadata.attribution.createdAt = actualFileCreationTime;\n    if (author->setMetadata(metadata, &error)) {\n        const QJsonObject fileMetadata = author->toJson(); // Excludes tokens and login sessions\n    }\n}\n",
       "closed": true
     },
     {
-      "id": "b000048",
-      "kind": "blank",
-      "start_line": 161,
-      "end_line": 161,
-      "raw": "\n"
-    },
-    {
-      "id": "b000049",
-      "kind": "paragraph",
-      "start_line": 162,
-      "end_line": 162,
-      "raw": "`fromIisaccAccount()` receives the account object, and `fromIisaccAppSession()` receives the `{account, session, ...}` app response. The latter also checks the app device and session time. `fromJson()` reads file author metadata with a specified version. All return errors with `std::nullopt` and value not included.\n"
-    },
-    {
-      "id": "b000050",
-      "kind": "blank",
-      "start_line": 163,
-      "end_line": 163,
-      "raw": "\n"
-    },
-    {
       "id": "b000051",
-      "kind": "paragraph",
-      "start_line": 164,
-      "end_line": 164,
-      "raw": "Specify token type, account subject, service origin, issue/expiration time, and token raw text at `AuthenticationToken::create()`. The created token is linked to the author object at `setAuthenticationToken()`. Only `secret()` returns the raw text, and `toJson()` and debug output do not include the raw text. `isWithinValidityWindow(at)` is a time range check and does not prove authentication success or access rights. iisacc .com app's token is in HttpOnly cookie, not JSON response, so the host's authentication layer must manage it separately.\n"
-    },
-    {
-      "id": "b000052",
-      "kind": "blank",
-      "start_line": 165,
-      "end_line": 165,
-      "raw": "\n"
-    },
-    {
-      "id": "b000053",
-      "kind": "paragraph",
-      "start_line": 166,
-      "end_line": 166,
-      "raw": "Field list, observed server files, validation conditions, and examples are in [file author contract](docs/FILE_AUTHOR_CONTRACT.md).\n"
-    },
-    {
-      "id": "b000054",
-      "kind": "blank",
-      "start_line": 167,
-      "end_line": 167,
-      "raw": "\n"
-    },
-    {
-      "id": "b000055",
-      "kind": "html",
-      "start_line": 168,
-      "end_line": 168,
-      "raw": "<a id=\"최초-편집자와-편집-참여자\"></a>\n"
-    },
-    {
-      "id": "b000056",
-      "kind": "blank",
-      "start_line": 169,
-      "end_line": 169,
-      "raw": "\n"
-    },
-    {
-      "id": "b000057",
-      "kind": "heading",
-      "start_line": 170,
-      "end_line": 170,
-      "raw": "### First editor and editing participants\n",
-      "level": 3,
-      "title": "First editor and editing participants"
-    },
-    {
-      "id": "b000058",
-      "kind": "blank",
-      "start_line": 171,
-      "end_line": 171,
-      "raw": "\n"
-    },
-    {
-      "id": "b000059",
-      "kind": "paragraph",
-      "start_line": 172,
-      "end_line": 172,
-      "raw": "The first successful `setAuthor()` fixes one first editor. Subsequently, the first appearing account is added once at the end of the participant list. Account distinction is a combination of service origin and `sub`, and changing display name or email does not create a new participant. The first editor is not duplicated in the participant list.\n"
-    },
-    {
-      "id": "b000060",
-      "kind": "blank",
-      "start_line": 173,
-      "end_line": 173,
-      "raw": "\n"
-    },
-    {
-      "id": "b000061",
-      "kind": "fenced_code",
-      "start_line": 174,
-      "end_line": 185,
-      "raw": "```cpp\niiFileProvider::Authorship history;\nhistory.setAuthor(firstAuthor, firstEditTime); // Host-provided FileAuthor and actual recording time\nhistory.setAuthor(collaborator, nextEditTime);\n\nconst std::optional<iiFileProvider::FileAuthor> original = history.firstEditor();\nconst QList<iiFileProvider::FileAuthor> participants = history.participants();\nhistory.clearActiveAuthor(); // Clears only the current editing context and retains the participant list.\n\nconst QByteArray metadata = history.dump(); // The host stores this in the file metadata.\nauto restored = iiFileProvider::Authorship::fromDump(metadata);\n```\n",
-      "language": "cpp",
-      "code": "iiFileProvider::Authorship history;\nhistory.setAuthor(firstAuthor, firstEditTime); // Host-provided FileAuthor and actual recording time\nhistory.setAuthor(collaborator, nextEditTime);\n\nconst std::optional<iiFileProvider::FileAuthor> original = history.firstEditor();\nconst QList<iiFileProvider::FileAuthor> participants = history.participants();\nhistory.clearActiveAuthor(); // Clears only the current editing context and retains the participant list.\n\nconst QByteArray metadata = history.dump(); // The host stores this in the file metadata.\nauto restored = iiFileProvider::Authorship::fromDump(metadata);\n",
-      "closed": true
-    },
-    {
-      "id": "b000062",
-      "kind": "blank",
-      "start_line": 186,
-      "end_line": 186,
-      "raw": "\n"
-    },
-    {
-      "id": "b000063",
-      "kind": "paragraph",
-      "start_line": 187,
-      "end_line": 187,
-      "raw": "Query results are copies without authentication tokens. APIs for deleting, resetting, or swapping roles in the list do not exist, and profile updates for the same account also preserve the first editor and participant order and initial contribution time. Up to 256 entries (including the first editor) and full metadata 2 MiB limit are reached, existing records are not deleted, and new registrations are atomically rejected. Lists filling up to the existing limit of schema 1 · 2 are also transformed while preserving full records. Files with only unspecified author changes have no first editor and an empty participant list.\n"
-    },
-    {
-      "id": "b000064",
       "kind": "blank",
       "start_line": 188,
       "end_line": 188,
       "raw": "\n"
     },
     {
-      "id": "b000065",
+      "id": "b000052",
       "kind": "paragraph",
       "start_line": 189,
       "end_line": 189,
-      "raw": "Save schema 3 stores the first editor key or null at `firstEditor`, subsequent participant key list at `participants`, each key's profile and contribution time at `authors`, and optional name and URL list at `links`. Schema 1 · 2 input reads preserving the existing list and revision and adding an empty link list. Consumers must rebuild with iiFileProvider 0.4.0 or higher headers and libraries. Shared library ABI identifier also changed to `0.4` as per link save member addition. Preservation contract applies to APIs using the same file's `Authorship` and save/restore paths, and is not a function to prevent external file tampering or replacement with separate empty values.\n"
+      "raw": "`fromIisaccAccount()` receives the account object, and `fromIisaccAppSession()` receives the `{account, session, ...}` app response. The latter also checks the app device and session time. `fromJson()` reads file author metadata with a specified version. All return errors with `std::nullopt` and value not included.\n"
     },
     {
-      "id": "b000066",
+      "id": "b000053",
       "kind": "blank",
       "start_line": 190,
       "end_line": 190,
       "raw": "\n"
     },
     {
-      "id": "b000067",
-      "kind": "html",
+      "id": "b000054",
+      "kind": "paragraph",
       "start_line": 191,
       "end_line": 191,
-      "raw": "<a id=\"이름과-url-파일-메타데이터\"></a>\n"
+      "raw": "Specify token type, account subject, service origin, issue/expiration time, and token raw text at `AuthenticationToken::create()`. The created token is linked to the author object at `setAuthenticationToken()`. Only `secret()` returns the raw text, and `toJson()` and debug output do not include the raw text. `isWithinValidityWindow(at)` is a time range check and does not prove authentication success or access rights. iisacc .com app's token is in HttpOnly cookie, not JSON response, so the host's authentication layer must manage it separately.\n"
     },
     {
-      "id": "b000068",
+      "id": "b000055",
       "kind": "blank",
       "start_line": 192,
       "end_line": 192,
       "raw": "\n"
     },
     {
-      "id": "b000069",
-      "kind": "heading",
+      "id": "b000056",
+      "kind": "paragraph",
       "start_line": 193,
       "end_line": 193,
-      "raw": "### Name and URL file metadata\n",
-      "level": 3,
-      "title": "Name and URL file metadata"
+      "raw": "Field list, observed server files, validation conditions, and examples are in [file author contract](docs/FILE_AUTHOR_CONTRACT.md).\n"
     },
     {
-      "id": "b000070",
+      "id": "b000057",
       "kind": "blank",
       "start_line": 194,
       "end_line": 194,
       "raw": "\n"
     },
     {
-      "id": "b000071",
-      "kind": "paragraph",
+      "id": "b000058",
+      "kind": "html",
       "start_line": 195,
       "end_line": 195,
-      "raw": "Create links with `FileLink::fromString(\"[Name|URL]\")` or `FileLink::create(name, QString/QUrl)` and pass as an additional argument during author registration. HTTP (S) specific restrictions do not exist, and Society address, local files, SMB · IPFS · URN ·app scheme, and relative URLs can be received. URLs received as strings preserve case and encoding original text and are queried with `urlText()`.\n"
+      "raw": "<a id=\"최초-편집자와-편집-참여자\"></a>\n"
     },
     {
-      "id": "b000072",
+      "id": "b000059",
       "kind": "blank",
       "start_line": 196,
       "end_line": 196,
       "raw": "\n"
     },
     {
-      "id": "b000073",
-      "kind": "fenced_code",
+      "id": "b000060",
+      "kind": "heading",
       "start_line": 197,
-      "end_line": 206,
-      "raw": "```cpp\nauto address = iiFileProvider::FileLink::fromString(\"[Society original|society:document-1]\");\nif (address) {\n    history.setAuthor(author, {*address}, actualEditTime);\n}\n// The entire file-link list can also be updated separately from author registration.\nhistory.setLinksFromStrings({\"[Original|file:///files/original.png]\", \"[Reference|../reference.svg]\"});\nconst auto fileLinks = history.links();\nconst auto metadata = history.dump();\n```\n",
-      "language": "cpp",
-      "code": "auto address = iiFileProvider::FileLink::fromString(\"[Society original|society:document-1]\");\nif (address) {\n    history.setAuthor(author, {*address}, actualEditTime);\n}\n// The entire file-link list can also be updated separately from author registration.\nhistory.setLinksFromStrings({\"[Original|file:///files/original.png]\", \"[Reference|../reference.svg]\"});\nconst auto fileLinks = history.links();\nconst auto metadata = history.dump();\n",
-      "closed": true
+      "end_line": 197,
+      "raw": "### First editor and editing participants\n",
+      "level": 3,
+      "title": "First editor and editing participants"
     },
     {
-      "id": "b000074",
+      "id": "b000061",
       "kind": "blank",
-      "start_line": 207,
-      "end_line": 207,
+      "start_line": 198,
+      "end_line": 198,
       "raw": "\n"
     },
     {
-      "id": "b000075",
+      "id": "b000062",
       "kind": "paragraph",
-      "start_line": 208,
-      "end_line": 208,
-      "raw": "Existing `setAuthor(author, at)` with omitted additional arguments maintains the link. Explicit empty link lists empty only URL metadata while maintaining the permanent editor list. Links do not automatically execute or query registered URLs. Supported formats, encodings, atomic updates, and version contracts are in the [file link document](docs/FILE_LINKS.md).\n"
+      "start_line": 199,
+      "end_line": 199,
+      "raw": "The first successful `setAuthor()` fixes one first editor. Subsequently, the first appearing account is added once at the end of the participant list. Account distinction is a combination of service origin and `sub`, and changing display name or email does not create a new participant. The first editor is not duplicated in the participant list.\n"
     },
     {
-      "id": "b000076",
+      "id": "b000063",
       "kind": "blank",
-      "start_line": 209,
-      "end_line": 209,
+      "start_line": 200,
+      "end_line": 200,
       "raw": "\n"
     },
     {
-      "id": "b000077",
-      "kind": "paragraph",
-      "start_line": 210,
-      "end_line": 210,
-      "raw": "The following bootstrap API is also maintained for compatibility with existing consumers.\n"
-    },
-    {
-      "id": "b000078",
-      "kind": "blank",
-      "start_line": 211,
-      "end_line": 211,
-      "raw": "\n"
-    },
-    {
-      "id": "b000079",
+      "id": "b000064",
       "kind": "fenced_code",
-      "start_line": 212,
-      "end_line": 216,
-      "raw": "```cpp\n#include <iiFileProvider.h>\n\nconst QString message = iiFileProvider::helloWorld();\n```\n",
+      "start_line": 201,
+      "end_line": 212,
+      "raw": "```cpp\niiFileProvider::Authorship history;\nhistory.setAuthor(firstAuthor, firstEditTime); // Host-provided FileAuthor and actual recording time\nhistory.setAuthor(collaborator, nextEditTime);\n\nconst std::optional<iiFileProvider::FileAuthor> original = history.firstEditor();\nconst QList<iiFileProvider::FileAuthor> participants = history.participants();\nhistory.clearActiveAuthor(); // Clears only the current editing context and retains the participant list.\n\nconst QByteArray metadata = history.dump(); // The host stores this in the file metadata.\nauto restored = iiFileProvider::Authorship::fromDump(metadata);\n```\n",
       "language": "cpp",
-      "code": "#include <iiFileProvider.h>\n\nconst QString message = iiFileProvider::helloWorld();\n",
+      "code": "iiFileProvider::Authorship history;\nhistory.setAuthor(firstAuthor, firstEditTime); // Host-provided FileAuthor and actual recording time\nhistory.setAuthor(collaborator, nextEditTime);\n\nconst std::optional<iiFileProvider::FileAuthor> original = history.firstEditor();\nconst QList<iiFileProvider::FileAuthor> participants = history.participants();\nhistory.clearActiveAuthor(); // Clears only the current editing context and retains the participant list.\n\nconst QByteArray metadata = history.dump(); // The host stores this in the file metadata.\nauto restored = iiFileProvider::Authorship::fromDump(metadata);\n",
       "closed": true
     },
     {
-      "id": "b000080",
+      "id": "b000065",
+      "kind": "blank",
+      "start_line": 213,
+      "end_line": 213,
+      "raw": "\n"
+    },
+    {
+      "id": "b000066",
+      "kind": "paragraph",
+      "start_line": 214,
+      "end_line": 214,
+      "raw": "Query results are copies without authentication tokens. APIs for deleting, resetting, or swapping roles in the list do not exist, and profile updates for the same account also preserve the first editor and participant order and initial contribution time. Up to 256 entries (including the first editor) and full metadata 2 MiB limit are reached, existing records are not deleted, and new registrations are atomically rejected. Lists filling up to the existing limit of schema 1 · 2 are also transformed while preserving full records. Files with only unspecified author changes have no first editor and an empty participant list.\n"
+    },
+    {
+      "id": "b000067",
+      "kind": "blank",
+      "start_line": 215,
+      "end_line": 215,
+      "raw": "\n"
+    },
+    {
+      "id": "b000068",
+      "kind": "paragraph",
+      "start_line": 216,
+      "end_line": 216,
+      "raw": "Save schema 3 stores the first editor key or null at `firstEditor`, subsequent participant key list at `participants`, each key's profile and contribution time at `authors`, and optional name and URL list at `links`. Schema 1 · 2 input reads preserving the existing list and revision and adding an empty link list. Consumers must rebuild with iiFileProvider 0.4.0 or higher headers and libraries. Shared library ABI identifier also changed to `0.4` as per link save member addition. Preservation contract applies to APIs using the same file's `Authorship` and save/restore paths, and is not a function to prevent external file tampering or replacement with separate empty values.\n"
+    },
+    {
+      "id": "b000069",
       "kind": "blank",
       "start_line": 217,
       "end_line": 217,
       "raw": "\n"
     },
     {
-      "id": "b000081",
-      "kind": "paragraph",
+      "id": "b000070",
+      "kind": "html",
       "start_line": 218,
       "end_line": 218,
-      "raw": "`[[nodiscard]] QString iiFileProvider::helloWorld()` returns `Hello world!` on every call. Public headers and implementation are placed together in the source root. The existing adapter uses Qt 6.8.3 Core. Native APIs use SQLite; Catalog also reuses the pinned JSON/utf8proc sources under `Native/third_party`. Qt usage and distribution conditions follow the installed Qt license.\n"
+      "raw": "<a id=\"이름과-url-파일-메타데이터\"></a>\n"
     },
     {
-      "id": "b000082",
+      "id": "b000071",
       "kind": "blank",
       "start_line": 219,
       "end_line": 219,
       "raw": "\n"
     },
     {
-      "id": "b000083",
-      "kind": "html",
+      "id": "b000072",
+      "kind": "heading",
       "start_line": 220,
       "end_line": 220,
-      "raw": "<a id=\"빌드-테스트-설치\"></a>\n"
+      "raw": "### Name and URL file metadata\n",
+      "level": 3,
+      "title": "Name and URL file metadata"
     },
     {
-      "id": "b000084",
+      "id": "b000073",
       "kind": "blank",
       "start_line": 221,
       "end_line": 221,
       "raw": "\n"
     },
     {
-      "id": "b000085",
-      "kind": "heading",
+      "id": "b000074",
+      "kind": "paragraph",
       "start_line": 222,
       "end_line": 222,
-      "raw": "## Build, test, install\n",
-      "level": 2,
-      "title": "Build, test, install"
+      "raw": "Create links with `FileLink::fromString(\"[Name|URL]\")` or `FileLink::create(name, QString/QUrl)` and pass as an additional argument during author registration. HTTP (S) specific restrictions do not exist, and Society address, local files, SMB · IPFS · URN ·app scheme, and relative URLs can be received. URLs received as strings preserve case and encoding original text and are queried with `urlText()`.\n"
     },
     {
-      "id": "b000086",
+      "id": "b000075",
       "kind": "blank",
       "start_line": 223,
       "end_line": 223,
       "raw": "\n"
     },
     {
-      "id": "b000087",
-      "kind": "paragraph",
+      "id": "b000076",
+      "kind": "fenced_code",
       "start_line": 224,
-      "end_line": 224,
-      "raw": "CMake 3.24+, a C++23 compiler and SQLite 3.27+ with FTS5 are required. The default legacy adapter additionally requires Qt 6.8.3 Core. Set `IIFILEPROVIDER_BUILD_QT_API=OFF` to build Catalog, Objects, Temporary and their native tools without Qt. Use `QT_PREFIX_PATH` to select Qt when running the installer.\n"
+      "end_line": 233,
+      "raw": "```cpp\nauto address = iiFileProvider::FileLink::fromString(\"[Society original|society:document-1]\");\nif (address) {\n    history.setAuthor(author, {*address}, actualEditTime);\n}\n// The entire file-link list can also be updated separately from author registration.\nhistory.setLinksFromStrings({\"[Original|file:///files/original.png]\", \"[Reference|../reference.svg]\"});\nconst auto fileLinks = history.links();\nconst auto metadata = history.dump();\n```\n",
+      "language": "cpp",
+      "code": "auto address = iiFileProvider::FileLink::fromString(\"[Society original|society:document-1]\");\nif (address) {\n    history.setAuthor(author, {*address}, actualEditTime);\n}\n// The entire file-link list can also be updated separately from author registration.\nhistory.setLinksFromStrings({\"[Original|file:///files/original.png]\", \"[Reference|../reference.svg]\"});\nconst auto fileLinks = history.links();\nconst auto metadata = history.dump();\n",
+      "closed": true
     },
     {
-      "id": "b000088",
+      "id": "b000077",
       "kind": "blank",
-      "start_line": 225,
-      "end_line": 225,
+      "start_line": 234,
+      "end_line": 234,
       "raw": "\n"
     },
     {
-      "id": "b000089",
+      "id": "b000078",
+      "kind": "paragraph",
+      "start_line": 235,
+      "end_line": 235,
+      "raw": "Existing `setAuthor(author, at)` with omitted additional arguments maintains the link. Explicit empty link lists empty only URL metadata while maintaining the permanent editor list. Links do not automatically execute or query registered URLs. Supported formats, encodings, atomic updates, and version contracts are in the [file link document](docs/FILE_LINKS.md).\n"
+    },
+    {
+      "id": "b000079",
+      "kind": "blank",
+      "start_line": 236,
+      "end_line": 236,
+      "raw": "\n"
+    },
+    {
+      "id": "b000080",
+      "kind": "paragraph",
+      "start_line": 237,
+      "end_line": 237,
+      "raw": "The following bootstrap API is also maintained for compatibility with existing consumers.\n"
+    },
+    {
+      "id": "b000081",
+      "kind": "blank",
+      "start_line": 238,
+      "end_line": 238,
+      "raw": "\n"
+    },
+    {
+      "id": "b000082",
       "kind": "fenced_code",
-      "start_line": 226,
-      "end_line": 228,
+      "start_line": 239,
+      "end_line": 243,
+      "raw": "```cpp\n#include <iiFileProvider.h>\n\nconst QString message = iiFileProvider::helloWorld();\n```\n",
+      "language": "cpp",
+      "code": "#include <iiFileProvider.h>\n\nconst QString message = iiFileProvider::helloWorld();\n",
+      "closed": true
+    },
+    {
+      "id": "b000083",
+      "kind": "blank",
+      "start_line": 244,
+      "end_line": 244,
+      "raw": "\n"
+    },
+    {
+      "id": "b000084",
+      "kind": "paragraph",
+      "start_line": 245,
+      "end_line": 245,
+      "raw": "`[[nodiscard]] QString iiFileProvider::helloWorld()` returns `Hello world!` on every call. Public headers and implementation are placed together in the source root. The existing adapter uses Qt 6.8.3 Core. Native APIs use SQLite; Catalog also reuses the pinned JSON/utf8proc sources under `Native/third_party`. Qt usage and distribution conditions follow the installed Qt license.\n"
+    },
+    {
+      "id": "b000085",
+      "kind": "blank",
+      "start_line": 246,
+      "end_line": 246,
+      "raw": "\n"
+    },
+    {
+      "id": "b000086",
+      "kind": "html",
+      "start_line": 247,
+      "end_line": 247,
+      "raw": "<a id=\"빌드-테스트-설치\"></a>\n"
+    },
+    {
+      "id": "b000087",
+      "kind": "blank",
+      "start_line": 248,
+      "end_line": 248,
+      "raw": "\n"
+    },
+    {
+      "id": "b000088",
+      "kind": "heading",
+      "start_line": 249,
+      "end_line": 249,
+      "raw": "## Build, test, install\n",
+      "level": 2,
+      "title": "Build, test, install"
+    },
+    {
+      "id": "b000089",
+      "kind": "blank",
+      "start_line": 250,
+      "end_line": 250,
+      "raw": "\n"
+    },
+    {
+      "id": "b000090",
+      "kind": "paragraph",
+      "start_line": 251,
+      "end_line": 251,
+      "raw": "CMake 3.24+, a C++23 compiler and SQLite 3.27+ with FTS5 are required. The default legacy adapter additionally requires Qt 6.8.3 Core. Set `IIFILEPROVIDER_BUILD_QT_API=OFF` to build Catalog, Objects, Temporary and their native tools without Qt. Use `QT_PREFIX_PATH` to select Qt when running the installer.\n"
+    },
+    {
+      "id": "b000091",
+      "kind": "blank",
+      "start_line": 252,
+      "end_line": 252,
+      "raw": "\n"
+    },
+    {
+      "id": "b000092",
+      "kind": "fenced_code",
+      "start_line": 253,
+      "end_line": 255,
       "raw": "```sh\n./install.sh\n```\n",
       "language": "sh",
       "code": "./install.sh\n",
       "closed": true
     },
     {
-      "id": "b000090",
-      "kind": "blank",
-      "start_line": 229,
-      "end_line": 229,
-      "raw": "\n"
-    },
-    {
-      "id": "b000091",
-      "kind": "paragraph",
-      "start_line": 230,
-      "end_line": 230,
-      "raw": "When configured as a standalone project, the default installation path is set, so the installation path of the parent project included via `add_subdirectory()` is maintained.\n"
-    },
-    {
-      "id": "b000092",
-      "kind": "blank",
-      "start_line": 231,
-      "end_line": 231,
-      "raw": "\n"
-    },
-    {
       "id": "b000093",
-      "kind": "paragraph",
-      "start_line": 232,
-      "end_line": 232,
-      "raw": "The script executes Release build and CTest from `build/`, installs to the default path `~/.local/SDK/iiFileProvider`, and builds and tests a separate executable that uses only the installed CMake package from `build/consumer/build/`. The bootstrap test checks return strings, C++23 compile settings, Qt 6.8.3 header version, and runtime version. The author contract test checks account mapping, detailed metadata round-trip, Unicode, invalid formats, session expiration, token binding, original exclusion, and atomic updates from both source and installed consumers. The `Authorship` test checks initial editor fixation, participant order, duplicate prevention, profile update, query copy, file restore after save, schema 1, 2 compatibility, invalid role reference, and record preservation on failure and limit exceedance from both sides. `FileLink` tests verify atomic recording of various schemes, relative addresses, string/JSON/file round-trips, encoding, additional arguments, link omission, clearing, and list preservation. Tests include native C++ contract executables and Python CLI/dependency checks registered with CTest. The installer also verifies separate Catalog and Objects consumers without loading Qt.\n"
+      "kind": "blank",
+      "start_line": 256,
+      "end_line": 256,
+      "raw": "\n"
     },
     {
       "id": "b000094",
-      "kind": "blank",
-      "start_line": 233,
-      "end_line": 233,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 257,
+      "end_line": 257,
+      "raw": "When configured as a standalone project, the default installation path is set, so the installation path of the parent project included via `add_subdirectory()` is maintained.\n"
     },
     {
       "id": "b000095",
-      "kind": "paragraph",
-      "start_line": 234,
-      "end_line": 234,
-      "raw": "The installer consumer configuration explicitly specifies the package directory of the current installation path, so changing `INSTALL_PREFIX` and re-running does not reuse the previous package cache.\n"
+      "kind": "blank",
+      "start_line": 258,
+      "end_line": 258,
+      "raw": "\n"
     },
     {
       "id": "b000096",
-      "kind": "blank",
-      "start_line": 235,
-      "end_line": 235,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 259,
+      "end_line": 259,
+      "raw": "The script executes Release build and CTest from `build/`, installs to the default path `~/.local/SDK/iiFileProvider`, and builds and tests a separate executable that uses only the installed CMake package from `build/consumer/build/`. The bootstrap test checks return strings, C++23 compile settings, Qt 6.8.3 header version, and runtime version. The author contract test checks account mapping, detailed metadata round-trip, Unicode, invalid formats, session expiration, token binding, original exclusion, and atomic updates from both source and installed consumers. The `Authorship` test checks initial editor fixation, participant order, duplicate prevention, profile update, query copy, file restore after save, schema 1, 2 compatibility, invalid role reference, and record preservation on failure and limit exceedance from both sides. `FileLink` tests verify atomic recording of various schemes, relative addresses, string/JSON/file round-trips, encoding, additional arguments, link omission, clearing, and list preservation. Tests include native C++ contract executables and Python CLI/dependency checks registered with CTest. The installer also verifies separate Catalog and Objects consumers without loading Qt.\n"
     },
     {
       "id": "b000097",
-      "kind": "paragraph",
-      "start_line": 236,
-      "end_line": 236,
-      "raw": "Settings are passed as environment variables instead of command-line arguments. `INSTALL_PREFIX` must be an absolute path, and `CMAKE_PREFIX_PATH` receives additional search paths separated by semicolons or colons. The number of parallel builds is specified as `CMAKE_BUILD_PARALLEL_LEVEL`, with a default of 2.\n"
-    },
-    {
-      "id": "b000098",
       "kind": "blank",
-      "start_line": 237,
-      "end_line": 237,
+      "start_line": 260,
+      "end_line": 260,
       "raw": "\n"
     },
     {
+      "id": "b000098",
+      "kind": "paragraph",
+      "start_line": 261,
+      "end_line": 261,
+      "raw": "The installer consumer configuration explicitly specifies the package directory of the current installation path, so changing `INSTALL_PREFIX` and re-running does not reuse the previous package cache.\n"
+    },
+    {
       "id": "b000099",
+      "kind": "blank",
+      "start_line": 262,
+      "end_line": 262,
+      "raw": "\n"
+    },
+    {
+      "id": "b000100",
+      "kind": "paragraph",
+      "start_line": 263,
+      "end_line": 263,
+      "raw": "Settings are passed as environment variables instead of command-line arguments. `INSTALL_PREFIX` must be an absolute path, and `CMAKE_PREFIX_PATH` receives additional search paths separated by semicolons or colons. The number of parallel builds is specified as `CMAKE_BUILD_PARALLEL_LEVEL`, with a default of 2.\n"
+    },
+    {
+      "id": "b000101",
+      "kind": "blank",
+      "start_line": 264,
+      "end_line": 264,
+      "raw": "\n"
+    },
+    {
+      "id": "b000102",
       "kind": "fenced_code",
-      "start_line": 238,
-      "end_line": 242,
+      "start_line": 265,
+      "end_line": 269,
       "raw": "```sh\nQT_PREFIX_PATH=\"/Volumes/Storage/Qt/6.8.3/macos\" \\\nINSTALL_PREFIX=\"$HOME/.local/SDK/iiFileProvider\" \\\n./install.sh\n```\n",
       "language": "sh",
       "code": "QT_PREFIX_PATH=\"/Volumes/Storage/Qt/6.8.3/macos\" \\\nINSTALL_PREFIX=\"$HOME/.local/SDK/iiFileProvider\" \\\n./install.sh\n",
       "closed": true
     },
     {
-      "id": "b000100",
-      "kind": "blank",
-      "start_line": 243,
-      "end_line": 243,
-      "raw": "\n"
-    },
-    {
-      "id": "b000101",
-      "kind": "paragraph",
-      "start_line": 244,
-      "end_line": 244,
-      "raw": "Even in manual execution, the build directory uses `build/`.\n"
-    },
-    {
-      "id": "b000102",
-      "kind": "blank",
-      "start_line": 245,
-      "end_line": 245,
-      "raw": "\n"
-    },
-    {
       "id": "b000103",
-      "kind": "fenced_code",
-      "start_line": 246,
-      "end_line": 256,
-      "raw": "```sh\ncmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \\\n  -DCMAKE_PREFIX_PATH=\"/Volumes/Storage/Qt/6.8.3/macos\"\ncmake --build build --config Release\nctest --test-dir build -C Release --output-on-failure\ncmake --install build --config Release\ncmake -S tests/consumer -B build/consumer/build -DCMAKE_BUILD_TYPE=Release \\\n  -DCMAKE_PREFIX_PATH=\"$HOME/.local/SDK/iiFileProvider;/Volumes/Storage/Qt/6.8.3/macos\"\ncmake --build build/consumer/build --config Release\nctest --test-dir build/consumer/build -C Release --output-on-failure\n```\n",
-      "language": "sh",
-      "code": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \\\n  -DCMAKE_PREFIX_PATH=\"/Volumes/Storage/Qt/6.8.3/macos\"\ncmake --build build --config Release\nctest --test-dir build -C Release --output-on-failure\ncmake --install build --config Release\ncmake -S tests/consumer -B build/consumer/build -DCMAKE_BUILD_TYPE=Release \\\n  -DCMAKE_PREFIX_PATH=\"$HOME/.local/SDK/iiFileProvider;/Volumes/Storage/Qt/6.8.3/macos\"\ncmake --build build/consumer/build --config Release\nctest --test-dir build/consumer/build -C Release --output-on-failure\n",
-      "closed": true
-    },
-    {
-      "id": "b000104",
-      "kind": "blank",
-      "start_line": 257,
-      "end_line": 257,
-      "raw": "\n"
-    },
-    {
-      "id": "b000105",
-      "kind": "html",
-      "start_line": 258,
-      "end_line": 258,
-      "raw": "<a id=\"설치-결과와-소비\"></a>\n"
-    },
-    {
-      "id": "b000106",
-      "kind": "blank",
-      "start_line": 259,
-      "end_line": 259,
-      "raw": "\n"
-    },
-    {
-      "id": "b000107",
-      "kind": "heading",
-      "start_line": 260,
-      "end_line": 260,
-      "raw": "## Installation results and consumption\n",
-      "level": 2,
-      "title": "Installation results and consumption"
-    },
-    {
-      "id": "b000108",
-      "kind": "blank",
-      "start_line": 261,
-      "end_line": 261,
-      "raw": "\n"
-    },
-    {
-      "id": "b000109",
-      "kind": "paragraph",
-      "start_line": 262,
-      "end_line": 262,
-      "raw": "The default installation path generates `include/` umbrella, author, file link, authentication token, and export header, `lib/` shared libraries, `lib/cmake/iiFileProvider/` CMake package, and `share/iiFileProvider/` README and contract documents. Private `src/API/JsonContract.h` is not installed. The Windows shared library executable is installed to `bin/`. Consumers are informed of C++20 and `Qt6::Core` link requirements. Qt is not bundled and copied, and the installed Qt runtime is required. The shared library installation RPATH includes the external library paths used in the link.\n"
-    },
-    {
-      "id": "b000110",
-      "kind": "blank",
-      "start_line": 263,
-      "end_line": 263,
-      "raw": "\n"
-    },
-    {
-      "id": "b000111",
-      "kind": "fenced_code",
-      "start_line": 264,
-      "end_line": 267,
-      "raw": "```cmake\nfind_package(iiFileProvider 0.5.0 CONFIG REQUIRED)\ntarget_link_libraries(my_app PRIVATE iiFileProvider::iiFileProvider)\n```\n",
-      "language": "cmake",
-      "code": "find_package(iiFileProvider 0.5.0 CONFIG REQUIRED)\ntarget_link_libraries(my_app PRIVATE iiFileProvider::iiFileProvider)\n",
-      "closed": true
-    },
-    {
-      "id": "b000112",
-      "kind": "blank",
-      "start_line": 268,
-      "end_line": 268,
-      "raw": "\n"
-    },
-    {
-      "id": "b000113",
-      "kind": "paragraph",
-      "start_line": 269,
-      "end_line": 269,
-      "raw": "Includes `CMAKE_PREFIX_PATH` installation path and SDK path at Qt. Provides only build, test, and installation, with no commit, remote upload, or deployment stages.\n"
-    },
-    {
-      "id": "b000114",
       "kind": "blank",
       "start_line": 270,
       "end_line": 270,
       "raw": "\n"
     },
     {
-      "id": "b000115",
-      "kind": "heading",
+      "id": "b000104",
+      "kind": "paragraph",
       "start_line": 271,
       "end_line": 271,
-      "raw": "## License\n",
-      "level": 2,
-      "title": "License"
+      "raw": "Even in manual execution, the build directory uses `build/`.\n"
     },
     {
-      "id": "b000116",
+      "id": "b000105",
       "kind": "blank",
       "start_line": 272,
       "end_line": 272,
       "raw": "\n"
     },
     {
-      "id": "b000117",
-      "kind": "paragraph",
+      "id": "b000106",
+      "kind": "fenced_code",
       "start_line": 273,
-      "end_line": 273,
-      "raw": "SPDX-License-Identifier: Apache-2.0\n"
-    },
-    {
-      "id": "b000118",
-      "kind": "blank",
-      "start_line": 274,
-      "end_line": 274,
-      "raw": "\n"
-    },
-    {
-      "id": "b000119",
-      "kind": "paragraph",
-      "start_line": 275,
-      "end_line": 275,
-      "raw": "Self-written code and documents of iiFileProvider are distributed under the Apache License 2.0. The full terms follow [LICENSE](LICENSE).\n"
-    },
-    {
-      "id": "b000120",
-      "kind": "blank",
-      "start_line": 276,
-      "end_line": 276,
-      "raw": "\n"
-    },
-    {
-      "id": "b000121",
-      "kind": "paragraph",
-      "start_line": 277,
-      "end_line": 277,
-      "raw": "External libraries including Qt and third-party code with separate notices maintain their own licenses. This project's license declaration does not replace the corresponding third-party license.\n"
-    },
-    {
-      "id": "b000122",
-      "kind": "blank",
-      "start_line": 278,
-      "end_line": 278,
-      "raw": "\n"
-    },
-    {
-      "id": "b000123",
-      "kind": "html",
-      "start_line": 279,
-      "end_line": 279,
-      "raw": "<a id=\"계정-프로필-동기화\"></a>\n"
-    },
-    {
-      "id": "b000124",
-      "kind": "blank",
-      "start_line": 280,
-      "end_line": 280,
-      "raw": "\n"
-    },
-    {
-      "id": "b000125",
-      "kind": "heading",
-      "start_line": 281,
-      "end_line": 281,
-      "raw": "## Account profile synchronization\n",
-      "level": 2,
-      "title": "Account profile synchronization"
-    },
-    {
-      "id": "b000126",
-      "kind": "blank",
-      "start_line": 282,
-      "end_line": 282,
-      "raw": "\n"
-    },
-    {
-      "id": "b000127",
-      "kind": "paragraph",
-      "start_line": 283,
       "end_line": 283,
-      "raw": "`fromIisaccAccount()` and `fromIisaccAppSession()` reflect iisacc.com's `account.authorDetails` to the file author's `metadata().details`. `toIisaccProfileUpdate()` explicitly exports only the display name allowed by the web service and the author profile. Authentication tokens and per-file ownership information are not included in the account update.\n"
+      "raw": "```sh\ncmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \\\n  -DCMAKE_PREFIX_PATH=\"/Volumes/Storage/Qt/6.8.3/macos\"\ncmake --build build --config Release\nctest --test-dir build -C Release --output-on-failure\ncmake --install build --config Release\ncmake -S tests/consumer -B build/consumer/build -DCMAKE_BUILD_TYPE=Release \\\n  -DCMAKE_PREFIX_PATH=\"$HOME/.local/SDK/iiFileProvider;/Volumes/Storage/Qt/6.8.3/macos\"\ncmake --build build/consumer/build --config Release\nctest --test-dir build/consumer/build -C Release --output-on-failure\n```\n",
+      "language": "sh",
+      "code": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \\\n  -DCMAKE_PREFIX_PATH=\"/Volumes/Storage/Qt/6.8.3/macos\"\ncmake --build build --config Release\nctest --test-dir build -C Release --output-on-failure\ncmake --install build --config Release\ncmake -S tests/consumer -B build/consumer/build -DCMAKE_BUILD_TYPE=Release \\\n  -DCMAKE_PREFIX_PATH=\"$HOME/.local/SDK/iiFileProvider;/Volumes/Storage/Qt/6.8.3/macos\"\ncmake --build build/consumer/build --config Release\nctest --test-dir build/consumer/build -C Release --output-on-failure\n",
+      "closed": true
     },
     {
-      "id": "b000128",
+      "id": "b000107",
       "kind": "blank",
       "start_line": 284,
       "end_line": 284,
       "raw": "\n"
     },
     {
-      "id": "b000129",
-      "kind": "fenced_code",
+      "id": "b000108",
+      "kind": "html",
       "start_line": 285,
+      "end_line": 285,
+      "raw": "<a id=\"설치-결과와-소비\"></a>\n"
+    },
+    {
+      "id": "b000109",
+      "kind": "blank",
+      "start_line": 286,
+      "end_line": 286,
+      "raw": "\n"
+    },
+    {
+      "id": "b000110",
+      "kind": "heading",
+      "start_line": 287,
+      "end_line": 287,
+      "raw": "## Installation results and consumption\n",
+      "level": 2,
+      "title": "Installation results and consumption"
+    },
+    {
+      "id": "b000111",
+      "kind": "blank",
+      "start_line": 288,
       "end_line": 288,
-      "raw": "```cpp\nconst auto update = author->toIisaccProfileUpdate();\n// The host authenticates and sends update as variables.input of the updateAccountAuthor GraphQL mutation.\n```\n",
-      "language": "cpp",
-      "code": "const auto update = author->toIisaccProfileUpdate();\n// The host authenticates and sends update as variables.input of the updateAccountAuthor GraphQL mutation.\n",
+      "raw": "\n"
+    },
+    {
+      "id": "b000112",
+      "kind": "paragraph",
+      "start_line": 289,
+      "end_line": 289,
+      "raw": "The default installation path generates `include/` umbrella, author, file link, authentication token, and export header, `lib/` shared libraries, `lib/cmake/iiFileProvider/` CMake package, and `share/iiFileProvider/` README and contract documents. Private `src/API/JsonContract.h` is not installed. The Windows shared library executable is installed to `bin/`. Consumers are informed of C++20 and `Qt6::Core` link requirements. Qt is not bundled and copied, and the installed Qt runtime is required. The shared library installation RPATH includes the external library paths used in the link.\n"
+    },
+    {
+      "id": "b000113",
+      "kind": "blank",
+      "start_line": 290,
+      "end_line": 290,
+      "raw": "\n"
+    },
+    {
+      "id": "b000114",
+      "kind": "fenced_code",
+      "start_line": 291,
+      "end_line": 294,
+      "raw": "```cmake\nfind_package(iiFileProvider 0.5.0 CONFIG REQUIRED)\ntarget_link_libraries(my_app PRIVATE iiFileProvider::iiFileProvider)\n```\n",
+      "language": "cmake",
+      "code": "find_package(iiFileProvider 0.5.0 CONFIG REQUIRED)\ntarget_link_libraries(my_app PRIVATE iiFileProvider::iiFileProvider)\n",
       "closed": true
     },
     {
-      "id": "b000130",
+      "id": "b000115",
       "kind": "blank",
-      "start_line": 289,
-      "end_line": 289,
-      "raw": "\n"
-    },
-    {
-      "id": "b000131",
-      "kind": "paragraph",
-      "start_line": 290,
-      "end_line": 291,
-      "raw": "The account-side model and API are the service's `docs/ACCOUNT_AUTHORS.md`, and the file model is\nDefined in [FILE_AUTHOR_CONTRACT.md](docs/FILE_AUTHOR_CONTRACT.md).\n"
-    },
-    {
-      "id": "b000132",
-      "kind": "blank",
-      "start_line": 292,
-      "end_line": 292,
-      "raw": "\n"
-    },
-    {
-      "id": "b000133",
-      "kind": "html",
-      "start_line": 293,
-      "end_line": 293,
-      "raw": "<a id=\"파일-crud\"></a>\n"
-    },
-    {
-      "id": "b000134",
-      "kind": "blank",
-      "start_line": 294,
-      "end_line": 294,
-      "raw": "\n"
-    },
-    {
-      "id": "b000135",
-      "kind": "heading",
       "start_line": 295,
       "end_line": 295,
-      "raw": "## File CRUD\n",
-      "level": 2,
-      "title": "File CRUD"
+      "raw": "\n"
     },
     {
-      "id": "b000136",
-      "kind": "blank",
+      "id": "b000116",
+      "kind": "paragraph",
       "start_line": 296,
       "end_line": 296,
-      "raw": "\n"
+      "raw": "Includes `CMAKE_PREFIX_PATH` installation path and SDK path at Qt. Provides only build, test, and installation, with no commit, remote upload, or deployment stages.\n"
     },
     {
-      "id": "b000137",
-      "kind": "paragraph",
+      "id": "b000117",
+      "kind": "blank",
       "start_line": 297,
       "end_line": 297,
-      "raw": "Since 0.5, this SDK owns file creation, reading, updating, deletion, and SQLite storage transactions. It does not reference other iisacc SDKs and takes bytes, streams, and schemas as input. It follows the [complete contract](docs/FILE_CRUD.md). The ABI of the existing 0.4 value types is retained.\n"
+      "raw": "\n"
     },
     {
-      "id": "b000138",
-      "kind": "blank",
+      "id": "b000118",
+      "kind": "heading",
       "start_line": 298,
       "end_line": 298,
-      "raw": "\n"
+      "raw": "## License\n",
+      "level": 2,
+      "title": "License"
     },
     {
-      "id": "b000139",
-      "kind": "heading",
+      "id": "b000119",
+      "kind": "blank",
       "start_line": 299,
       "end_line": 299,
-      "raw": "## Source layout\n",
-      "level": 2,
-      "title": "Source layout"
-    },
-    {
-      "id": "b000140",
-      "kind": "blank",
-      "start_line": 300,
-      "end_line": 300,
       "raw": "\n"
     },
     {
-      "id": "b000141",
+      "id": "b000120",
       "kind": "paragraph",
+      "start_line": 300,
+      "end_line": 300,
+      "raw": "SPDX-License-Identifier: Apache-2.0\n"
+    },
+    {
+      "id": "b000121",
+      "kind": "blank",
       "start_line": 301,
       "end_line": 301,
-      "raw": "Implementation files and their headers live together under `src/`. Existing feature and platform subdirectories retain their responsibilities. Build configuration, tests, documentation, resources, and maintenance scripts remain at the project root. Configure and build using the repository-local `build/` directory.\n"
+      "raw": "\n"
     },
     {
-      "id": "b000142",
-      "kind": "blank",
+      "id": "b000122",
+      "kind": "paragraph",
       "start_line": 302,
-      "end_line": 303,
-      "raw": "\n\n"
+      "end_line": 302,
+      "raw": "Self-written code and documents of iiFileProvider are distributed under the Apache License 2.0. The full terms follow [LICENSE](LICENSE).\n"
     },
     {
-      "id": "b000143",
-      "kind": "heading",
+      "id": "b000123",
+      "kind": "blank",
+      "start_line": 303,
+      "end_line": 303,
+      "raw": "\n"
+    },
+    {
+      "id": "b000124",
+      "kind": "paragraph",
       "start_line": 304,
       "end_line": 304,
-      "raw": "## Standard C++23 native component\n",
-      "level": 2,
-      "title": "Standard C++23 native component"
+      "raw": "External libraries including Qt and third-party code with separate notices maintain their own licenses. This project's license declaration does not replace the corresponding third-party license.\n"
     },
     {
-      "id": "b000144",
+      "id": "b000125",
       "kind": "blank",
       "start_line": 305,
       "end_line": 305,
       "raw": "\n"
     },
     {
-      "id": "b000145",
-      "kind": "paragraph",
+      "id": "b000126",
+      "kind": "html",
       "start_line": 306,
-      "end_line": 310,
-      "raw": "`Native/` provides the independent `iiFileProviderNative` package and\n`iiFileProvider::Native` target for standard strings/maps, file access, staged\npublication, scoped temporary directories and compatible author metadata.\nIt can be configured directly into `build/native` without loading Qt or the\nlegacy provider package. See [the Native component](Native/README.md).\n"
+      "end_line": 306,
+      "raw": "<a id=\"계정-프로필-동기화\"></a>\n"
     },
     {
-      "id": "b000146",
+      "id": "b000127",
+      "kind": "blank",
+      "start_line": 307,
+      "end_line": 307,
+      "raw": "\n"
+    },
+    {
+      "id": "b000128",
+      "kind": "heading",
+      "start_line": 308,
+      "end_line": 308,
+      "raw": "## Account profile synchronization\n",
+      "level": 2,
+      "title": "Account profile synchronization"
+    },
+    {
+      "id": "b000129",
+      "kind": "blank",
+      "start_line": 309,
+      "end_line": 309,
+      "raw": "\n"
+    },
+    {
+      "id": "b000130",
+      "kind": "paragraph",
+      "start_line": 310,
+      "end_line": 310,
+      "raw": "`fromIisaccAccount()` and `fromIisaccAppSession()` reflect iisacc.com's `account.authorDetails` to the file author's `metadata().details`. `toIisaccProfileUpdate()` explicitly exports only the display name allowed by the web service and the author profile. Authentication tokens and per-file ownership information are not included in the account update.\n"
+    },
+    {
+      "id": "b000131",
       "kind": "blank",
       "start_line": 311,
       "end_line": 311,
       "raw": "\n"
     },
     {
-      "id": "b000147",
-      "kind": "heading",
+      "id": "b000132",
+      "kind": "fenced_code",
       "start_line": 312,
-      "end_line": 312,
-      "raw": "## Workspace file creation ownership\n",
-      "level": 2,
-      "title": "Workspace file creation ownership"
+      "end_line": 315,
+      "raw": "```cpp\nconst auto update = author->toIisaccProfileUpdate();\n// The host authenticates and sends update as variables.input of the updateAccountAuthor GraphQL mutation.\n```\n",
+      "language": "cpp",
+      "code": "const auto update = author->toIisaccProfileUpdate();\n// The host authenticates and sends update as variables.input of the updateAccountAuthor GraphQL mutation.\n",
+      "closed": true
     },
     {
-      "id": "b000148",
+      "id": "b000133",
       "kind": "blank",
-      "start_line": 313,
-      "end_line": 313,
+      "start_line": 316,
+      "end_line": 316,
       "raw": "\n"
     },
     {
-      "id": "b000149",
+      "id": "b000134",
       "kind": "paragraph",
-      "start_line": 314,
-      "end_line": 321,
-      "raw": "Application and SDK file factories, including AI model workers, use the native,\nQt-device, Python C ABI, Swift and Android adapters described in\n[FILE_OWNERSHIP.md](docs/FILE_OWNERSHIP.md). Native consumers use\n`find_package(iiFileProviderNative 0.6 CONFIG REQUIRED)` and\n`iiFileProvider::Native`; they import no Qt runtime. The workspace audit is\n`python3 tools/audit_file_creation.py --check`.\nThe [migration validation](docs/FILE_CREATION_VALIDATION.md) records source,\ninstalled-package, AI worker and platform compilation evidence and its limits.\n"
+      "start_line": 317,
+      "end_line": 318,
+      "raw": "The account-side model and API are the service's `docs/ACCOUNT_AUTHORS.md`, and the file model is\nDefined in [FILE_AUTHOR_CONTRACT.md](docs/FILE_AUTHOR_CONTRACT.md).\n"
     },
     {
-      "id": "b000150",
+      "id": "b000135",
+      "kind": "blank",
+      "start_line": 319,
+      "end_line": 319,
+      "raw": "\n"
+    },
+    {
+      "id": "b000136",
+      "kind": "html",
+      "start_line": 320,
+      "end_line": 320,
+      "raw": "<a id=\"파일-crud\"></a>\n"
+    },
+    {
+      "id": "b000137",
+      "kind": "blank",
+      "start_line": 321,
+      "end_line": 321,
+      "raw": "\n"
+    },
+    {
+      "id": "b000138",
       "kind": "heading",
       "start_line": 322,
       "end_line": 322,
-      "raw": "## Coordinated GUI file reads\n",
+      "raw": "## File CRUD\n",
       "level": 2,
-      "title": "Coordinated GUI file reads"
+      "title": "File CRUD"
     },
     {
-      "id": "b000151",
+      "id": "b000139",
       "kind": "blank",
       "start_line": 323,
       "end_line": 323,
       "raw": "\n"
     },
     {
-      "id": "b000152",
+      "id": "b000140",
       "kind": "paragraph",
       "start_line": 324,
-      "end_line": 330,
-      "raw": "The 0.8.0 Qt value/device adapter requires Native 0.10.0. `File::read` and\n`readPrefix` hold one native source access scope for each complete payload read.\n`openRead` retains the same `QIODevice` API and uses a provider-owned native device that\ncoordinates actual open/read/seek/close operations with native document writers.\nIdle open devices retain identity without retaining an access lock. Public file\nand device layouts are unchanged. Source access supplements the file format's\noperating-system locks; the native implementation has no Qt dependency.\n"
+      "end_line": 324,
+      "raw": "Since 0.5, this SDK owns file creation, reading, updating, deletion, and SQLite storage transactions. It does not reference other iisacc SDKs and takes bytes, streams, and schemas as input. It follows the [complete contract](docs/FILE_CRUD.md). The ABI of the existing 0.4 value types is retained.\n"
     },
     {
-      "id": "b000153",
+      "id": "b000141",
       "kind": "blank",
-      "start_line": 331,
-      "end_line": 331,
+      "start_line": 325,
+      "end_line": 325,
       "raw": "\n"
     },
     {
-      "id": "b000154",
+      "id": "b000142",
+      "kind": "heading",
+      "start_line": 326,
+      "end_line": 326,
+      "raw": "## Source layout\n",
+      "level": 2,
+      "title": "Source layout"
+    },
+    {
+      "id": "b000143",
+      "kind": "blank",
+      "start_line": 327,
+      "end_line": 327,
+      "raw": "\n"
+    },
+    {
+      "id": "b000144",
       "kind": "paragraph",
+      "start_line": 328,
+      "end_line": 328,
+      "raw": "Implementation files and their headers live together under `src/`. Existing feature and platform subdirectories retain their responsibilities. Build configuration, tests, documentation, resources, and maintenance scripts remain at the project root. Configure and build using the repository-local `build/` directory.\n"
+    },
+    {
+      "id": "b000145",
+      "kind": "blank",
+      "start_line": 329,
+      "end_line": 329,
+      "raw": "\n"
+    },
+    {
+      "id": "b000146",
+      "kind": "blank",
+      "start_line": 330,
+      "end_line": 330,
+      "raw": "\n"
+    },
+    {
+      "id": "b000147",
+      "kind": "heading",
+      "start_line": 331,
+      "end_line": 331,
+      "raw": "## Standard C++23 native component\n",
+      "level": 2,
+      "title": "Standard C++23 native component"
+    },
+    {
+      "id": "b000148",
+      "kind": "blank",
       "start_line": 332,
-      "end_line": 334,
-      "raw": "`iiFileProvider.source_access` verifies blocked reads and descriptor closure while\nanother thread owns the source, retained prefix/content behavior, and presentation\ncompletion while an idle device remains open.\n"
+      "end_line": 332,
+      "raw": "\n"
+    },
+    {
+      "id": "b000149",
+      "kind": "paragraph",
+      "start_line": 333,
+      "end_line": 337,
+      "raw": "`Native/` provides the independent `iiFileProviderNative` package and\n`iiFileProvider::Native` target for standard strings/maps, file access, staged\npublication, scoped temporary directories and compatible author metadata.\nIt can be configured directly into `build/native` without loading Qt or the\nlegacy provider package. See [the Native component](Native/README.md).\n"
+    },
+    {
+      "id": "b000150",
+      "kind": "blank",
+      "start_line": 338,
+      "end_line": 338,
+      "raw": "\n"
+    },
+    {
+      "id": "b000151",
+      "kind": "heading",
+      "start_line": 339,
+      "end_line": 339,
+      "raw": "## Workspace file creation ownership\n",
+      "level": 2,
+      "title": "Workspace file creation ownership"
+    },
+    {
+      "id": "b000152",
+      "kind": "blank",
+      "start_line": 340,
+      "end_line": 340,
+      "raw": "\n"
+    },
+    {
+      "id": "b000153",
+      "kind": "paragraph",
+      "start_line": 341,
+      "end_line": 348,
+      "raw": "Application and SDK file factories, including AI model workers, use the native,\nQt-device, Python C ABI, Swift and Android adapters described in\n[FILE_OWNERSHIP.md](docs/FILE_OWNERSHIP.md). Native consumers use\n`find_package(iiFileProviderNative 0.6 CONFIG REQUIRED)` and\n`iiFileProvider::Native`; they import no Qt runtime. The workspace audit is\n`python3 tools/audit_file_creation.py --check`.\nThe [migration validation](docs/FILE_CREATION_VALIDATION.md) records source,\ninstalled-package, AI worker and platform compilation evidence and its limits.\n"
+    },
+    {
+      "id": "b000154",
+      "kind": "heading",
+      "start_line": 349,
+      "end_line": 349,
+      "raw": "## Coordinated GUI file reads\n",
+      "level": 2,
+      "title": "Coordinated GUI file reads"
     },
     {
       "id": "b000155",
       "kind": "blank",
-      "start_line": 335,
-      "end_line": 335,
+      "start_line": 350,
+      "end_line": 350,
       "raw": "\n"
     },
     {
       "id": "b000156",
-      "kind": "heading",
-      "start_line": 336,
-      "end_line": 336,
-      "raw": "## Source header layout\n",
-      "level": 2,
-      "title": "Source header layout"
+      "kind": "paragraph",
+      "start_line": 351,
+      "end_line": 357,
+      "raw": "The 0.8.0 Qt value/device adapter requires Native 0.10.0. `File::read` and\n`readPrefix` hold one native source access scope for each complete payload read.\n`openRead` retains the same `QIODevice` API and uses a provider-owned native device that\ncoordinates actual open/read/seek/close operations with native document writers.\nIdle open devices retain identity without retaining an access lock. Public file\nand device layouts are unchanged. Source access supplements the file format's\noperating-system locks; the native implementation has no Qt dependency.\n"
     },
     {
       "id": "b000157",
       "kind": "blank",
-      "start_line": 337,
-      "end_line": 337,
+      "start_line": 358,
+      "end_line": 358,
       "raw": "\n"
     },
     {
       "id": "b000158",
       "kind": "paragraph",
-      "start_line": 338,
-      "end_line": 342,
-      "raw": "The native file compatibility API headers live next to their implementation in `Compatibility/src/`.\nThere is no separate authored `include/` tree. Existing public `#include` names\nand exported CMake targets are unchanged; installation still places only public\nheaders in the package include directory. Generated export headers belong to\n`build/`, not to the authored source tree.\n"
+      "start_line": 359,
+      "end_line": 361,
+      "raw": "`iiFileProvider.source_access` verifies blocked reads and descriptor closure while\nanother thread owns the source, retained prefix/content behavior, and presentation\ncompletion while an idle device remains open.\n"
     },
     {
       "id": "b000159",
       "kind": "blank",
-      "start_line": 343,
-      "end_line": 343,
+      "start_line": 362,
+      "end_line": 362,
       "raw": "\n"
     },
     {
       "id": "b000160",
-      "kind": "paragraph",
-      "start_line": 344,
-      "end_line": 346,
-      "raw": "Validate this layout from the SDK workspace with\n`python3 -B tests/test_source_header_layout.py`. Reconfigure, build, run CTest,\nand verify a staged installed consumer after changing source/header paths.\n"
+      "kind": "heading",
+      "start_line": 363,
+      "end_line": 363,
+      "raw": "## Source header layout\n",
+      "level": 2,
+      "title": "Source header layout"
     },
     {
       "id": "b000161",
       "kind": "blank",
-      "start_line": 347,
-      "end_line": 347,
+      "start_line": 364,
+      "end_line": 364,
       "raw": "\n"
     },
     {
       "id": "b000162",
       "kind": "paragraph",
-      "start_line": 348,
-      "end_line": 348,
-      "raw": "Source and adjacent headers are grouped by responsibility under `src/` and `Native/src/`; installed header names and targets remain stable. See [source layout](docs/SourceLayout.md).\n"
+      "start_line": 365,
+      "end_line": 369,
+      "raw": "The native file compatibility API headers live next to their implementation in `Compatibility/src/`.\nThere is no separate authored `include/` tree. Existing public `#include` names\nand exported CMake targets are unchanged; installation still places only public\nheaders in the package include directory. Generated export headers belong to\n`build/`, not to the authored source tree.\n"
     },
     {
       "id": "b000163",
       "kind": "blank",
-      "start_line": 349,
-      "end_line": 349,
+      "start_line": 370,
+      "end_line": 370,
       "raw": "\n"
     },
     {
       "id": "b000164",
-      "kind": "html",
-      "start_line": 350,
-      "end_line": 350,
-      "raw": "<!-- workspace-docs:readme:start -->\n"
+      "kind": "paragraph",
+      "start_line": 371,
+      "end_line": 373,
+      "raw": "Validate this layout from the SDK workspace with\n`python3 -B tests/test_source_header_layout.py`. Reconfigure, build, run CTest,\nand verify a staged installed consumer after changing source/header paths.\n"
     },
     {
       "id": "b000165",
+      "kind": "blank",
+      "start_line": 374,
+      "end_line": 374,
+      "raw": "\n"
+    },
+    {
+      "id": "b000166",
+      "kind": "paragraph",
+      "start_line": 375,
+      "end_line": 375,
+      "raw": "Source and adjacent headers are grouped by responsibility under `src/` and `Native/src/`; installed header names and targets remain stable. See [source layout](docs/SourceLayout.md).\n"
+    },
+    {
+      "id": "b000167",
+      "kind": "blank",
+      "start_line": 376,
+      "end_line": 376,
+      "raw": "\n"
+    },
+    {
+      "id": "b000168",
+      "kind": "html",
+      "start_line": 377,
+      "end_line": 377,
+      "raw": "<!-- workspace-docs:readme:start -->\n"
+    },
+    {
+      "id": "b000169",
       "kind": "heading",
-      "start_line": 351,
-      "end_line": 351,
+      "start_line": 378,
+      "end_line": 378,
       "raw": "## Documentation entry points\n",
       "level": 2,
       "title": "Documentation entry points"
     },
     {
-      "id": "b000166",
+      "id": "b000170",
       "kind": "blank",
-      "start_line": 352,
-      "end_line": 352,
+      "start_line": 379,
+      "end_line": 379,
       "raw": "\n"
     },
     {
-      "id": "b000167",
+      "id": "b000171",
       "kind": "list",
-      "start_line": 353,
-      "end_line": 356,
+      "start_line": 380,
+      "end_line": 383,
       "raw": "- Human overview: this English `README.md`.\n- Agent instructions: [AGENT.md](AGENT.md).\n- Human documentation: [documentation index](docs/README.md).\n- Structured agent documentation: [agent index](docs/agent-index.json).\n",
       "items": [
         {
@@ -1273,33 +1301,33 @@
       ]
     },
     {
-      "id": "b000168",
+      "id": "b000172",
       "kind": "blank",
-      "start_line": 357,
-      "end_line": 357,
+      "start_line": 384,
+      "end_line": 384,
       "raw": "\n"
     },
     {
-      "id": "b000169",
+      "id": "b000173",
       "kind": "heading",
-      "start_line": 358,
-      "end_line": 358,
+      "start_line": 385,
+      "end_line": 385,
       "raw": "### Child projects\n",
       "level": 3,
       "title": "Child projects"
     },
     {
-      "id": "b000170",
+      "id": "b000174",
       "kind": "blank",
-      "start_line": 359,
-      "end_line": 359,
+      "start_line": 386,
+      "end_line": 386,
       "raw": "\n"
     },
     {
-      "id": "b000171",
+      "id": "b000175",
       "kind": "list",
-      "start_line": 360,
-      "end_line": 362,
+      "start_line": 387,
+      "end_line": 389,
       "raw": "- [`SDK/iiFileProvider/Compatibility`](Compatibility/README.md)\n- [`SDK/iiFileProvider/example/CoreIO`](example/CoreIO/README.md)\n- [`SDK/iiFileProvider/Native`](Native/README.md)\n",
       "items": [
         {
@@ -1320,41 +1348,482 @@
       ]
     },
     {
-      "id": "b000172",
+      "id": "b000176",
       "kind": "html",
-      "start_line": 363,
-      "end_line": 363,
+      "start_line": 390,
+      "end_line": 390,
       "raw": "<!-- workspace-docs:readme:end -->\n"
     },
     {
-      "id": "b000173",
+      "id": "b000177",
       "kind": "blank",
-      "start_line": 364,
-      "end_line": 364,
+      "start_line": 391,
+      "end_line": 391,
       "raw": "\n"
     },
     {
-      "id": "b000174",
+      "id": "b000178",
       "kind": "heading",
-      "start_line": 365,
-      "end_line": 365,
+      "start_line": 392,
+      "end_line": 392,
       "raw": "## Explicit document workflows\n",
       "level": 2,
       "title": "Explicit document workflows"
     },
     {
-      "id": "b000175",
+      "id": "b000179",
       "kind": "blank",
-      "start_line": 366,
-      "end_line": 366,
+      "start_line": 393,
+      "end_line": 393,
       "raw": "\n"
     },
     {
-      "id": "b000176",
+      "id": "b000180",
       "kind": "paragraph",
-      "start_line": 367,
-      "end_line": 371,
+      "start_line": 394,
+      "end_line": 398,
       "raw": "The optional native document workflow API provides separate save/export naming,\nscoped document access and cooperative locks, chunked writes, atomic commits,\nlinked-asset probes and raw or versioned preset storage. C++ and Python callers\nsupply paths, handles, limits and a native library explicitly. See\n[document workflow contracts](docs/DOCUMENT_WORKFLOWS.md).\n"
+    },
+    {
+      "id": "b000181",
+      "kind": "blank",
+      "start_line": 399,
+      "end_line": 399,
+      "raw": "\n"
+    },
+    {
+      "id": "b000182",
+      "kind": "thematic_break",
+      "start_line": 400,
+      "end_line": 400,
+      "raw": "---\n"
+    },
+    {
+      "kind": "html",
+      "start_line": 401,
+      "end_line": 401,
+      "raw": "<!-- 수정: Codex (GPT-6) · 2026-12-17 00:57 KST · Update the bundled SQLite and shared-runtime contract. -->\n",
+      "id": "b000183"
+    },
+    {
+      "kind": "html",
+      "start_line": 402,
+      "end_line": 402,
+      "raw": "<!-- ## 작성·변경 기록 -->\n",
+      "id": "b000184"
+    },
+    {
+      "kind": "html",
+      "start_line": 403,
+      "end_line": 403,
+      "raw": "<!-- - 변경: Codex | 2026-12-17T00:57:28+09:00 | Update bundled SQLite provenance and Apple shared-runtime behavior. -->\n",
+      "id": "b000185"
+    },
+    {
+      "id": "b000186",
+      "kind": "blank",
+      "start_line": 404,
+      "end_line": 404,
+      "raw": "\n"
+    },
+    {
+      "id": "b000187",
+      "kind": "thematic_break",
+      "start_line": 405,
+      "end_line": 405,
+      "raw": "---\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 406,
+      "end_line": 406,
+      "raw": "수정: Codex (GPT-6) · 2026-12-17 02:50 KST · Windows 공유 SQLite와 별도 Qt 드라이버 확인 조건을 반영한다.\n",
+      "id": "b000188"
+    },
+    {
+      "id": "b000189",
+      "kind": "blank",
+      "start_line": 407,
+      "end_line": 407,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 408,
+      "end_line": 408,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000190"
+    },
+    {
+      "id": "b000191",
+      "kind": "blank",
+      "start_line": 409,
+      "end_line": 409,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 410,
+      "end_line": 410,
+      "raw": "- 변경: Codex | 2026-12-17T02:50:33+09:00 | Windows 공유 SQLite와 별도 Qt 드라이버 확인 조건을 반영한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-17T02:50:33+09:00 | Windows 공유 SQLite와 별도 Qt 드라이버 확인 조건을 반영한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000192"
+    },
+    {
+      "id": "b000193",
+      "kind": "blank",
+      "start_line": 411,
+      "end_line": 411,
+      "raw": "\n"
+    },
+    {
+      "id": "b000194",
+      "kind": "thematic_break",
+      "start_line": 412,
+      "end_line": 412,
+      "raw": "---\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 413,
+      "end_line": 413,
+      "raw": "수정: Codex (GPT-6) · 2026-12-17 03:42 KST · 선택형 Qt SQLite 질의 기능과 확장 로딩 정책을 설명한다.\n",
+      "id": "b000195"
+    },
+    {
+      "id": "b000196",
+      "kind": "blank",
+      "start_line": 414,
+      "end_line": 414,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 415,
+      "end_line": 415,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000197"
+    },
+    {
+      "id": "b000198",
+      "kind": "blank",
+      "start_line": 416,
+      "end_line": 416,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 417,
+      "end_line": 417,
+      "raw": "- 변경: Codex | 2026-12-17T03:42:00+09:00 | 선택형 Qt SQLite 질의 기능과 확장 로딩 정책을 설명한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-17T03:42:00+09:00 | 선택형 Qt SQLite 질의 기능과 확장 로딩 정책을 설명한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000199"
+    },
+    {
+      "id": "b000200",
+      "kind": "blank",
+      "start_line": 418,
+      "end_line": 418,
+      "raw": "\n"
+    },
+    {
+      "id": "b000201",
+      "kind": "thematic_break",
+      "start_line": 419,
+      "end_line": 419,
+      "raw": "---\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 420,
+      "end_line": 420,
+      "raw": "수정: Codex (GPT-6) · 2026-12-17 17:53 KST · 디렉터리 분류의 로컬 복구 API와 인증 경계를 연결한다.\n",
+      "id": "b000202"
+    },
+    {
+      "id": "b000203",
+      "kind": "blank",
+      "start_line": 421,
+      "end_line": 421,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 422,
+      "end_line": 422,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000204"
+    },
+    {
+      "id": "b000205",
+      "kind": "blank",
+      "start_line": 423,
+      "end_line": 423,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 424,
+      "end_line": 424,
+      "raw": "- 변경: Codex | 2026-12-17T17:53:07+09:00 | 공개 진입점에서 로컬 제안, 상위 인증과 플랫폼 제한을 설명한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-17T17:53:07+09:00 | 공개 진입점에서 로컬 제안, 상위 인증과 플랫폼 제한을 설명한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000206"
+    },
+    {
+      "id": "b000207",
+      "kind": "blank",
+      "start_line": 425,
+      "end_line": 425,
+      "raw": "\n"
+    },
+    {
+      "id": "b000208",
+      "kind": "thematic_break",
+      "start_line": 426,
+      "end_line": 426,
+      "raw": "---\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 427,
+      "end_line": 427,
+      "raw": "수정: Codex (GPT-6) · 2026-12-17 19:22 KST · 중단 복구 재연결과 검증 API의 공개 범위를 갱신한다.\n",
+      "id": "b000209"
+    },
+    {
+      "id": "b000210",
+      "kind": "blank",
+      "start_line": 428,
+      "end_line": 428,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 429,
+      "end_line": 429,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000211"
+    },
+    {
+      "id": "b000212",
+      "kind": "blank",
+      "start_line": 430,
+      "end_line": 430,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 431,
+      "end_line": 431,
+      "raw": "- 변경: Codex | 2026-12-17T19:22:26+09:00 | 복제 재연결, 사전 검증 및 상위 계층의 인증 책임을 명시한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-17T19:22:26+09:00 | 복제 재연결, 사전 검증 및 상위 계층의 인증 책임을 명시한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000213"
+    },
+    {
+      "id": "b000214",
+      "kind": "blank",
+      "start_line": 432,
+      "end_line": 432,
+      "raw": "\n"
+    },
+    {
+      "id": "b000215",
+      "kind": "thematic_break",
+      "start_line": 433,
+      "end_line": 433,
+      "raw": "---\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 434,
+      "end_line": 434,
+      "raw": "수정: Codex (GPT-6) · 2026-12-18 05:48 KST · 객체 저장소의 로컬 일관 스냅샷과 네트워크 경계를 추가한다.\n",
+      "id": "b000216"
+    },
+    {
+      "id": "b000217",
+      "kind": "blank",
+      "start_line": 435,
+      "end_line": 435,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 436,
+      "end_line": 436,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000218"
+    },
+    {
+      "id": "b000219",
+      "kind": "blank",
+      "start_line": 437,
+      "end_line": 437,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 438,
+      "end_line": 438,
+      "raw": "- 변경: Codex | 2026-12-18T05:48:00+09:00 | Add the bounded object snapshot API and its integration limits.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-18T05:48:00+09:00 | Add the bounded object snapshot API and its integration limits.",
+          "checked": null
+        }
+      ],
+      "id": "b000220"
+    },
+    {
+      "id": "b000221",
+      "kind": "blank",
+      "start_line": 439,
+      "end_line": 439,
+      "raw": "\n"
+    },
+    {
+      "id": "b000222",
+      "kind": "thematic_break",
+      "start_line": 440,
+      "end_line": 440,
+      "raw": "---\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 441,
+      "end_line": 441,
+      "raw": "수정: Codex (GPT-6) · 2026-12-18 12:07 KST · 논리 스냅샷 API와 미전송 범위 추가\n",
+      "id": "b000223"
+    },
+    {
+      "id": "b000224",
+      "kind": "blank",
+      "start_line": 442,
+      "end_line": 442,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 443,
+      "end_line": 443,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000225"
+    },
+    {
+      "id": "b000226",
+      "kind": "blank",
+      "start_line": 444,
+      "end_line": 444,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 445,
+      "end_line": 445,
+      "raw": "- 변경: Codex | 2026-12-18T12:07:15+09:00 | Describe the logical snapshot and its integration limits.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-18T12:07:15+09:00 | Describe the logical snapshot and its integration limits.",
+          "checked": null
+        }
+      ],
+      "id": "b000227"
+    },
+    {
+      "id": "b000228",
+      "kind": "blank",
+      "start_line": 446,
+      "end_line": 446,
+      "raw": "\n"
+    },
+    {
+      "id": "b000229",
+      "kind": "thematic_break",
+      "start_line": 447,
+      "end_line": 447,
+      "raw": "---\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 448,
+      "end_line": 448,
+      "raw": "수정: Codex (GPT-6) · 2026-12-18 13:13 KST · 확장 테이블 보존 검증과 실패 조건 추가\n",
+      "id": "b000230"
+    },
+    {
+      "id": "b000231",
+      "kind": "blank",
+      "start_line": 449,
+      "end_line": 449,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 450,
+      "end_line": 450,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000232"
+    },
+    {
+      "id": "b000233",
+      "kind": "blank",
+      "start_line": 451,
+      "end_line": 451,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 452,
+      "end_line": 452,
+      "raw": "- 변경: Codex | 2026-12-18T13:13:14+09:00 | Describe extension identity checks and safe snapshot failure.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-18T13:13:14+09:00 | Describe extension identity checks and safe snapshot failure.",
+          "checked": null
+        }
+      ],
+      "id": "b000234"
     }
   ],
   "outline": [
@@ -1367,284 +1836,389 @@
       "start_line": 1
     },
     {
-      "block_id": "b000027",
+      "block_id": "b000030",
       "parent_id": "b000001",
       "level": 2,
       "title": "C++23 Society object store",
       "anchor": "c23-society-object-store",
-      "start_line": 89
+      "start_line": 116
     },
     {
-      "block_id": "b000043",
+      "block_id": "b000046",
       "parent_id": "b000001",
       "level": 2,
       "title": "Public API",
       "anchor": "public-api",
-      "start_line": 140
+      "start_line": 167
     },
     {
-      "block_id": "b000057",
-      "parent_id": "b000043",
+      "block_id": "b000060",
+      "parent_id": "b000046",
       "level": 3,
       "title": "First editor and editing participants",
       "anchor": "first-editor-and-editing-participants",
-      "start_line": 170
+      "start_line": 197
     },
     {
-      "block_id": "b000069",
-      "parent_id": "b000043",
+      "block_id": "b000072",
+      "parent_id": "b000046",
       "level": 3,
       "title": "Name and URL file metadata",
       "anchor": "name-and-url-file-metadata",
-      "start_line": 193
+      "start_line": 220
     },
     {
-      "block_id": "b000085",
+      "block_id": "b000088",
       "parent_id": "b000001",
       "level": 2,
       "title": "Build, test, install",
       "anchor": "build-test-install",
-      "start_line": 222
+      "start_line": 249
     },
     {
-      "block_id": "b000107",
+      "block_id": "b000110",
       "parent_id": "b000001",
       "level": 2,
       "title": "Installation results and consumption",
       "anchor": "installation-results-and-consumption",
-      "start_line": 260
+      "start_line": 287
     },
     {
-      "block_id": "b000115",
+      "block_id": "b000118",
       "parent_id": "b000001",
       "level": 2,
       "title": "License",
       "anchor": "license",
-      "start_line": 271
+      "start_line": 298
     },
     {
-      "block_id": "b000125",
+      "block_id": "b000128",
       "parent_id": "b000001",
       "level": 2,
       "title": "Account profile synchronization",
       "anchor": "account-profile-synchronization",
-      "start_line": 281
+      "start_line": 308
     },
     {
-      "block_id": "b000135",
+      "block_id": "b000138",
       "parent_id": "b000001",
       "level": 2,
       "title": "File CRUD",
       "anchor": "file-crud",
-      "start_line": 295
+      "start_line": 322
     },
     {
-      "block_id": "b000139",
+      "block_id": "b000142",
       "parent_id": "b000001",
       "level": 2,
       "title": "Source layout",
       "anchor": "source-layout",
-      "start_line": 299
-    },
-    {
-      "block_id": "b000143",
-      "parent_id": "b000001",
-      "level": 2,
-      "title": "Standard C++23 native component",
-      "anchor": "standard-c23-native-component",
-      "start_line": 304
+      "start_line": 326
     },
     {
       "block_id": "b000147",
       "parent_id": "b000001",
       "level": 2,
-      "title": "Workspace file creation ownership",
-      "anchor": "workspace-file-creation-ownership",
-      "start_line": 312
+      "title": "Standard C++23 native component",
+      "anchor": "standard-c23-native-component",
+      "start_line": 331
     },
     {
-      "block_id": "b000150",
+      "block_id": "b000151",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "Workspace file creation ownership",
+      "anchor": "workspace-file-creation-ownership",
+      "start_line": 339
+    },
+    {
+      "block_id": "b000154",
       "parent_id": "b000001",
       "level": 2,
       "title": "Coordinated GUI file reads",
       "anchor": "coordinated-gui-file-reads",
-      "start_line": 322
+      "start_line": 349
     },
     {
-      "block_id": "b000156",
+      "block_id": "b000160",
       "parent_id": "b000001",
       "level": 2,
       "title": "Source header layout",
       "anchor": "source-header-layout",
-      "start_line": 336
+      "start_line": 363
     },
     {
-      "block_id": "b000165",
+      "block_id": "b000169",
       "parent_id": "b000001",
       "level": 2,
       "title": "Documentation entry points",
       "anchor": "documentation-entry-points",
-      "start_line": 351
+      "start_line": 378
     },
     {
-      "block_id": "b000169",
-      "parent_id": "b000165",
+      "block_id": "b000173",
+      "parent_id": "b000169",
       "level": 3,
       "title": "Child projects",
       "anchor": "child-projects",
-      "start_line": 358
+      "start_line": 385
     },
     {
-      "block_id": "b000174",
+      "block_id": "b000178",
       "parent_id": "b000001",
       "level": 2,
       "title": "Explicit document workflows",
       "anchor": "explicit-document-workflows",
-      "start_line": 365
+      "start_line": 392
+    },
+    {
+      "block_id": "b000190",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-1-2-3-4-5",
+      "start_line": 408
+    },
+    {
+      "block_id": "b000197",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-1-2-3-4-5-1",
+      "start_line": 415
+    },
+    {
+      "block_id": "b000204",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-1-2-3-4-5-2",
+      "start_line": 422
+    },
+    {
+      "block_id": "b000211",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-1-2-3-4-5-3",
+      "start_line": 429
+    },
+    {
+      "block_id": "b000218",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-1-2-3-4-5-4",
+      "start_line": 436
+    },
+    {
+      "block_id": "b000225",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-1-2-3-4-5-5",
+      "start_line": 443
+    },
+    {
+      "block_id": "b000232",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-1-2-3-4-5-6",
+      "start_line": 450
     }
   ],
   "indexes": {
     "directive_candidates": [
       {
         "block_id": "b000007",
-        "line": 15,
+        "line": 16,
+        "text": "Publication fails closed when the platform or volume cannot provide the required",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000009",
+        "line": 23,
         "text": "so consumers must rebuild. See [owned file I/O](docs/OWNED_FILE_IO.md).",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000015",
-        "line": 58,
+        "line": 47,
+        "text": "must be configured to use that same runtime; already-built products, system",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000017",
+        "line": 85,
         "text": "devices do not retain access. Earlier versioned feature notes remain historical.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000021",
-        "line": 75,
+        "block_id": "b000024",
+        "line": 102,
         "text": "Use `find_package(iiFileProviderCatalog 0.6.0 CONFIG REQUIRED)` and link",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000035",
-        "line": 121,
+        "block_id": "b000036",
+        "line": 143,
+        "text": "file revisions. Read-only file access still supports schemas 3–5, while ontology",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000038",
+        "line": 148,
         "text": "through `find_package(iiFileProviderTemporary CONFIG REQUIRED)`. Its move-only",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000035",
-        "line": 125,
+        "block_id": "b000038",
+        "line": 152,
         "text": "must be left alone. Invalid, missing, symbolic-link or reparse-point directories",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000035",
-        "line": 126,
+        "block_id": "b000038",
+        "line": 153,
         "text": "and redirected lock files throw standard exceptions. The directory must be an",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000037",
-        "line": 134,
+        "block_id": "b000040",
+        "line": 161,
         "text": "A dynamic library, version 0.5.0, using C++20 and Qt 6.8.3 Core. `File` handles format-independent file CRUD, and `Database` handles SQLite storage transactions. `FileAuthor` extends the iisacc.com account model and records a file author's identity, detailed profile, contributions, and authoring device. `Authorship` keeps one initial editor and the subsequent editing-participant list as persistent metadata. `FileLink` represents an optional file link as a name/URL pair, while `AuthenticationToken` holds a separate runtime authentication token. Metadata value objects do not perform file I/O directly. Login HTTP requests and JWT signature verification are outside this SDK's role.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000039",
-        "line": 136,
+        "block_id": "b000042",
+        "line": 163,
         "text": "The public repository is [iisacc-Justmoong/iiFileProvider](https://github.com/iisacc-Justmoong/iiFileProvider). On 2026-09-07, SDK identifiers in headers, namespaces, the CMake package, shared library, and installation paths were unified as `iiFileProvider`. Consumers must use the new headers and CMake target below and reconfigure their existing build caches.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000045",
-        "line": 142,
+        "block_id": "b000048",
+        "line": 169,
         "text": "Using `<iiFileProvider.h>`, the author model, file links, and authentication tokens can be used. The public headers are `src/Identity/FileAuthor.h`, `src/Identity/AuthenticationToken.h`, `src/Identity/Authorship.h`, and `src/Identity/FileLink.h`. `Authorship` stores the distinction between the first editor and participants, the first and recent contribution times per author, file links, and change numbers, and updates the JSON dump immediately after changes. Classes are C++ value objects, not QObject, and do not depend on the lifespan of Qt Network or account managers.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000051",
-        "line": 164,
+        "block_id": "b000054",
+        "line": 191,
         "text": "Specify token type, account subject, service origin, issue/expiration time, and token raw text at `AuthenticationToken::create()`. The created token is linked to the author object at `setAuthenticationToken()`. Only `secret()` returns the raw text, and `toJson()` and debug output do not include the raw text. `isWithinValidityWindow(at)` is a time range check and does not prove authentication success or access rights. iisacc .com app's token is in HttpOnly cookie, not JSON response, so the host's authentication layer must manage it separately.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000063",
-        "line": 187,
+        "block_id": "b000066",
+        "line": 214,
         "text": "Query results are copies without authentication tokens. APIs for deleting, resetting, or swapping roles in the list do not exist, and profile updates for the same account also preserve the first editor and participant order and initial contribution time. Up to 256 entries (including the first editor) and full metadata 2 MiB limit are reached, existing records are not deleted, and new registrations are atomically rejected. Lists filling up to the existing limit of schema 1 · 2 are also transformed while preserving full records. Files with only unspecified author changes have no first editor and an empty participant list.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000065",
-        "line": 189,
+        "block_id": "b000068",
+        "line": 216,
         "text": "Save schema 3 stores the first editor key or null at `firstEditor`, subsequent participant key list at `participants`, each key's profile and contribution time at `authors`, and optional name and URL list at `links`. Schema 1 · 2 input reads preserving the existing list and revision and adding an empty link list. Consumers must rebuild with iiFileProvider 0.4.0 or higher headers and libraries. Shared library ABI identifier also changed to `0.4` as per link save member addition. Preservation contract applies to APIs using the same file's `Authorship` and save/restore paths, and is not a function to prevent external file tampering or replacement with separate empty values.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000071",
-        "line": 195,
+        "block_id": "b000074",
+        "line": 222,
         "text": "Create links with `FileLink::fromString(\"[Name|URL]\")` or `FileLink::create(name, QString/QUrl)` and pass as an additional argument during author registration. HTTP (S) specific restrictions do not exist, and Society address, local files, SMB · IPFS · URN ·app scheme, and relative URLs can be received. URLs received as strings preserve case and encoding original text and are queried with `urlText()`.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000075",
-        "line": 208,
+        "block_id": "b000078",
+        "line": 235,
         "text": "Existing `setAuthor(author, at)` with omitted additional arguments maintains the link. Explicit empty link lists empty only URL metadata while maintaining the permanent editor list. Links do not automatically execute or query registered URLs. Supported formats, encodings, atomic updates, and version contracts are in the [file link document](docs/FILE_LINKS.md).",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000087",
-        "line": 224,
+        "block_id": "b000090",
+        "line": 251,
         "text": "CMake 3.24+, a C++23 compiler and SQLite 3.27+ with FTS5 are required. The default legacy adapter additionally requires Qt 6.8.3 Core. Set `IIFILEPROVIDER_BUILD_QT_API=OFF` to build Catalog, Objects, Temporary and their native tools without Qt. Use `QT_PREFIX_PATH` to select Qt when running the installer.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000097",
-        "line": 236,
+        "block_id": "b000096",
+        "line": 259,
+        "text": "The script executes Release build and CTest from `build/`, installs to the default path `~/.local/SDK/iiFileProvider`, and builds and tests a separate executable that uses only the installed CMake package from `build/consumer/build/`. The bootstrap test checks return strings, C++23 compile settings, Qt 6.8.3 header version, and runtime version. The author contract test checks account mapping, detailed metadata round-trip, Unicode, invalid formats, session expiration, token binding, original exclusion, and atomic updates from both source and installed consumers. The `Authorship` test checks initial editor fixation, participant order, duplicate prevention, profile update, query copy, file restore after save, schema 1, 2 compatibility, invalid role reference, and record preservation on failure and limit exceedance from both sides. `FileLink` tests verify atomic recording of various schemes, relative addresses, string/JSON/file round-trips, encoding, additional arguments, link omission, clearing, and list preservation. Tests include native C++ contract executables and Python CLI/dependency checks registered with CTest. The installer also verifies separate Catalog and Objects consumers without loading Qt.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000100",
+        "line": 263,
         "text": "Settings are passed as environment variables instead of command-line arguments. `INSTALL_PREFIX` must be an absolute path, and `CMAKE_PREFIX_PATH` receives additional search paths separated by semicolons or colons. The number of parallel builds is specified as `CMAKE_BUILD_PARALLEL_LEVEL`, with a default of 2.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000109",
-        "line": 262,
+        "block_id": "b000112",
+        "line": 289,
         "text": "The default installation path generates `include/` umbrella, author, file link, authentication token, and export header, `lib/` shared libraries, `lib/cmake/iiFileProvider/` CMake package, and `share/iiFileProvider/` README and contract documents. Private `src/API/JsonContract.h` is not installed. The Windows shared library executable is installed to `bin/`. Consumers are informed of C++20 and `Qt6::Core` link requirements. Qt is not bundled and copied, and the installed Qt runtime is required. The shared library installation RPATH includes the external library paths used in the link.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000149",
-        "line": 317,
+        "block_id": "b000116",
+        "line": 296,
+        "text": "Includes `CMAKE_PREFIX_PATH` installation path and SDK path at Qt. Provides only build, test, and installation, with no commit, remote upload, or deployment stages.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000130",
+        "line": 310,
+        "text": "`fromIisaccAccount()` and `fromIisaccAppSession()` reflect iisacc.com's `account.authorDetails` to the file author's `metadata().details`. `toIisaccProfileUpdate()` explicitly exports only the display name allowed by the web service and the author profile. Authentication tokens and per-file ownership information are not included in the account update.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000153",
+        "line": 344,
         "text": "`find_package(iiFileProviderNative 0.6 CONFIG REQUIRED)` and",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000162",
+        "line": 367,
+        "text": "and exported CMake targets are unchanged; installation still places only public",
         "basis": "lexical_match",
         "context": "paragraph"
       }
     ],
     "commands": [
       {
-        "block_id": "b000089",
+        "block_id": "b000092",
         "language": "sh",
         "code": "./install.sh\n"
       },
       {
-        "block_id": "b000099",
+        "block_id": "b000102",
         "language": "sh",
         "code": "QT_PREFIX_PATH=\"/Volumes/Storage/Qt/6.8.3/macos\" \\\nINSTALL_PREFIX=\"$HOME/.local/SDK/iiFileProvider\" \\\n./install.sh\n"
       },
       {
-        "block_id": "b000103",
+        "block_id": "b000106",
         "language": "sh",
         "code": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \\\n  -DCMAKE_PREFIX_PATH=\"/Volumes/Storage/Qt/6.8.3/macos\"\ncmake --build build --config Release\nctest --test-dir build -C Release --output-on-failure\ncmake --install build --config Release\ncmake -S tests/consumer -B build/consumer/build -DCMAKE_BUILD_TYPE=Release \\\n  -DCMAKE_PREFIX_PATH=\"$HOME/.local/SDK/iiFileProvider;/Volumes/Storage/Qt/6.8.3/macos\"\ncmake --build build/consumer/build --config Release\nctest --test-dir build/consumer/build -C Release --output-on-failure\n"
       }
@@ -1666,206 +2240,213 @@
       },
       {
         "block_id": "b000007",
-        "label": "owned file I/O",
-        "target": "docs/OWNED_FILE_IO.md",
+        "label": "directory metadata",
+        "target": "docs/DIRECTORY_METADATA_PATHS.md",
         "kind": "relative",
-        "line": 15
+        "line": 17
       },
       {
         "block_id": "b000009",
-        "label": "object storage",
-        "target": "docs/OBJECT_STORE.md",
+        "label": "owned file I/O",
+        "target": "docs/OWNED_FILE_IO.md",
         "kind": "relative",
-        "line": 20
+        "line": 23
       },
       {
         "block_id": "b000011",
+        "label": "object storage",
+        "target": "docs/OBJECT_STORE.md",
+        "kind": "relative",
+        "line": 28
+      },
+      {
+        "block_id": "b000013",
         "label": "Windows build and execution",
         "target": "docs/WindowsBuildAndRun.md",
         "kind": "relative",
-        "line": 22
+        "line": 40
       },
       {
-        "block_id": "b000017",
+        "block_id": "b000020",
         "label": "Core I/O consumer adapter",
         "target": "example/CoreIO/README.md",
         "kind": "relative",
-        "line": 61
+        "line": 88
       },
       {
-        "block_id": "b000021",
+        "block_id": "b000024",
         "label": "the catalog contract",
         "target": "docs/FILE_CATALOG.md",
         "kind": "relative",
-        "line": 78
+        "line": 105
       },
       {
-        "block_id": "b000021",
+        "block_id": "b000024",
         "label": "the common file ownership policy",
         "target": "docs/FILE_OWNERSHIP.md",
-        "kind": "relative",
-        "line": 79
-      },
-      {
-        "block_id": "b000023",
-        "label": "file presentation",
-        "target": "docs/FILE_PRESENTATION.md",
-        "kind": "relative",
-        "line": 84
-      },
-      {
-        "block_id": "b000025",
-        "label": "project packages",
-        "target": "docs/PROJECT_PACKAGES.md",
-        "kind": "relative",
-        "line": 87
-      },
-      {
-        "block_id": "b000029",
-        "label": "the object-store contract and integration boundaries",
-        "target": "docs/OBJECT_STORE.md",
-        "kind": "relative",
-        "line": 94
-      },
-      {
-        "block_id": "b000031",
-        "label": "RAW envelopes, file journals and work sessions",
-        "target": "docs/FILE_JOURNAL.md",
         "kind": "relative",
         "line": 106
       },
       {
-        "block_id": "b000033",
+        "block_id": "b000026",
+        "label": "file presentation",
+        "target": "docs/FILE_PRESENTATION.md",
+        "kind": "relative",
+        "line": 111
+      },
+      {
+        "block_id": "b000028",
+        "label": "project packages",
+        "target": "docs/PROJECT_PACKAGES.md",
+        "kind": "relative",
+        "line": 114
+      },
+      {
+        "block_id": "b000032",
+        "label": "the object-store contract and integration boundaries",
+        "target": "docs/OBJECT_STORE.md",
+        "kind": "relative",
+        "line": 121
+      },
+      {
+        "block_id": "b000034",
+        "label": "RAW envelopes, file journals and work sessions",
+        "target": "docs/FILE_JOURNAL.md",
+        "kind": "relative",
+        "line": 133
+      },
+      {
+        "block_id": "b000036",
         "label": "the ontology filesystem contract",
         "target": "docs/ONTOLOGY_FILESYSTEM.md",
         "kind": "relative",
-        "line": 118
+        "line": 145
       },
       {
-        "block_id": "b000039",
+        "block_id": "b000042",
         "label": "iisacc-Justmoong/iiFileProvider",
         "target": "https://github.com/iisacc-Justmoong/iiFileProvider",
         "kind": "external",
-        "line": 136
+        "line": 163
       },
       {
-        "block_id": "b000053",
+        "block_id": "b000056",
         "label": "file author contract",
         "target": "docs/FILE_AUTHOR_CONTRACT.md",
         "kind": "relative",
-        "line": 166
+        "line": 193
       },
       {
-        "block_id": "b000075",
+        "block_id": "b000078",
         "label": "file link document",
         "target": "docs/FILE_LINKS.md",
         "kind": "relative",
-        "line": 208
+        "line": 235
       },
       {
-        "block_id": "b000119",
+        "block_id": "b000122",
         "label": "LICENSE",
         "target": "LICENSE",
         "kind": "relative",
-        "line": 275
+        "line": 302
       },
       {
-        "block_id": "b000131",
+        "block_id": "b000134",
         "label": "FILE_AUTHOR_CONTRACT.md",
         "target": "docs/FILE_AUTHOR_CONTRACT.md",
         "kind": "relative",
-        "line": 291
+        "line": 318
       },
       {
-        "block_id": "b000137",
+        "block_id": "b000140",
         "label": "complete contract",
         "target": "docs/FILE_CRUD.md",
         "kind": "relative",
-        "line": 297
+        "line": 324
       },
       {
-        "block_id": "b000145",
+        "block_id": "b000149",
         "label": "the Native component",
         "target": "Native/README.md",
         "kind": "relative",
-        "line": 310
+        "line": 337
       },
       {
-        "block_id": "b000149",
+        "block_id": "b000153",
         "label": "FILE_OWNERSHIP.md",
         "target": "docs/FILE_OWNERSHIP.md",
         "kind": "relative",
-        "line": 316
+        "line": 343
       },
       {
-        "block_id": "b000149",
+        "block_id": "b000153",
         "label": "migration validation",
         "target": "docs/FILE_CREATION_VALIDATION.md",
         "kind": "relative",
-        "line": 320
+        "line": 347
       },
       {
-        "block_id": "b000162",
+        "block_id": "b000166",
         "label": "source layout",
         "target": "docs/SourceLayout.md",
         "kind": "relative",
-        "line": 348
+        "line": 375
       },
       {
-        "block_id": "b000167",
+        "block_id": "b000171",
         "label": "AGENT.md",
         "target": "AGENT.md",
         "kind": "relative",
-        "line": 354
+        "line": 381
       },
       {
-        "block_id": "b000167",
+        "block_id": "b000171",
         "label": "documentation index",
         "target": "docs/README.md",
         "kind": "relative",
-        "line": 355
+        "line": 382
       },
       {
-        "block_id": "b000167",
+        "block_id": "b000171",
         "label": "agent index",
         "target": "docs/agent-index.json",
         "kind": "relative",
-        "line": 356
+        "line": 383
       },
       {
-        "block_id": "b000171",
+        "block_id": "b000175",
         "label": "`SDK/iiFileProvider/Compatibility`",
         "target": "Compatibility/README.md",
         "kind": "relative",
-        "line": 360
+        "line": 387
       },
       {
-        "block_id": "b000171",
+        "block_id": "b000175",
         "label": "`SDK/iiFileProvider/example/CoreIO`",
         "target": "example/CoreIO/README.md",
         "kind": "relative",
-        "line": 361
+        "line": 388
       },
       {
-        "block_id": "b000171",
+        "block_id": "b000175",
         "label": "`SDK/iiFileProvider/Native`",
         "target": "Native/README.md",
         "kind": "relative",
-        "line": 362
+        "line": 389
       },
       {
-        "block_id": "b000176",
+        "block_id": "b000180",
         "label": "document workflow contracts",
         "target": "docs/DOCUMENT_WORKFLOWS.md",
         "kind": "relative",
-        "line": 371
+        "line": 398
       }
     ],
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
-    "version": "1.0.0+manual-compatible",
+    "generator": "codex-document-projection",
+    "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true
   }

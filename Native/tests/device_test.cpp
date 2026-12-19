@@ -27,6 +27,18 @@ int main(int argc,char**argv)try{
   std::stop_source cancelled;cancelled.request_stop();
   try{(void)sha256Stream(input,1,cancelled.get_token());check(false,"cancelled hash");}catch(const FileError&){}
   input.close();check(File::read(hashPath)=="abcXYZ","hashing preserved source");}
+ {const auto alias=root.path()/"no-follow-link";std::error_code error;
+  std::filesystem::create_symlink(path,alias,error);
+  if(!error){bool rejected=false;try{Device input(false);input.open(alias,{.read=true,.noFollow=true});}
+   catch(const FileError&){rejected=true;}
+   check(rejected&&File::read(path)=="first","no-follow open must reject a link and preserve its target");
+   rejected=false;try{Device output(false);output.open(alias,{.write=true,.truncate=true,.noFollow=true});}
+   catch(const FileError&){rejected=true;}
+   check(rejected&&File::read(path)=="first","no-follow truncation must preserve a link target");}}
+ {const auto direct=root.path()/"no-follow-direct";File::write(direct,"before");Device output(false);
+  output.open(direct,{.write=true,.truncate=true,.existing=true,.noFollow=true});
+  check(output.write("after",5)==5,"direct no-follow truncate write");output.close();
+  check(File::read(direct)=="after","direct no-follow truncation must remain usable");}
  try{file.open(path,{.write=true,.exclusive=true});check(false,"exclusive create");}catch(const FileError&){}
  file.open(path,{.read=true,.write=true,.append=true});check(file.seek(0),"seek append");check(file.write("-tail",5)==5,"append");file.close();check(File::read(path)=="first-tail","append ignores seek");
  file.open(path,{.read=true,.write=true,.existing=true});check(file.size()==10,"size");check(file.seek(2),"seek");check(file.resize(4),"resize");check(file.pos()==2,"resize preserves position");check(file.seek(0),"rewind");char bytes[4];check(file.read(bytes,4)==4&&std::string(bytes,4)=="firs","read");
