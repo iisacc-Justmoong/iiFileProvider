@@ -12,6 +12,60 @@ WORK = Path(sys.argv.pop(1))
 
 
 class CreationAuditTest(unittest.TestCase):
+    def test_only_helper_staged_dependencies_and_toolchain_are_excluded(self):
+        with tempfile.TemporaryDirectory(dir=WORK) as folder:
+            root=Path(folder);prefix="SDK/iiSocietyHelper/resources/"
+            external=(prefix+"dependencies/society-metadata-diffusion-stage/include/writer.h",
+                      prefix+"t/windows-target-qt-20261214/toolchain/include/writer.h")
+            owned=(prefix+"dependencies/project/writer.cpp",prefix+"t/windows-target-qt-20261214/probe.cpp")
+            for relative in (*external,*owned):
+                path=root/relative;path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_text("QSaveFile output(path);\n")
+            report=audit.audit(root)
+            self.assertEqual({item["path"] for item in report["violations"]},set(owned))
+            self.assertEqual(report["unreadable"],[])
+
+    def test_only_packaged_browser_engines_are_excluded(self):
+        with tempfile.TemporaryDirectory(dir=WORK) as folder:
+            root=Path(folder)
+            prefix="Product/Codependence/Apps/Browser Tools/resources/runtime/"
+            external=prefix+"browsers/webkit/include/writer.cpp"
+            owned=(prefix+"driver/writer.cpp","Product/Another/resources/runtime/browsers/writer.cpp")
+            for relative in (external,*owned):
+                path=root/relative;path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_text("QSaveFile output(path);\n")
+            report=audit.audit(root)
+            self.assertEqual({item["path"] for item in report["violations"]},set(owned))
+            self.assertEqual(report["unreadable"],[])
+
+    def test_only_virtual_device_frozen_guest_outputs_are_excluded(self):
+        with tempfile.TemporaryDirectory(dir=WORK) as folder:
+            root=Path(folder)
+            prefix="Product/Codependence/Apps/Virtual Devices/resources/"
+            frozen=(prefix+"payloads/job/source/SDK/copied.cpp",prefix+"guest-build/job/source/copied.cpp",
+                    prefix+"dependencies/openssl/include/writer.h")
+            owned=(prefix+"app/current.cpp","Product/Another/resources/payloads/current.cpp")
+            for relative in (*frozen,*owned):
+                path=root/relative;path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_text("QSaveFile output(path);\n")
+            report=audit.audit(root)
+            self.assertEqual({item["path"] for item in report["violations"]},set(owned))
+            self.assertEqual(report["unreadable"],[])
+
+    def test_only_visualcodec_extracted_dependencies_are_excluded(self):
+        with tempfile.TemporaryDirectory(dir=WORK) as folder:
+            root=Path(folder)
+            external="SDK/iiVisualCodec/resources/dependencies/sources/OCCT-8_0_1/src/writer.cpp"
+            owned=("SDK/iiVisualCodec/resources/dependencies/codex-image-codec-sources/writer.cpp",
+                   "SDK/Other/resources/dependencies/sources/local/writer.cpp",
+                   "Product/App/src/writer.cpp")
+            for relative in (external,*owned):
+                path=root/relative;path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_text("QSaveFile output(path);\n")
+            report=audit.audit(root)
+            self.assertEqual({item["path"] for item in report["violations"]},set(owned))
+            self.assertEqual(report["unreadable"],[])
+
     def test_batched_native_reader_preserves_unicode_newlines_and_errors(self):
         if not audit.shutil.which("rg"): self.skipTest("Native rg is optional")
         with tempfile.TemporaryDirectory(dir=WORK) as folder:

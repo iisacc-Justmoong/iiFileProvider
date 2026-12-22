@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/OWNED_FILE_IO.md",
-    "sha256": "02b2d332dfc8efe1602e770dd3a683d50e8131c94649fb647757d0b0729d6d23",
-    "bytes": 15924,
-    "line_count": 212,
+    "sha256": "e8c48b17bdd6a4df0f236fb8dfbc87631eaf359e5e811aa0707d6b10b2c4d8b2",
+    "bytes": 17845,
+    "line_count": 238,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -733,6 +733,104 @@
         }
       ],
       "id": "b000085"
+    },
+    {
+      "id": "b000086",
+      "kind": "blank",
+      "start_line": 213,
+      "end_line": 213,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 214,
+      "end_line": 214,
+      "raw": "## Workspace 생성 경계 감사의 외부 소스 범위\n",
+      "level": 2,
+      "title": "Workspace 생성 경계 감사의 외부 소스 범위",
+      "id": "b000087"
+    },
+    {
+      "id": "b000088",
+      "kind": "blank",
+      "start_line": 215,
+      "end_line": 215,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 216,
+      "end_line": 229,
+      "raw": "`tools/audit_file_creation.py`는 제품과 SDK의 자체 런타임을 검사하며 외부\n의존성 구현을 검사 대상에서 제외한다. `SDK/iiVisualCodec/resources/dependencies/sources`는\n해당 프로젝트의 출처 기록으로 확인되는 OCCT 등 외부 프로젝트의 압축 해제\n원본이므로 순회하지 않는다. 그 이웃의 소스 디렉터리와 다른 프로젝트의 같은\n이름을 가진 경로는 계속 검사하며, 픽스처로 이 경계를 확인한다. Workspace\n전체 감사의 완료 여부는 실제 실행 결과로 별도 판단한다. Virtual Devices의\n`resources/guest-build`, `resources/payloads`, `resources/dependencies`는 문서에\n기록된 게스트 빌드 산출물, 동결 소스 복사본과 외부 패키지이므로 같은 방식으로\n제외한다. Browser Tools의 배포용 브라우저 엔진과 iiSocietyHelper의 명시된\n의존성 스테이지·Windows Qt 도구체인도 원본이 아닌 산출물이다. 해당 앱과\nSDK의 현재 소스, 인접 리소스와 다른 프로젝트의 같은 이름은 계속 검사한다.\n2026-12-21 macOS의 경계 픽스처 9개는 통과했다. 같은 최종 코드의\n`iiFileProvider.workspace_creation`은 600초 제한을 초과했으므로 Workspace\n전체 감사 통과는 확인되지 않았다.\n",
+      "id": "b000089"
+    },
+    {
+      "id": "b000090",
+      "kind": "blank",
+      "start_line": 230,
+      "end_line": 230,
+      "raw": "\n"
+    },
+    {
+      "id": "b000091",
+      "kind": "thematic_break",
+      "start_line": 231,
+      "end_line": 231,
+      "raw": "---\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 232,
+      "end_line": 232,
+      "raw": "수정: Codex (GPT-6) · 2026-12-21 15:10 KST · Workspace 감사의 외부 의존성 탐색 범위를 명시한다.\n",
+      "id": "b000092"
+    },
+    {
+      "id": "b000093",
+      "kind": "blank",
+      "start_line": 233,
+      "end_line": 233,
+      "raw": "\n"
+    },
+    {
+      "id": "b000094",
+      "kind": "heading",
+      "start_line": 234,
+      "end_line": 234,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000095",
+      "kind": "blank",
+      "start_line": 235,
+      "end_line": 235,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 236,
+      "end_line": 238,
+      "raw": "- 변경: Codex | 2026-12-21T15:10:00+09:00 | 확인된 추출 원본만 제외하고 인접 자체 소스는 검사하는 계약을 기록한다.\n- 변경: Codex | 2026-12-21T15:31:01+09:00 | 확인된 게스트·브라우저·도구체인 산출물 경계를 추가한다.\n- 변경: Codex | 2026-12-21T15:50:34+09:00 | 최종 경계 픽스처 결과와 전체 감사 시간 초과를 구분한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-21T15:10:00+09:00 | 확인된 추출 원본만 제외하고 인접 자체 소스는 검사하는 계약을 기록한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-21T15:31:01+09:00 | 확인된 게스트·브라우저·도구체인 산출물 경계를 추가한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-21T15:50:34+09:00 | 최종 경계 픽스처 결과와 전체 감사 시간 초과를 구분한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000096"
     }
   ],
   "outline": [
@@ -805,8 +903,24 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록",
+      "anchor": "작성변경-기록-1-1-1-1",
       "start_line": 206
+    },
+    {
+      "block_id": "b000087",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "Workspace 생성 경계 감사의 외부 소스 범위",
+      "anchor": "workspace-생성-경계-감사의-외부-소스-범위",
+      "start_line": 214
+    },
+    {
+      "block_id": "b000094",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-1-1-1-1-1",
+      "start_line": 234
     }
   ],
   "indexes": {
@@ -1006,6 +1120,13 @@
         "text": "- 변경: Codex | 2026-12-15T19:29:12+09:00 | 정적 Qt 소비자가 하나의 SQLite에서 열 메타데이터를 얻도록 구성하고 실제 질의로 검증한다.",
         "basis": "lexical_match",
         "context": "list"
+      },
+      {
+        "block_id": "b000089",
+        "line": 219,
+        "text": "원본이므로 순회하지 않는다. 그 이웃의 소스 디렉터리와 다른 프로젝트의 같은",
+        "basis": "lexical_match",
+        "context": "paragraph"
       }
     ],
     "commands": [],

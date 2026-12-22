@@ -663,10 +663,30 @@ ObjectStoreSnapshot ObjectStore::snapshot(const fs::path &stagingDirectory,
     }
     checkDeadline();
     // A standalone package must not depend on a temporary WAL after close.
-    execute(destination.get(), "PRAGMA journal_mode=DELETE;");
+    {
+        Query mode(destination.get(), "PRAGMA journal_mode=DELETE");
+        if (!mode.row() || mode.text(0)!="delete" || mode.row())
+            fail("object snapshot could not leave WAL mode");
+    }
     const auto closedStatus = sqlite3_close(destination.get());
     if (closedStatus != SQLITE_OK) fail(sqlite3_errstr(closedStatus));
     destination.release();
+    // Some SQLite builds leave an empty WAL and its shared-memory companion
+    // after a successful switch to rollback journaling. They are private to
+    // this exclusively created snapshot; a nonempty WAL is never discarded.
+    auto wal=snapshot->database;wal+="-wal";
+    auto shm=snapshot->database;shm+="-shm";
+    for(const auto &sidecar:{wal,shm}) {
+        std::error_code error;const auto status=fs::symlink_status(sidecar,error);
+        if(error && error!=std::errc::no_such_file_or_directory)fail(error.message());
+        if(fs::is_symlink(status) || (fs::exists(status) && !fs::is_regular_file(status)))
+            fail("object snapshot has a redirected sidecar");
+        if(fs::is_regular_file(status)) {
+            if(fs::hard_link_count(sidecar)!=1 || (sidecar==wal && fs::file_size(sidecar)!=0))
+                fail("object snapshot retains uncheckpointed or shared state");
+            if(!fs::remove(sidecar))fail("cannot retire empty object snapshot sidecar");
+        }
+    }
     checkDeadline();
     snapshot->bytes = fs::file_size(snapshot->database);
     if (snapshot->bytes > options.maximumBytes) fail("object snapshot exceeds byte limit");
@@ -712,6 +732,7 @@ ObjectStoreSnapshot ObjectStore::logicalSnapshot(const fs::path &stagingDirector
     checkDeadline();
 
     struct PendingOutput final {
+        fs::path directory;
         fs::path path;
         bool owned = false;
         ~PendingOutput() {
@@ -719,16 +740,25 @@ ObjectStoreSnapshot ObjectStore::logicalSnapshot(const fs::path &stagingDirector
             try {
                 std::error_code ignored;
                 for (const auto *suffix : {"-wal", "-shm", "-journal", ""}) {
-                    auto entry = path; entry += suffix; fs::remove(entry, ignored); ignored.clear();
+                    auto entry = path; entry += suffix;
+                    const auto state=fs::symlink_status(entry,ignored);ignored.clear();
+                    if(fs::is_regular_file(state) && fs::hard_link_count(entry,ignored)==1 && !ignored)
+                        fs::remove(entry, ignored);
+                    ignored.clear();
                 }
+                fs::remove(directory,ignored);
             } catch (...) { /* Preserve inaccessible entries for inspection. */ }
         }
-    } output{result.m_impl->directory / ".iiobject-logical.sqlite3"};
-    FILE *reserved = exclusiveFile(output.path);
-    if (!reserved) fail("cannot reserve logical object snapshot database");
+    } output{result.m_impl->directory / ".logical-output",result.m_impl->directory / ".logical-output" / "objects.sqlite3"};
+    // Recent SQLite requires VACUUM INTO's filename to be absent even when an
+    // empty file was exclusively reserved. Reserve a private directory inside
+    // the unpredictable snapshot directory instead and let SQLite create the
+    // file there. No existing output name may be replaced or adopted.
+    if(!fs::create_directory(output.directory))fail("cannot reserve logical object snapshot directory");
     output.owned = true;
-    if (std::fclose(reserved) != 0) fail("cannot close reserved logical object snapshot database");
-    privatePermissions(output.path);
+    privatePermissions(output.directory,true);
+    if(fs::exists(fs::symlink_status(output.path)) || fs::is_symlink(fs::symlink_status(output.path)))
+        fail("logical object snapshot output already exists");
 
     // SQLite invokes this callback between VM operations. It does not promise
     // that an individual filesystem call can be interrupted immediately.
@@ -812,6 +842,7 @@ ObjectStoreSnapshot ObjectStore::logicalSnapshot(const fs::path &stagingDirector
     if (!fs::remove(result.m_impl->database, error) || error) fail("cannot retire physical object snapshot");
     fs::rename(output.path, result.m_impl->database, error);
     if (error) fail("cannot publish logical object snapshot");
+    if(!fs::remove(output.directory))fail("cannot retire logical object snapshot directory");
     output.owned = false;
     privatePermissions(result.m_impl->database);
     checkDeadline();

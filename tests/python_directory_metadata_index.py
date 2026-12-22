@@ -30,6 +30,7 @@ def main():
         with DirectoryMetadataIndex(root, mode="create") as index:
             index.put("files/asset.txt", value)
             assert index.read("files/asset.txt") == value
+            assert index.history("files/asset.txt") == [{"revision": 1, "path": "files/asset.txt", "document": value}]
             assert index.contains("files/asset.txt") and not index.contains("files/unknown.txt")
             assert index.paths() == ["files/asset.txt.iisacc.json"]
             page = index.paths_page(limit=1)
@@ -67,6 +68,7 @@ def main():
             payload.rename(root / "files" / "moved.txt")
             moved = index.relocate_asset("files/asset.txt", "files/moved.txt", metadata)
             assert json.loads(moved)["path"] == "files/moved.txt" and index.paths() == ["files/moved.txt.iisacc.json"]
+            assert [entry["revision"] for entry in index.history("files/moved.txt")] == [1, 2]
             assert index.erase("files/moved.txt", moved)
             hashed = index.index_asset("files/moved.txt")
             document = json.loads(hashed)
@@ -86,7 +88,23 @@ def main():
             updated = index.rebind_replacement("files/moved.txt", hashed, candidate)
             assert json.loads(updated)["nativeIdentity"] == candidate["identity"]
             assert "contentDigest" not in json.loads(updated)
+            prior_history = index.history("files/moved.txt")
+            assert index.prepare_erasure("files/moved.txt", updated)
+            try:
+                index.finalize_erasures([{"asset": "files/moved.txt", "expected": updated}])
+            except RuntimeError:
+                pass
+            else:
+                raise AssertionError("live native file permitted history finalization")
+            index.put("files/moved.txt", updated)
+            assert index.history("files/moved.txt") == prior_history
             assert index.erase("files/moved.txt", updated)
+            missing = root / "files" / "missing.txt"
+            missing.write_text("deleted", encoding="utf-8")
+            index.observe_asset("files/missing.txt")
+            missing.unlink()
+            assert index.reconcile_missing(["files"]) == {"removed": 1, "relocated": 0}
+            assert not index.contains("files/missing.txt")
 
 
 if __name__ == "__main__":

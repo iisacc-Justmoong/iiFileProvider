@@ -40,6 +40,7 @@ namespace {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
 constexpr int applicationId = 0x4949444d; // IIDM: path-only directory metadata index.
+constexpr int historyApplicationId = 0x49494d48; // IIMH: metadata documents, never native payloads.
 constexpr std::size_t maximumDocumentBytes = 256 * 1024;
 constexpr std::size_t maximumReplicaEditBytes = maximumDocumentBytes * 4 + 8192;
 constexpr std::size_t maximumHostEditBytes = maximumDocumentBytes * 12 + 8192;
@@ -52,6 +53,19 @@ constexpr std::size_t maximumReplicaEditHistoryBytes = 8 * 1024 * 1024;
 std::string text(const fs::path &path) { const auto value=path.generic_u8string(); return {reinterpret_cast<const char *>(value.data()),value.size()}; }
 /// Decode a UTF-8 path without using the process's current locale.
 fs::path path(const std::string &value) { return fs::path(std::u8string(value.begin(),value.end())); }
+/// Encode a direct native path as a SQLite URI without interpreting its names
+/// as query parameters. The caller has already checked ownership and redirection.
+std::string databaseUri(const fs::path &value,bool readOnly) {
+    constexpr char digits[]="0123456789ABCDEF";
+    std::string result="file:";
+    for(const unsigned char c:text(value)) {
+        if((c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9') ||
+           c=='/' || c==':' || c=='-' || c=='_' || c=='.' || c=='~') result+=char(c);
+        else {result+='%';result+=digits[c>>4];result+=digits[c&15];}
+    }
+    if(readOnly)result+="?mode=ro";
+    return result;
+}
 /// Translate a SQLite status into a regular C++ exception.
 void check(sqlite3 *db,int code) { if(code!=SQLITE_OK) fail(db?sqlite3_errmsg(db):"SQLite unavailable"); }
 /// Run a statement with no result rows against the private index connection.
@@ -471,6 +485,7 @@ std::unique_ptr<TemporaryLease> writerLease(const fs::path &directory) {
 class DirectoryMetadataIndex::Impl final {
 public:
     fs::path root,control,coordination; sqlite3 *db=nullptr; Access access; mutable std::mutex mutex;
+    bool historyAttached=false;
     /// Observations belong to this index instance and never replace the durable
     /// authenticated binding. Callers hold mutex while reading or updating them.
     struct ReplicaObservation { std::string version; Json binding; };
@@ -527,6 +542,47 @@ public:
     std::string address(const std::string &name) const { (void)relative(name); return name+".iisacc.json"; }
     /// Check whether this connection's path-only table contains an address.
     bool indexed(const std::string &value) const { Query query(db,"SELECT path FROM metadata_paths WHERE path=?"); query.bind(1,value); return query.row(); }
+    /// Record an exact committed document under its stable owner. The caller
+    /// holds the writer lease and a SQLite transaction spanning both databases.
+    /// Conflicting owners or revision contents fail without replacing history.
+    void recordHistory(const std::string &name,const std::string &bytes) {
+        if(!historyAttached)fail("metadata history is unavailable for writing");
+        const auto value=document(bytes,name);
+        const auto key=value.at("fileKey").get<std::string>();
+        const auto revision=value.at("revision").get<std::uint64_t>();
+        if(revision>std::uint64_t(std::numeric_limits<std::int64_t>::max()))fail("metadata revision exceeds history range");
+        { Query owner(db,"SELECT path FROM metadata_history.owners WHERE file_key=?");owner.bind(1,key);
+          if(owner.row()) {if(owner.string(0)!=name || owner.row())fail("metadata history owner conflicts");}
+          else {Query add(db,"INSERT INTO metadata_history.owners(file_key,path) VALUES(?,?)");add.bind(1,key);add.bind(2,name);(void)add.row();} }
+        { Query previous(db,"SELECT path,document FROM metadata_history.versions WHERE file_key=? AND revision=?");
+          previous.bind(1,key);previous.bind(2,std::int64_t(revision));
+          if(previous.row()) {
+              if(previous.string(0)!=name || previous.string(1)!=bytes || previous.row())fail("metadata history revision conflicts");
+          } else {
+              Query add(db,"INSERT INTO metadata_history.versions(file_key,revision,path,document) VALUES(?,?,?,?)");
+              add.bind(1,key);add.bind(2,std::int64_t(revision));add.bind(3,name);add.bind(4,bytes);(void)add.row();
+          } }
+    }
+    /// Move only the history owner that was just verified at the old address.
+    /// The caller records both metadata revisions in the surrounding transaction.
+    void moveHistory(const std::string &previous,const std::string &current,const std::string &bytes) {
+        const auto value=document(bytes,previous);const auto key=value.at("fileKey").get<std::string>();
+        recordHistory(previous,bytes);
+        Query update(db,"UPDATE metadata_history.owners SET path=? WHERE file_key=? AND path=?");
+        update.bind(1,current);update.bind(2,key);update.bind(3,previous);(void)update.row();
+        if(sqlite3_changes(db)!=1)fail("metadata history move conflicts");
+    }
+    /// Delete only the verified owner's metadata history, never another owner.
+    /// SQLite's secure-delete policy applies to these small metadata records.
+    void forgetHistory(const std::string &name,const std::string &bytes) {
+        const auto value=document(bytes,name);const auto key=value.at("fileKey").get<std::string>();
+        Query owner(db,"SELECT path FROM metadata_history.owners WHERE file_key=?");owner.bind(1,key);
+        if(!owner.row())return;
+        if(owner.string(0)!=name || owner.row())fail("metadata history owner conflicts during removal");
+        Query versions(db,"DELETE FROM metadata_history.versions WHERE file_key=?");versions.bind(1,key);(void)versions.row();
+        Query erase(db,"DELETE FROM metadata_history.owners WHERE file_key=? AND path=?");erase.bind(1,key);erase.bind(2,name);(void)erase.row();
+        if(sqlite3_changes(db)!=1)fail("metadata history removal conflicts");
+    }
     /// Resolve a separate private proof file without widening the path index.
     /// Creation is permitted only under the provider's existing writer lease.
     fs::path replicaPath(const std::string &name,bool create) const {
@@ -775,7 +831,7 @@ DirectoryMetadataIndex::DirectoryMetadataIndex(const fs::path &root,Access acces
         auto auxiliary=database; auxiliary+=suffix;
         if(fs::is_symlink(fs::symlink_status(auxiliary)))fail("index database sidecar is redirected");
     }
-    int flags=access==Access::ReadOnly?SQLITE_OPEN_READONLY:SQLITE_OPEN_READWRITE;
+    int flags=(access==Access::ReadOnly?SQLITE_OPEN_READONLY:SQLITE_OPEN_READWRITE)|SQLITE_OPEN_URI;
 #ifdef SQLITE_OPEN_NOFOLLOW
     flags|=SQLITE_OPEN_NOFOLLOW;
 #endif
@@ -793,6 +849,47 @@ DirectoryMetadataIndex::DirectoryMetadataIndex(const fs::path &root,Access acces
         fail("unexpected metadata index schema");
     { Query query(d->db,"SELECT name,type,pk FROM pragma_table_info('metadata_paths')");
       if(!query.row() || query.string(0)!="path" || query.string(1)!="TEXT" || query.number(2)!=1 || query.row())fail("unexpected metadata path column"); }
+    // Keep revision documents in a separate, explicitly identified database so
+    // the established path-only index and its consumers retain their schema.
+    // Both databases participate in the same SQLite transaction. No native
+    // asset bytes are read or inserted by this history owner.
+    const auto history=d->control/"metadata-history.sqlite3";
+    auto historyState=fs::symlink_status(history);
+    bool createdHistory=false;
+    if(fs::is_symlink(historyState) || (fs::exists(historyState) && !fs::is_regular_file(historyState)))
+        fail("metadata history database is redirected");
+    if(!fs::exists(historyState) && access!=Access::ReadOnly) {
+        native::File::create(history,"");createdHistory=true;historyState=fs::symlink_status(history);
+    }
+    if(fs::exists(historyState)) {
+        if(fs::canonical(history)!=history || fs::hard_link_count(history)!=1)fail("metadata history database is redirected or shared");
+        for(const auto *suffix:{"-wal","-shm","-journal"}) {
+            auto auxiliary=history;auxiliary+=suffix;
+            if(fs::is_symlink(fs::symlink_status(auxiliary)))fail("metadata history sidecar is redirected");
+        }
+        Query attach(d->db,"ATTACH DATABASE ? AS metadata_history");
+        attach.bind(1,databaseUri(history,access==Access::ReadOnly));(void)attach.row();d->historyAttached=true;
+        const auto historyId=scalar(d->db,"PRAGMA metadata_history.application_id");
+        const auto historyVersion=scalar(d->db,"PRAGMA metadata_history.user_version");
+        const bool emptyHistory=historyId==0 && historyVersion==0 &&
+            scalar(d->db,"SELECT count(*) FROM metadata_history.sqlite_master WHERE name NOT LIKE 'sqlite_%'")==0;
+        if(createdHistory && emptyHistory) {
+            Transaction transaction(d->db);
+            execute(d->db,R"SQL(
+                CREATE TABLE metadata_history.owners(file_key TEXT PRIMARY KEY,path TEXT UNIQUE NOT NULL) WITHOUT ROWID;
+                CREATE TABLE metadata_history.versions(file_key TEXT NOT NULL,revision INTEGER NOT NULL CHECK(revision>0),
+                    path TEXT NOT NULL,document TEXT NOT NULL,PRIMARY KEY(file_key,revision)) WITHOUT ROWID;
+                PRAGMA metadata_history.application_id=0x49494d48;
+                PRAGMA metadata_history.user_version=1;
+            )SQL");
+            transaction.commit();
+        } else if(historyId!=historyApplicationId || historyVersion!=1)fail("unknown metadata history format");
+        if(scalar(d->db,"SELECT count(*) FROM metadata_history.sqlite_master WHERE name NOT LIKE 'sqlite_%'")!=2 ||
+           scalar(d->db,"SELECT count(*) FROM pragma_table_info('owners','metadata_history')")!=2 ||
+           scalar(d->db,"SELECT count(*) FROM pragma_table_info('versions','metadata_history')")!=4)
+            fail("unexpected metadata history schema");
+        if(access!=Access::ReadOnly)execute(d->db,"PRAGMA metadata_history.synchronous=FULL; PRAGMA metadata_history.secure_delete=ON");
+    }
     if(access==Access::ReadOnly)execute(d->db,"PRAGMA query_only=ON");
     else execute(d->db,"PRAGMA synchronous=FULL; PRAGMA secure_delete=ON");
 }
@@ -1198,6 +1295,13 @@ HostMetadataEditResult DirectoryMetadataIndex::hostMetadataEdit(const HostMetada
         if(existing!=terminal)fail("host edit resolution conflicts with its recorded outcome");
     } else d->publishPrivateRecord(resolutionPath,terminal.dump());
     if(phase()!=desired)fail("host edit changed before its resolution was archived");
+    if(request.action==Action::Complete) {
+        // A completed authenticated host edit contributes metadata documents
+        // only. Retrying after an interrupted archive is idempotent.
+        Transaction transaction(d->db);
+        d->recordHistory(request.asset,expected);d->recordHistory(request.asset,proposed);
+        transaction.commit();
+    }
     const auto destination=d->hostHistory(request.asset,true)/request.operation;
     archiveEditDirectory(active,destination);
     return resolved(intent,terminal);
@@ -1459,6 +1563,8 @@ void DirectoryMetadataIndex::put(const std::string &name,const std::string &byte
         Transaction transaction(d->db);
         if(!before) { native::File::create(target,bytes); published=true; }
         else if(*before!=bytes) { native::File::update(target,*before,bytes); published=true; }
+        if(before)d->recordHistory(name,*before);
+        d->recordHistory(name,bytes);
         Query insert(d->db,"INSERT OR IGNORE INTO metadata_paths(path) VALUES(?)"); insert.bind(1,location); (void)insert.row();
         transaction.commit();
     } catch(...) {
@@ -1498,6 +1604,7 @@ std::string DirectoryMetadataIndex::observeAsset(const std::string &name) {
         Transaction transaction(d->db);
         native::File::create(target,bytes);published=true;
         Query insert(d->db,"INSERT INTO metadata_paths(path) VALUES(?)");insert.bind(1,location);(void)insert.row();
+        d->recordHistory(name,bytes);
         if(pathVersion(d->asset(name,true)).identity!=observed.identity)fail("asset changed during observation");
         transaction.commit();
     } catch (...) {
@@ -1564,6 +1671,7 @@ void DirectoryMetadataIndex::acceptReplicaBinding(const std::string &name,const 
         }
         Transaction transaction(d->db);
         Query insert(d->db,"INSERT OR IGNORE INTO metadata_paths(path) VALUES(?)");insert.bind(1,location);(void)insert.row();
+        d->recordHistory(name,bytes);
         if(pathVersion(d->asset(name,true)).token!=opened.token || nativeVersion(input.handle()).token!=opened.token
            || readDocument(d->metadata(name,true))!=bytes || d->replicaBinding(name)!=std::optional<Json>(previous?*previous:binding))
             fail("replica files changed during binding");
@@ -1664,6 +1772,11 @@ void DirectoryMetadataIndex::advanceReplicaBindingImpl(const std::string &name,c
            nativeVersion(input.handle()).token!=opened.token || readDocument(d->metadata(name,true))!=bytes)
             fail("replica files changed during advance");
     };
+    const auto recordAdvance=[&] {
+        Transaction transaction(d->db);
+        d->recordHistory(name,previousDocument);d->recordHistory(name,bytes);
+        transaction.commit();
+    };
     auto comparable=next;comparable["localVersion"]=current->at("localVersion");
     const bool alreadyApplied=*current==next || (*current==comparable && native::Presentation::load(target));
     if(alreadyApplied) {
@@ -1674,6 +1787,7 @@ void DirectoryMetadataIndex::advanceReplicaBindingImpl(const std::string &name,c
         syncEditDirectory(d->replicaPath(name,false).parent_path());finish();
         if(d->replicaBinding(name)!=current)fail("replica binding changed during advance");
         if(*current!=next)d->rememberReplica(name,opened,*current);
+        recordAdvance();
         return;
     }
     validatePrevious(*current);
@@ -1704,6 +1818,7 @@ void DirectoryMetadataIndex::advanceReplicaBindingImpl(const std::string &name,c
     if(!published.succeeded)fail("cannot publish advanced replica binding");
     syncEditDirectory(destination.parent_path());finish();
     if(d->replicaBinding(name)!=std::optional<Json>(next))fail("replica binding changed during advance");
+    recordAdvance();
 }
 /// Stream the selected original and publish only its hash and metadata. The
 /// writer lease is acquired after hashing so a large file does not block other
@@ -1781,6 +1896,8 @@ std::string DirectoryMetadataIndex::indexAsset(const std::string &name,std::stop
         Transaction transaction(d->db);
         if(previous) {native::File::update(sidecar,*previous,bytes);published=true;}
         else {native::File::create(sidecar,bytes);published=true;Query add(d->db,"INSERT INTO metadata_paths(path) VALUES(?)");add.bind(1,location);(void)add.row();}
+        if(previous)d->recordHistory(name,*previous);
+        d->recordHistory(name,bytes);
         interrupted();
         if(nativeVersion(input.handle()).token!=before.token || pathVersion(d->asset(name,true)).token!=before.token)
             fail("file changed during hash publication");
@@ -1848,6 +1965,8 @@ std::string DirectoryMetadataIndex::relocateAsset(const std::string &previous,co
         if(atOld)native::File::create(newPath,bytes);
         else native::File::update(newPath,expected,bytes);
         published=true;
+        d->moveHistory(previous,current,expected);
+        d->recordHistory(current,bytes);
         Query update(d->db,"UPDATE metadata_paths SET path=? WHERE path=?");
         update.bind(1,newLocation);update.bind(2,oldLocation);(void)update.row();
         if(sqlite3_changes(d->db)!=1)fail("metadata move index changed");
@@ -1937,6 +2056,231 @@ DirectoryMetadataPage DirectoryMetadataIndex::pathsPage(const std::string &after
     }
     return result;
 }
+std::vector<DirectoryMetadataRevision> DirectoryMetadataIndex::history(const std::string &name,
+        std::uint64_t after,std::size_t limit) const {
+    if(!limit || limit>1024 || after>std::uint64_t(std::numeric_limits<std::int64_t>::max()))
+        fail("metadata history page exceeds the permitted limit");
+    // read() verifies the current local or authenticated replica owner before
+    // any historical document is exposed. It may release its own lock while
+    // verifying a replica, so recheck the exact document after reacquiring it.
+    const auto current=read(name);
+    if(!current)return {};
+    const auto value=document(*current,name);const auto key=value.at("fileKey").get<std::string>();
+    const auto currentRevision=value.at("revision").get<std::uint64_t>();
+    if(currentRevision>std::uint64_t(std::numeric_limits<std::int64_t>::max()))fail("metadata revision exceeds history range");
+    std::lock_guard lock(d->mutex);d->checkRoot();d->requireNoHostEdit(name);
+    if(!d->indexed(d->address(name)) || readDocument(d->metadata(name,true))!=*current)
+        fail("metadata changed during history inspection");
+    std::vector<DirectoryMetadataRevision> result;bool currentStored=false;
+    if(d->historyAttached) {
+        Query owner(d->db,"SELECT path FROM metadata_history.owners WHERE file_key=?");owner.bind(1,key);
+        if(owner.row()) {
+            if(owner.string(0)!=name || owner.row())fail("metadata history belongs to a different path");
+            Query exact(d->db,"SELECT path,document FROM metadata_history.versions WHERE file_key=? AND revision=?");
+            exact.bind(1,key);exact.bind(2,std::int64_t(currentRevision));
+            if(exact.row()) {
+                if(exact.string(0)!=name || exact.string(1)!=*current || exact.row())fail("current metadata conflicts with its history");
+                currentStored=true;
+            }
+            Query entries(d->db,"SELECT revision,path,document FROM metadata_history.versions WHERE file_key=? AND revision>? ORDER BY revision LIMIT ?");
+            entries.bind(1,key);entries.bind(2,std::int64_t(after));entries.bind(3,std::int64_t(limit));
+            while(entries.row()) {
+                const auto revision=entries.number(0);const auto oldPath=entries.string(1),bytes=entries.string(2);
+                const auto old=document(bytes,oldPath);
+                if(revision<=0 || old.at("fileKey").get<std::string>()!=key ||
+                   old.at("revision").get<std::uint64_t>()!=std::uint64_t(revision) || std::uint64_t(revision)>currentRevision)
+                    fail("metadata history contains an invalid revision");
+                result.push_back({std::uint64_t(revision),oldPath,bytes});
+            }
+        }
+    }
+    // An index made by an earlier provider has no historical records. Its
+    // current, verified document remains readable without inventing history.
+    if(!currentStored && currentRevision>after && result.size()<limit)
+        result.push_back({currentRevision,name,*current});
+    if(readDocument(d->metadata(name,true))!=*current || !d->indexed(d->address(name)))
+        fail("metadata changed during history inspection");
+    return result;
+}
+
+DirectoryMetadataReconciliation DirectoryMetadataIndex::reconcileMissing(
+        const std::vector<std::string> &roots,std::stop_token cancellation) {
+    const auto interrupted=[&] {if(cancellation.stop_requested())fail("metadata reconciliation was cancelled");};
+    interrupted();
+    if(roots.empty() || roots.size()>64)fail("metadata reconciliation requires bounded explicit roots");
+    std::vector<std::string> scopes=roots;
+    std::sort(scopes.begin(),scopes.end());
+    for(std::size_t i=0;i<scopes.size();++i) {
+        (void)relative(scopes[i]);
+        if(i && (scopes[i]==scopes[i-1] || scopes[i].starts_with(scopes[i-1]+"/")))
+            fail("metadata reconciliation roots overlap");
+    }
+    const auto checkRoots=[&] {
+        d->checkRoot();
+        for(const auto &scope:scopes) {
+            const auto directory=d->formerAsset(scope);
+            std::error_code error;const auto state=fs::symlink_status(directory,error);
+            if(error || fs::is_symlink(state) || !fs::is_directory(state) || fs::canonical(directory)!=directory)
+                fail("metadata reconciliation root is unavailable or redirected");
+        }
+    };
+    struct Candidate final {
+        std::string name;
+        std::optional<std::string> expected;
+        std::string identity;
+        std::vector<std::string> sidecars;
+    };
+    std::map<std::string,Candidate> candidates;
+    constexpr std::string_view suffix=".iisacc.json";
+    {
+        std::lock_guard lock(d->mutex);d->writable();checkRoots();
+        Query paths(d->db,"SELECT path FROM metadata_paths ORDER BY path");
+        while(paths.row()) {
+            interrupted();const auto address=paths.string(0);
+            if(!address.ends_with(suffix))fail("metadata index contains an invalid address");
+            const auto name=address.substr(0,address.size()-suffix.size());(void)relative(name);
+            const bool selected=std::ranges::any_of(scopes,[&](const auto &scope){return name.starts_with(scope+"/");});
+            if(!selected)continue;
+            const auto source=d->formerAsset(name);
+            std::error_code error;const auto state=fs::symlink_status(source,error);
+            if(error && error!=std::errc::no_such_file_or_directory)fail(error.message());
+            if(fs::is_symlink(state))fail("indexed asset is redirected");
+            if(fs::exists(state))continue;
+            d->requireNoHostEdit(name);
+            if(d->replicaBinding(name))fail("replica metadata deletion requires a coordinated authority contract");
+            Candidate candidate;candidate.name=name;
+            if(d->historyAttached) {
+                Query history(d->db,"SELECT v.document FROM metadata_history.owners o JOIN metadata_history.versions v ON v.file_key=o.file_key WHERE o.path=? ORDER BY v.revision DESC LIMIT 1");
+                history.bind(1,name);
+                if(history.row())candidate.expected=history.string(0);
+            }
+            auto sidecar=source;sidecar+=suffix;
+            error.clear();const auto sidecarState=fs::symlink_status(sidecar,error);
+            if(error && error!=std::errc::no_such_file_or_directory)fail(error.message());
+            if(fs::is_symlink(sidecarState) || (fs::exists(sidecarState) && !fs::is_regular_file(sidecarState)))
+                fail("missing asset metadata is redirected");
+            if(fs::is_regular_file(sidecarState)) {
+                const auto bytes=readDocument(sidecar);
+                if(candidate.expected && *candidate.expected!=bytes)fail("missing asset metadata conflicts with its history");
+                candidate.expected=bytes;
+            }
+            if(candidate.expected) {
+                const auto value=document(*candidate.expected,name);
+                if(!value.contains("nativeIdentity"))fail("missing asset owner has no native identity");
+                candidate.identity=value.at("nativeIdentity").get<std::string>();
+            }
+            candidates.emplace(name,std::move(candidate));
+        }
+    }
+    if(candidates.empty())return {};
+
+    // Scan before making any removal. File identity is metadata obtained with
+    // lstat/GetFileInformationByHandle; asset contents are never opened here.
+    // An incomplete traversal cannot authorize a deletion.
+    std::unordered_map<std::string,std::vector<std::string>> identities;
+    std::size_t inspected=0;
+    for(const auto &scope:scopes) {
+        interrupted();
+        for(fs::recursive_directory_iterator it(d->root/path(scope)),end;it!=end;++it) {
+            interrupted();
+            const auto state=it->symlink_status();
+            if(fs::is_symlink(state)) {if(it->is_directory())it.disable_recursion_pending();continue;}
+            if(fs::is_directory(state)) {
+                const auto leaf=text(it->path().filename());
+                if(leaf==".iisacc-file-provider" || leaf==".society-file-provider" ||
+                   leaf==".society-runtime" || leaf==".society-sync" || it->path().extension()==".iiproject")
+                    it.disable_recursion_pending();
+                continue;
+            }
+            if(!fs::is_regular_file(state))continue;
+            if(++inspected>250000)fail("metadata reconciliation inventory exceeds 250000 files");
+            const auto relativeName=text(it->path().lexically_relative(d->root));
+            if(relativeName.ends_with(suffix)) {
+                const auto bytes=readDocument(it->path());
+                Json value;
+                try {value=Json::parse(bytes);} catch(const std::exception &) {continue;}
+                if(!value.is_object() || !value.contains("path") || !value["path"].is_string())continue;
+                const auto previous=value["path"].get<std::string>();
+                const auto found=candidates.find(previous);if(found==candidates.end())continue;
+                (void)document(bytes,previous);
+                if(found->second.expected && *found->second.expected!=bytes)
+                    fail("moved metadata conflicts with its retained history");
+                found->second.expected=bytes;
+                if(!value.contains("nativeIdentity"))fail("moved metadata has no native identity");
+                found->second.identity=value["nativeIdentity"].get<std::string>();
+                found->second.sidecars.push_back(relativeName.substr(0,relativeName.size()-suffix.size()));
+                continue;
+            }
+            if(relativeName.ends_with(".iisacc-preview") || it->path().filename()==".iisacc-temporary.lock")continue;
+            (void)relative(relativeName);
+            identities[pathVersion(it->path()).identity].push_back(relativeName);
+        }
+    }
+    {
+        std::lock_guard lock(d->mutex);checkRoots();
+    }
+    struct Plan final {std::string name,destination;std::optional<std::string> expected;};
+    std::vector<Plan> plans;
+    for(const auto &[name,candidate]:candidates) {
+        interrupted();
+        if(!candidate.expected || candidate.identity.empty())
+            fail("missing metadata lacks verified owner evidence");
+        if(candidate.sidecars.size()>1)fail("missing metadata has ambiguous sidecars");
+        const auto found=identities.find(candidate.identity);
+        if(found!=identities.end() && found->second.size()!=1)fail("missing asset has an ambiguous native identity");
+        if(found!=identities.end()) {
+            const auto &destination=found->second.front();
+            if(destination==name)fail("missing asset reappeared during reconciliation");
+            if(!candidate.sidecars.empty() && candidate.sidecars.front()!=name && candidate.sidecars.front()!=destination)
+                fail("moved metadata does not accompany its owner");
+            plans.push_back({name,destination,candidate.expected});
+        } else {
+            if(!candidate.sidecars.empty() && candidate.sidecars.front()!=name)
+                fail("metadata moved without a verified resident owner");
+            plans.push_back({name,{},candidate.expected});
+        }
+    }
+    DirectoryMetadataReconciliation result;
+    for(const auto &plan:plans) {
+        interrupted();
+        if(!plan.destination.empty()) {
+            (void)relocateAsset(plan.name,plan.destination,*plan.expected);++result.relocated;continue;
+        }
+        std::lock_guard lock(d->mutex);d->writable();auto lease=writerLease(d->coordination);
+        interrupted();checkRoots();d->requireNoHostEdit(plan.name);
+        if(d->replicaBinding(plan.name))fail("replica metadata deletion requires a coordinated authority contract");
+        if(!d->indexed(d->address(plan.name)))fail("metadata index changed during reconciliation");
+        const auto former=d->formerAsset(plan.name);
+        std::error_code error;const auto assetState=fs::symlink_status(former,error);
+        if(error && error!=std::errc::no_such_file_or_directory)fail(error.message());
+        if(fs::exists(assetState) || fs::is_symlink(assetState))fail("missing asset reappeared before metadata removal");
+        auto sidecar=former;sidecar+=suffix;
+        error.clear();const auto sidecarState=fs::symlink_status(sidecar,error);
+        if(error && error!=std::errc::no_such_file_or_directory)fail(error.message());
+        if(fs::is_symlink(sidecarState) || (fs::exists(sidecarState) && !fs::is_regular_file(sidecarState)))
+            fail("missing metadata is redirected");
+        const bool present=fs::is_regular_file(sidecarState);
+        if(present && readDocument(sidecar)!=*plan.expected)fail("missing metadata changed before removal");
+        bool removed=false;
+        try {
+            Transaction transaction(d->db);
+            if(present) {if(!native::File::remove(sidecar))fail("missing metadata could not be removed");removed=true;}
+            Query erase(d->db,"DELETE FROM metadata_paths WHERE path=?");erase.bind(1,d->address(plan.name));(void)erase.row();
+            if(sqlite3_changes(d->db)!=1)fail("metadata index changed during removal");
+            d->forgetHistory(plan.name,*plan.expected);
+            error.clear();const auto rechecked=fs::symlink_status(d->formerAsset(plan.name),error);
+            if((error && error!=std::errc::no_such_file_or_directory) || fs::exists(rechecked) || fs::is_symlink(rechecked))
+                fail("missing asset reappeared during metadata removal");
+            interrupted();transaction.commit();
+        } catch(...) {
+            if(removed)try {native::File::create(sidecar,*plan.expected);}
+            catch(...) {fail("metadata removal failed and requires reconciliation");}
+            throw;
+        }
+        ++result.removed;
+    }
+    return result;
+}
 DirectoryAssetState DirectoryMetadataIndex::inspectAsset(const std::string &name) const {
     std::lock_guard lock(d->mutex);d->checkRoot();d->requireNoHostEdit(name);
     if(!d->indexed(d->address(name)))fail("asset metadata is not indexed");
@@ -1983,12 +2327,16 @@ std::string DirectoryMetadataIndex::rebindReplacement(const std::string &name,co
     if (version==std::numeric_limits<std::uint64_t>::max()) fail("metadata revision exhausted");
     auto updated=original;updated["nativeIdentity"]=state.identity;updated["revision"]=version+1;
     updated.erase("contentDigest");const auto bytes=updated.dump();(void)document(bytes,name);
-    native::File::update(target,expected,bytes);
+    bool published=false;
     try {
+        Transaction transaction(d->db);
+        native::File::update(target,expected,bytes);published=true;
+        d->recordHistory(name,expected);d->recordHistory(name,bytes);
         if (pathVersion(d->asset(name,true)).token!=state.token || !d->indexed(d->address(name)))
             fail("replacement changed during metadata publication");
+        transaction.commit();
     } catch (...) {
-        try {native::File::update(target,bytes,expected);}
+        if(published)try {native::File::update(target,bytes,expected);}
         catch (...) {fail("replacement metadata requires reconciliation");}
         throw;
     }
@@ -2027,8 +2375,15 @@ DirectoryAssetRange DirectoryMetadataIndex::readAsset(const std::string &name,st
     result.eof=offset+result.bytes.size()==before.size;
     return result;
 }
-/// Remove matching metadata and its index entry while retaining the native asset.
 bool DirectoryMetadataIndex::erase(const std::string &name,const std::string &expected) {
+    return eraseImpl(name,expected,false);
+}
+bool DirectoryMetadataIndex::prepareErasure(const std::string &name,const std::string &expected) {
+    return eraseImpl(name,expected,true);
+}
+/// Remove matching metadata and its path while optionally retaining history for
+/// a surrounding native operation. A failed publication restores the document.
+bool DirectoryMetadataIndex::eraseImpl(const std::string &name,const std::string &expected,bool retainHistory) {
     (void)document(expected,name); std::lock_guard lock(d->mutex); d->writable(); auto lease=writerLease(d->coordination);
     d->requireNoHostEdit(name);
     if(d->replicaBinding(name))fail("replica metadata deletion requires a coordinated authority contract");
@@ -2044,11 +2399,56 @@ bool DirectoryMetadataIndex::erase(const std::string &name,const std::string &ex
         Transaction transaction(d->db);
         if(!native::File::remove(target))fail("metadata document was not removed"); removed=true;
         Query erase(d->db,"DELETE FROM metadata_paths WHERE path=?"); erase.bind(1,location); (void)erase.row();
+        if(retainHistory)d->recordHistory(name,expected);
+        else d->forgetHistory(name,expected);
         transaction.commit();
     } catch(...) {
         if(removed)try { native::File::create(target,expected); } catch(...) { fail("metadata removal failed and requires reconciliation"); }
         throw;
     }
     return true;
+}
+
+void DirectoryMetadataIndex::finalizeErasures(const std::vector<DirectoryMetadataErasure> &entries) {
+    if(entries.size()>250000)fail("metadata erasure exceeds the permitted count");
+    if(entries.empty())return;
+    std::set<std::string> names;
+    for(const auto &entry:entries) {
+        (void)document(entry.expected,entry.asset);
+        if(!names.insert(entry.asset).second)fail("metadata erasure contains duplicate assets");
+    }
+    std::lock_guard lock(d->mutex);d->writable();auto lease=writerLease(d->coordination);d->checkRoot();
+    const auto missing=[&](const DirectoryMetadataErasure &entry) {
+        d->requireNoHostEdit(entry.asset);
+        if(d->replicaBinding(entry.asset))fail("replica metadata deletion requires a coordinated authority contract");
+        if(d->indexed(d->address(entry.asset)))fail("metadata erasure is still indexed");
+        const auto asset=d->formerAsset(entry.asset);auto sidecar=asset;sidecar+=".iisacc.json";
+        for(const auto &path:{asset,sidecar}) {
+            std::error_code error;const auto state=fs::symlink_status(path,error);
+            if(error && error!=std::errc::no_such_file_or_directory)fail(error.message());
+            if(fs::exists(state) || fs::is_symlink(state))fail("metadata erasure asset or document is still present");
+        }
+    };
+    // Validate every owner and exact latest revision before deleting any one.
+    for(const auto &entry:entries) {
+        missing(entry);
+        const auto value=document(entry.expected,entry.asset);
+        const auto key=value.at("fileKey").get<std::string>();
+        Query owner(d->db,"SELECT path FROM metadata_history.owners WHERE file_key=?");owner.bind(1,key);
+        if(!owner.row()) {
+            Query remaining(d->db,"SELECT 1 FROM metadata_history.versions WHERE file_key=? LIMIT 1");remaining.bind(1,key);
+            if(remaining.row())fail("detached metadata history has no owner");
+            continue; // An already finalized identical request is harmless.
+        }
+        if(owner.string(0)!=entry.asset || owner.row())fail("detached metadata belongs to another owner");
+        Query latest(d->db,"SELECT path,document FROM metadata_history.versions WHERE file_key=? ORDER BY revision DESC LIMIT 1");
+        latest.bind(1,key);
+        if(!latest.row() || latest.string(0)!=entry.asset || latest.string(1)!=entry.expected)
+            fail("detached metadata history changed before finalization");
+    }
+    Transaction transaction(d->db);
+    for(const auto &entry:entries)d->forgetHistory(entry.asset,entry.expected);
+    for(const auto &entry:entries)missing(entry);
+    transaction.commit();
 }
 } // namespace iiFileProvider

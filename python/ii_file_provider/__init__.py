@@ -418,6 +418,9 @@ def _objects_native():
                 library.iifp_objects_free.restype = None
                 library.iifp_objects_last_error.argtypes = []
                 library.iifp_objects_last_error.restype = ctypes.c_char_p
+                if hasattr(library, "iifp_objects_project_legacy_metadata"):
+                    library.iifp_objects_project_legacy_metadata.argtypes = [ctypes.c_char_p] * 4
+                    library.iifp_objects_project_legacy_metadata.restype = ctypes.c_void_p
                 snapshot_symbols = ("iifp_objects_snapshot", "iifp_objects_snapshot_directory",
                                     "iifp_objects_snapshot_bytes", "iifp_objects_snapshot_close")
                 if all(hasattr(library, symbol) for symbol in snapshot_symbols):
@@ -528,6 +531,29 @@ class ObjectSnapshot:
             if not value:
                 raise RuntimeError(_object_error(self._library))
             return value
+
+
+class LegacyMetadataArchive:
+    """Project a quiescent native ObjectStore into a metadata-only archive."""
+
+    @staticmethod
+    def create(source_database, destination_database, container, source_label):
+        """Create a new verified archive; callers stop legacy writers first."""
+        if (not isinstance(container, str) or not container or "\0" in container or
+                not isinstance(source_label, str) or not source_label or "\0" in source_label):
+            raise ValueError("container and source_label must be nonempty strings")
+        library = _objects_native()
+        if not hasattr(library, "iifp_objects_project_legacy_metadata"):
+            raise RuntimeError("The selected Objects library does not support legacy metadata projection")
+        result = library.iifp_objects_project_legacy_metadata(
+            _object_path(source_database).encode("utf-8"), _object_path(destination_database).encode("utf-8"),
+            container.encode("utf-8"), source_label.encode("utf-8"))
+        if not result:
+            raise RuntimeError(_object_error(library))
+        try:
+            return json.loads(ctypes.string_at(result).decode("utf-8"))
+        finally:
+            library.iifp_objects_free(result)
 
 
 class ObjectStore:
@@ -846,6 +872,18 @@ class DirectoryMetadataIndex:
         """Read one bounded page; restart after a directory or index event."""
         return self._call("pathsPage", after=after, limit=limit)
 
+    def history(self, asset, *, after=0, limit=256):
+        """Return committed metadata documents without storing native file bytes."""
+        return self._call("history", asset=asset, after=after, limit=limit)["revisions"]
+
+    def reconcile_missing(self, roots):
+        """Reconcile absent indexed assets within explicitly authorized roots.
+
+        The caller must own those roots and coordinate any replicated storage.
+        Redirects, unavailable scans, active edits and ambiguous moves fail.
+        """
+        return self._call("reconcileMissing", roots=list(roots))
+
     def inspect_asset(self, asset):
         """Inspect the selected file's native identity without reading its content."""
         return self._call("inspectAsset", asset=asset)
@@ -1000,6 +1038,14 @@ class DirectoryMetadataIndex:
     def erase(self, asset, expected):
         """Remove matching metadata and its index entry while preserving the file."""
         return self._call("erase", asset=asset, expected=expected)["removed"]
+
+    def prepare_erasure(self, asset, expected):
+        """Detach a document while preserving history for native-operation rollback."""
+        return self._call("prepareErasure", asset=asset, expected=expected)["removed"]
+
+    def finalize_erasures(self, entries):
+        """Atomically remove retained histories after verified native deletion."""
+        return self._call("finalizeErasures", entries=list(entries))["finalized"]
 
 # Explicit-library workflow APIs; importing them does not discover or open files.
 from .document_workflows import (

@@ -28,6 +28,12 @@ void iifp_objects_free(char *result);
    The returned pointer is borrowed and must not be freed by the caller. */
 const char *iifp_objects_last_error(void);
 
+/* Create a verified metadata-only projection of a stopped schema-5 store.
+   Source and destination are absolute UTF-8 paths; destination must not exist.
+   The caller owns offline coordination and the returned JSON allocation. */
+char *iifp_objects_project_legacy_metadata(const char *source_database,
+    const char *destination_database, const char *container, const char *source_label);
+
 /* Capture a bounded committed ObjectStore snapshot below an existing staging
    directory. The returned handle owns its temporary package independently of
    the source handle. Close snapshot readers before releasing the handle. NULL

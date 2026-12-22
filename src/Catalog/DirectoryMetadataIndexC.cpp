@@ -60,6 +60,18 @@ Json dispatch(DirectoryMetadataIndex &index,const char *raw) {
         const auto page=index.pathsPage(request.value("after",std::string{}),std::size_t(limit));
         return {{"paths",page.paths},{"next",page.next?Json(*page.next):Json(nullptr)}};
     }
+    if(operation=="reconcileMissing") {
+        const auto roots=request.at("roots").get<std::vector<std::string>>();
+        const auto result=index.reconcileMissing(roots);
+        return {{"removed",result.removed},{"relocated",result.relocated}};
+    }
+    if(operation=="finalizeErasures") {
+        const auto &items=request.at("entries");
+        if(!items.is_array() || items.size()>250000)throw std::invalid_argument("invalid metadata erasure entries");
+        std::vector<iiFileProvider::DirectoryMetadataErasure> entries;entries.reserve(items.size());
+        for(const auto &item:items)entries.push_back({item.at("asset").get<std::string>(),item.at("expected").get<std::string>()});
+        index.finalizeErasures(entries);return {{"finalized",true}};
+    }
     if(operation=="replicaEdit") {
         const auto action=request.at("action").get<std::string>();
         iiFileProvider::ReplicaEditRequest edit;
@@ -157,6 +169,14 @@ Json dispatch(DirectoryMetadataIndex &index,const char *raw) {
     }
     if(operation=="contains")return {{"indexed",index.contains(asset)}};
     if(operation=="read") {const auto value=index.read(asset); return {{"document",value?Json(*value):Json(nullptr)}};}
+    if(operation=="history") {
+        const auto limit=unsignedField(request,"limit",256);
+        if(limit>1024)throw std::invalid_argument("metadata history page limit exceeds 1024");
+        Json revisions=Json::array();
+        for(const auto &item:index.history(asset,unsignedField(request,"after",0),std::size_t(limit)))
+            revisions.push_back({{"revision",item.revision},{"path",item.path},{"document",item.document}});
+        return {{"revisions",revisions}};
+    }
     if(operation=="observeAsset")return {{"document",index.observeAsset(asset)}};
     if(operation=="acceptReplicaBinding") {
         index.acceptReplicaBinding(asset,replicaProof(request.at("proof")));return {{"bound",true}};
@@ -199,6 +219,7 @@ Json dispatch(DirectoryMetadataIndex &index,const char *raw) {
         index.put(asset,value,expected);return {{"stored",true}};
     }
     if(operation=="erase")return {{"removed",index.erase(asset,request.at("expected").get<std::string>())}};
+    if(operation=="prepareErasure")return {{"removed",index.prepareErasure(asset,request.at("expected").get<std::string>())}};
     throw std::invalid_argument("unknown metadata operation");
 }
 }

@@ -18,6 +18,29 @@ struct DirectoryMetadataPage final {
     std::optional<std::string> next;
 };
 
+/// One committed metadata document, ordered by its owner's revision. The
+/// document contains metadata only; no native file contents are retained.
+struct DirectoryMetadataRevision final {
+    std::uint64_t revision = 0;
+    std::string path;
+    std::string document;
+};
+
+/// Completed changes from one bounded scan of caller-selected directories.
+/// A failure is reported as an exception; changes already committed for other
+/// files remain valid and the caller may retry the remaining work.
+struct DirectoryMetadataReconciliation final {
+    std::size_t removed = 0;
+    std::size_t relocated = 0;
+};
+
+/// Exact metadata evidence for one temporarily detached file. The caller owns
+/// both strings and must keep them until the surrounding operation is resolved.
+struct DirectoryMetadataErasure final {
+    std::string asset;
+    std::string expected;
+};
+
 /// Metadata-only observation of one current native file. The identity and
 /// version are opaque local tokens; neither is a content hash or credential.
 struct DirectoryAssetState final {
@@ -223,6 +246,21 @@ public:
     /// Page through addresses without opening metadata documents or payloads.
     /// Restart after a directory/index change; the cursor is not a snapshot.
     [[nodiscard]] DirectoryMetadataPage pathsPage(const std::string &after = {},std::size_t limit = 256) const;
+    /// Read a bounded page of the selected file's committed metadata history.
+    /// Existing indexes begin retaining history when first changed after this
+    /// capability is installed; unavailable earlier revisions are not invented.
+    /// The current owner is revalidated, and no native payload is retained.
+    [[nodiscard]] std::vector<DirectoryMetadataRevision> history(const std::string &relativeAsset,
+        std::uint64_t afterRevision = 0, std::size_t limit = 256) const;
+    /// Reconcile missing indexed assets within complete, direct relative roots.
+    /// A unique native identity and matching document reconnect a move; an
+    /// absent owner and its exact metadata are removed only after a full scan.
+    /// The caller supplies authority, coordinates other storage layers, and
+    /// must not use this operation on an independently writable replica.
+    /// Pending edits, redirected paths, ambiguity and incomplete scans fail
+    /// closed. Non-cooperating external writers are not globally serialized.
+    [[nodiscard]] DirectoryMetadataReconciliation reconcileMissing(
+        const std::vector<std::string> &relativeRoots, std::stop_token cancellation = {});
     /// Inspect a selected indexed asset's native identity and size without
     /// opening its payload. A changed/redirected metadata document is rejected.
     /// A reported native state does not certify the current content digest;
@@ -246,8 +284,20 @@ public:
     /// Remove the indexed metadata document only when its bytes match expected.
     /// This never removes the original file; absent metadata is an idempotent no-op.
     bool erase(const std::string &relativeAsset, const std::string &expected);
+    /// Temporarily detach a verified document while retaining its full metadata
+    /// history. A caller can restore the same document with put() if its native
+    /// file operation fails. This never removes the asset or another owner.
+    bool prepareErasure(const std::string &relativeAsset, const std::string &expected);
+    /// After all selected native assets and documents have disappeared, remove
+    /// their retained metadata histories in one SQLite transaction. Conflicts,
+    /// active edits, replicas and reappearing assets fail without partial purge.
+    /// This method never removes a native file and does not authenticate callers.
+    void finalizeErasures(const std::vector<DirectoryMetadataErasure> &entries);
 
 private:
+    /// Shared compare-and-remove implementation; the caller selects whether a
+    /// later coordinated finalization must retain the metadata history.
+    bool eraseImpl(const std::string &relativeAsset,const std::string &expected,bool retainHistory);
     /// Internal continuation permits only the exact retained rebind intent;
     /// public callers cannot bypass the active-operation barrier.
     void advanceReplicaBindingImpl(const std::string &relativeAsset,const ReplicaMetadataProof &previous,

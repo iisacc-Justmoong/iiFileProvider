@@ -1,6 +1,7 @@
 #include "ObjectStoreC.h"
 #include "ObjectMetadataCodec_p.h"
 #include "ObjectStore.h"
+#include "LegacyMetadataArchive.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cstdlib>
@@ -251,6 +252,22 @@ extern "C" char *iifp_objects_call(void *handle,const char *request) {
 extern "C" void iifp_objects_free(char *result) { std::free(result); }
 // Return a borrowed thread-local message until this thread's next operation.
 extern "C" const char *iifp_objects_last_error(void) { return lastError.c_str(); }
+
+// The independent output is owned by the caller, not the source ObjectStore.
+extern "C" char *iifp_objects_project_legacy_metadata(const char *source,const char *destination,
+                                                       const char *container,const char *label) {
+    lastError.clear();
+    try {
+        if(!source || !destination || !container || !label)throw std::invalid_argument("invalid legacy metadata projection request");
+        (void)Json(std::string(container)).dump();(void)Json(std::string(label)).dump();
+        const auto result=LegacyMetadataArchive::create(absolutePath(source),absolutePath(destination),container,label);
+        const auto bytes=Json{{"tables",result.tables},{"rows",result.rows},{"chunks",result.chunks}}.dump();
+        auto *owned=static_cast<char *>(std::malloc(bytes.size()+1));if(!owned)throw std::bad_alloc();
+        std::memcpy(owned,bytes.c_str(),bytes.size()+1);return owned;
+    } catch(const std::exception &failure) {lastError=failure.what();}
+      catch(...) {lastError="legacy metadata projection failed";}
+    return nullptr;
+}
 
 namespace {
 // Both C entry points retain the same lifetime and error-translation contract.

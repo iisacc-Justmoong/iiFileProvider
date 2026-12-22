@@ -26,6 +26,18 @@ EXCLUDED = {".git", ".build", ".venv", "venv", ".cache", ".generation-resources"
 EXTENSIONS = {".cpp", ".cc", ".cxx", ".h", ".hpp", ".c", ".m", ".mm",
               ".swift", ".py", ".java", ".kt", ".rs", ".js", ".ts", ".svelte"}
 CPP = {".cpp", ".cc", ".cxx", ".h", ".hpp", ".c", ".m", ".mm"}
+FROZEN_RESOURCE_TREES = frozenset({
+    Path("SDK/iiSocietyHelper/resources/dependencies/quit-fix-stage"),
+    Path("SDK/iiSocietyHelper/resources/dependencies/society-metadata-diffusion-stage"),
+    Path("SDK/iiSocietyHelper/resources/dependencies/society-metadata-webserver-stage"),
+    Path("SDK/iiSocietyHelper/resources/t/windows-target-qt-20261214/qt"),
+    Path("SDK/iiSocietyHelper/resources/t/windows-target-qt-20261214/toolchain"),
+    Path("SDK/iiVisualCodec/resources/dependencies/sources"),
+    Path("Product/Codependence/Apps/Virtual Devices/resources/dependencies"),
+    Path("Product/Codependence/Apps/Virtual Devices/resources/guest-build"),
+    Path("Product/Codependence/Apps/Virtual Devices/resources/payloads"),
+    Path("Product/Codependence/Apps/Browser Tools/resources/runtime/browsers"),
+})
 
 
 def category(path):
@@ -50,6 +62,13 @@ def category(path):
 def sources(root):
     for surface in ("SDK", "Product"):
         for directory, children, files in os.walk(root / surface, followlinks=False):
+            # These exact resource trees contain extracted third-party sources
+            # or frozen guest build/payload copies, not active project source.
+            # Their provenance is recorded by the owning projects. Keep all
+            # neighboring resources and other projects inside the audit.
+            if Path(directory).relative_to(root) in FROZEN_RESOURCE_TREES:
+                children.clear()
+                continue
             children[:] = sorted(x for x in children if x not in EXCLUDED
                 and not x.startswith(("build", "cmake-build"))
                 and (not x.startswith(".") or x == ".Deprecated"))
