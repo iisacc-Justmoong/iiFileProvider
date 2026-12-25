@@ -52,6 +52,25 @@ int main(int argc, char **argv) try {
     const QByteArray initial("\0payload\xff", 9);
     File::create(path, initial);
     require(File::read(path) == initial, "opaque bytes round trip");
+    // The boolean image API must reject throwing codecs, including codecs
+    // that have already written bytes. The explicit writeWith API below
+    // retains its exception contract for callers that want the cause.
+    struct BrokenImage {
+        bool save(QIODevice *output, const char *, int) const {
+            output->write("partial");
+            throw 7;
+        }
+    };
+    try { require(!File::saveImage(BrokenImage{}, path), "throwing image encoder accepted"); }
+    catch (...) { require(false, "image encoder escaped the boolean I/O boundary"); }
+    require(File::read(path) == initial, "failed image encoder changed the committed file");
+#if defined(Q_OS_UNIX)
+    // A component longer than the filesystem limit fails the status probe
+    // deterministically without requiring permissions, devices or a mount.
+    const auto overlong = directory.filePath(QString(8192, 'x'));
+    require(!File::prepareDatabase(overlong), "database status failure reported success");
+    fails(FileCode::IoError, [&] { File::publishDirectory(overlong, directory.filePath("unexpected")); });
+#endif
     fails(FileCode::AlreadyExists, [&] { File::create(path, "replace"); });
     fails(FileCode::LimitExceeded, [&] { (void)File::read(path, 8); });
     require(File::readPrefix(path, 2) == initial.first(2), "prefix read");

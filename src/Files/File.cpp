@@ -106,7 +106,10 @@ QString File::absolutePath(const QString &path) {
         || path.startsWith(":") || path.contains("://"))
         fail(FileCode::InvalidPath, "a local filesystem path is required");
     if (QString::fromUtf8(path.toUtf8()) != path) fail(FileCode::InvalidPath, "invalid Unicode path");
-    return pathString(std::filesystem::absolute(std::filesystem::path(path.toStdU16String())).lexically_normal());
+    std::error_code error;
+    const auto absolute=std::filesystem::absolute(std::filesystem::path(path.toStdU16String()), error);
+    if (error) fail(FileCode::IoError, QString::fromStdString(error.message()));
+    return pathString(absolute.lexically_normal());
 }
 std::unique_ptr<QIODevice> File::openRead(const QString &path) {
     return openSource(path);
@@ -143,9 +146,12 @@ bool File::prepareDatabase(const QString &path) {
             try { create(target, {}); }
             catch (const FileError &error) { if (error.code() != FileCode::AlreadyExists) throw; }
         }
-        const auto info=std::filesystem::symlink_status(std::filesystem::path(target.toStdU16String()));
-        return std::filesystem::is_regular_file(info);
-    } catch (const FileError &) { return false; }
+        // The volume may disappear after creation. The final probe must not
+        // escape the boolean adapter or admit an unverified database path.
+        std::error_code error;
+        const auto info=std::filesystem::symlink_status(std::filesystem::path(target.toStdU16String()), error);
+        return !error && std::filesystem::is_regular_file(info);
+    } catch (...) { return false; }
 }
 void File::writeWith(const QString &path, const std::function<void(QIODevice &)> &encode) {
     const auto target = destination(path);
@@ -237,7 +243,12 @@ void File::copyToUrl(QIODevice &source, const QUrl &target) {
 }
 void File::publishDirectory(const QString &temporary, const QString &path) {
     const auto source = absolutePath(temporary), target = absolutePath(path);
-    const auto statusInfo=std::filesystem::symlink_status(std::filesystem::path(source.toStdU16String()));
+    // Preserve the public FileError contract for status failures as well as
+    // rename failures. A missing source retains its invalid-path diagnosis.
+    std::error_code error;
+    const auto statusInfo=std::filesystem::symlink_status(std::filesystem::path(source.toStdU16String()),error);
+    if (error && error!=std::errc::no_such_file_or_directory)
+        fail(FileCode::IoError,QString::fromStdString(error.message()));
     if (std::filesystem::is_symlink(statusInfo) || !std::filesystem::is_directory(statusInfo))
         fail(FileCode::InvalidPath, "source must be a real directory");
 #if defined(__APPLE__)

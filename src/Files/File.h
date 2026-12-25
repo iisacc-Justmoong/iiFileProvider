@@ -47,17 +47,19 @@ public:
     // Atomic create-or-replace. An encoder exception discards all staged bytes.
     static void write(const QString &path, const QByteArray &bytes);
     static void writeWith(const QString &path, const std::function<void(QIODevice &)> &encode);
-    // Caller-owned image codecs encode to a provider-owned atomic stream.
+    // Caller-owned codecs borrow the provider's atomic stream. A rejected
+    // encode or an exception abandons staged bytes and returns false. Use
+    // writeWith directly to receive the original encoder exception.
     template<class Image>
     static bool saveImage(const Image &image, const QString &path, const char *format = nullptr, int quality = -1) {
-        const auto inferred = imageFormat(path);
         try {
+            const auto inferred = imageFormat(path);
             writeWith(path, [&](QIODevice &device) {
                 if (!image.save(&device, format ? format : inferred.constData(), quality))
                     throw FileError(FileCode::IoError, "Image encoder failed");
             });
             return true;
-        } catch (const FileError &) { return false; }
+        } catch (...) { return false; }
     }
     // Compare-and-replace, serialized with other File mutations across processes.
     // Non-cooperating external writers still require application-level coordination.
