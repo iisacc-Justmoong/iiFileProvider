@@ -303,6 +303,22 @@ if(UNIX AND NOT EMSCRIPTEN)
     target_link_libraries(iiFileProviderObjectPackage PRIVATE Threads::Threads)
 endif()
 install(TARGETS iiFileProviderObjectPackage RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+# Both command-line tools must resolve their own provider components after
+# moving an SDK prefix. An unrelated host package may export the same names
+# with a different native ABI. Honor custom GNUInstallDirs layouts as well.
+if(BUILD_SHARED_LIBS AND UNIX AND NOT EMSCRIPTEN AND NOT ANDROID AND NOT IOS)
+    file(RELATIVE_PATH _iifp_tool_libdir "${CMAKE_INSTALL_FULL_BINDIR}" "${CMAKE_INSTALL_FULL_LIBDIR}")
+    if(_iifp_tool_libdir STREQUAL "")
+        set(_iifp_tool_libdir ".")
+    endif()
+    if(APPLE)
+        set(_iifp_tool_origin "@executable_path")
+    else()
+        set(_iifp_tool_origin "$ORIGIN")
+    endif()
+    set_property(TARGET iiFileProviderCli iiFileProviderObjectPackage PROPERTY
+        INSTALL_RPATH "${_iifp_tool_origin}/${_iifp_tool_libdir}")
+endif()
 endif()
 if(BUILD_TESTING)
     add_test(NAME iiFileProvider.SourceLayout COMMAND ${CMAKE_COMMAND} -DSOURCE_ROOT=${CMAKE_CURRENT_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/source_layout.cmake)
@@ -428,6 +444,15 @@ if(BUILD_TESTING)
         set_tests_properties(iiFileProvider.workspace_creation PROPERTIES TIMEOUT 600 LABELS "workspace;source-boundary")
     endif()
     if(IIFILEPROVIDER_BUILD_TOOLS)
+    if(UNIX AND NOT CMAKE_CROSSCOMPILING AND BUILD_SHARED_LIBS
+       AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_BINDIR}" AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}")
+        iifp_python_fixture_test(iiFileProvider.installed_tool_runtime
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/installed_tool_runtime.py"
+            "${CMAKE_CURRENT_BINARY_DIR}" "${CMAKE_COMMAND}" "$<CONFIG>"
+            "${CMAKE_INSTALL_BINDIR}" "${CMAKE_INSTALL_LIBDIR}"
+            "$<TARGET_FILE_NAME:iiFileProviderCli>" "$<TARGET_FILE_NAME:iiFileProviderObjectPackage>")
+        set_tests_properties(iiFileProvider.installed_tool_runtime PROPERTIES RUN_SERIAL TRUE TIMEOUT 180)
+    endif()
     iifp_python_fixture_test(iiFileProvider.file_catalog_cli
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/file_catalog_cli.py $<TARGET_FILE:iiFileProviderCli> @WORK@)
     set_tests_properties(iiFileProvider.file_catalog_cli PROPERTIES TIMEOUT 180)

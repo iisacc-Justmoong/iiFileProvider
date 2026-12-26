@@ -52,3 +52,16 @@ Qt 6.8.3 Core를 기존과 동일하게 사용한다. SQLite는 iiSharedCanvas�
 참고: [Qt QSaveFile](https://doc.qt.io/qt-6.8/qsavefile.html), [SQLite transaction guarantees](https://www.sqlite.org/transactional.html), [SQLite license](https://www.sqlite.org/copyright.html).
 
 CTest는 범용 CRUD, 중복 생성, 크기 제한, 원본 보존, stale update, 삭제, staged publication, 트랜잭션 rollback, BLOB 부분 기록, 백업을 검증한다. `dependency_direction.py`는 SDK CMake 선언의 DAG와 provider의 상위 SDK 참조 금지, 주요 문서 경로의 직접 파일 I/O 회귀를 검사한다. macOS 패키지는 직접·private 소비자 모두에 설치 경로의 RPATH를 전달한다. 각 도메인의 형식 round-trip/손상/충돌 테스트와 별도 설치 소비자도 함께 실행한다. 소스 빌드, staged 설치 및 실행 검증은 사용자의 전역 설치 갱신이나 제품 실기기 검증과 구분한다.
+
+## 출력 실패와 기존 파일 보존
+
+- `File::saveImage`는 `writeWith`가 제공한 장치에 인코딩한다. 인코더가 일부 바이트를 쓴 다음 실패를 반환하거나 예외를 던지면 임시 출력을 폐기하고 `false`를 돌려준다. 기존 목적지는 그대로 유지된다.
+- 파일 상태를 확인하지 못한 경우 경로가 없다고 단정해 덮어쓰기를 진행하지 않는다. 절대 경로 변환과 공개 전 상태 조회에서 발생한 시스템 오류는 `FileError`의 오류 코드로 처리한다. 성공 여부만 반환하는 API에서는 실패값을 확인한다.
+- 일반 `writeWith` 호출자가 제공한 인코더의 예외는 호출자에게 전달될 수 있다. 상위 비동기 작업은 해당 요청을 실패로 완료하고, 같은 경로의 재시도 여부는 호출자가 결정한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-26 00:10 KST · 이미지 기록 실패와 파일 상태 조회 오류의 반환 규칙을 명시한다.
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-26T00:10:52+09:00 | 이미지 기록 실패와 파일 상태 조회 오류의 반환 규칙을 명시한다.

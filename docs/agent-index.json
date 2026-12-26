@@ -49,7 +49,7 @@
       "document_id": "urn:iisacc:document:c2c44172168c07a00d79d70d6770ff038dd5beb28a10ba3a831955944d2f709c",
       "source": "docs/DynamicLinking.md",
       "agent_json": "docs/DynamicLinking.agent.json",
-      "source_sha256": "42370fc7186ce2eacd98fb64cc3d9328dd4d740e2194cc776ef763f7d4639f9b",
+      "source_sha256": "4fdf3083b48dd1004a48de0ec26d0d0369e4a2f228354ecac7859869373df5f9",
       "role": "guide"
     },
     {
@@ -84,7 +84,7 @@
       "document_id": "urn:iisacc:document:6c5faebb6e4f8bae438a5ae1328390dbb74582c9f7f6796a1f75eb4feda85ffd",
       "source": "docs/FILE_CRUD.md",
       "agent_json": "docs/FILE_CRUD.agent.json",
-      "source_sha256": "004dbc1d36eca115f7518b6e72401af63513178182581d04e9274310c5680b87",
+      "source_sha256": "e22cea6f6ca43e95e74bf66c5c024b5f82376548959c27b664e16a3d68a71f69",
       "role": "guide"
     },
     {

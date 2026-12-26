@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/FILE_CRUD.md",
-    "sha256": "004dbc1d36eca115f7518b6e72401af63513178182581d04e9274310c5680b87",
-    "bytes": 8032,
-    "line_count": 54,
+    "sha256": "e22cea6f6ca43e95e74bf66c5c024b5f82376548959c27b664e16a3d68a71f69",
+    "bytes": 9198,
+    "line_count": 67,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -189,10 +189,10 @@
     },
     {
       "id": "b000017",
+      "kind": "list",
       "start_line": 25,
       "end_line": 32,
       "raw": "- SDK: iiSharedCanvas; provider가 소유하는 파일 작업: SQLite 작업 파일, 네이티브 스냅샷 읽기·백업, 미디어 입출력, 타임라인 패키지 공개; 도메인에 유지되는 책임: `.iisc` 형식, 레코드/체크섬, 편집·렌더링·충돌 판정\n- SDK: iiGeneralDocument; provider가 소유하는 파일 작업: PDF 읽기·검증 후 원자 출력, DOCX/ODT 읽기 장치, DOCX/ODT/FODT 공개, DOC 변환 결과 복사; 도메인에 유지되는 책임: PDF/ZIP/XML 코덱, 문서 검증, Thinking Space/HTML/XML 바이트 직렬화\n- SDK: iiCSMIDI; provider가 소유하는 파일 작업: MIDI 생성·읽기·바이트 비교 후 갱신; 도메인에 유지되는 책임: SMF 이벤트와 작성자 메타데이터\n- SDK: iiPaintEngine; provider가 소유하는 파일 작업: 이미지 읽기 장치, 이미지 writer의 원자 출력; 도메인에 유지되는 책임: 래스터 편집·색 공간·이미지 코덱\n- SDK: iiXml; provider가 소유하는 파일 작업: 두 파일 파서의 파일 읽기; 도메인에 유지되는 책임: XML 토큰화·검증\n- SDK: iiSocietyHelper; provider가 소유하는 파일 작업: 미디어 원본 읽기, 선택된 URL로 스트리밍 내보내기; 도메인에 유지되는 책임: 이미지/MP4 유효성 검사, 내보내기 위치·사용자 오류 표시\n- SDK: iiHtmlBlock; provider가 소유하는 파일 작업: 선택된 iiXml 패키지를 유지하여 provider 의존성이 이전 설치로 바뀌지 않도록 함; 도메인에 유지되는 책임: HTML 블록 모델·문자열 변환\n- SDK: Congregation; provider가 소유하는 파일 작업: `.iisc` 및 `.vrc` 읽기·원자 저장·최근 문서 삭제; 도메인에 유지되는 책임: iiSharedCanvas 및 최근 작업 코덱, 세션 복구 검증, owner-only 권한 정책\n",
-      "kind": "list",
       "items": [
         {
           "marker": "-",
@@ -338,6 +338,111 @@
       "start_line": 54,
       "end_line": 54,
       "raw": "CTest는 범용 CRUD, 중복 생성, 크기 제한, 원본 보존, stale update, 삭제, staged publication, 트랜잭션 rollback, BLOB 부분 기록, 백업을 검증한다. `dependency_direction.py`는 SDK CMake 선언의 DAG와 provider의 상위 SDK 참조 금지, 주요 문서 경로의 직접 파일 I/O 회귀를 검사한다. macOS 패키지는 직접·private 소비자 모두에 설치 경로의 RPATH를 전달한다. 각 도메인의 형식 round-trip/손상/충돌 테스트와 별도 설치 소비자도 함께 실행한다. 소스 빌드, staged 설치 및 실행 검증은 사용자의 전역 설치 갱신이나 제품 실기기 검증과 구분한다.\n"
+    },
+    {
+      "id": "b000032",
+      "kind": "blank",
+      "start_line": 55,
+      "end_line": 55,
+      "raw": "\n"
+    },
+    {
+      "id": "b000033",
+      "kind": "heading",
+      "start_line": 56,
+      "end_line": 56,
+      "raw": "## 출력 실패와 기존 파일 보존\n",
+      "level": 2,
+      "title": "출력 실패와 기존 파일 보존"
+    },
+    {
+      "id": "b000034",
+      "kind": "blank",
+      "start_line": 57,
+      "end_line": 57,
+      "raw": "\n"
+    },
+    {
+      "id": "b000035",
+      "kind": "list",
+      "start_line": 58,
+      "end_line": 60,
+      "raw": "- `File::saveImage`는 `writeWith`가 제공한 장치에 인코딩한다. 인코더가 일부 바이트를 쓴 다음 실패를 반환하거나 예외를 던지면 임시 출력을 폐기하고 `false`를 돌려준다. 기존 목적지는 그대로 유지된다.\n- 파일 상태를 확인하지 못한 경우 경로가 없다고 단정해 덮어쓰기를 진행하지 않는다. 절대 경로 변환과 공개 전 상태 조회에서 발생한 시스템 오류는 `FileError`의 오류 코드로 처리한다. 성공 여부만 반환하는 API에서는 실패값을 확인한다.\n- 일반 `writeWith` 호출자가 제공한 인코더의 예외는 호출자에게 전달될 수 있다. 상위 비동기 작업은 해당 요청을 실패로 완료하고, 같은 경로의 재시도 여부는 호출자가 결정한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "`File::saveImage`는 `writeWith`가 제공한 장치에 인코딩한다. 인코더가 일부 바이트를 쓴 다음 실패를 반환하거나 예외를 던지면 임시 출력을 폐기하고 `false`를 돌려준다. 기존 목적지는 그대로 유지된다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "파일 상태를 확인하지 못한 경우 경로가 없다고 단정해 덮어쓰기를 진행하지 않는다. 절대 경로 변환과 공개 전 상태 조회에서 발생한 시스템 오류는 `FileError`의 오류 코드로 처리한다. 성공 여부만 반환하는 API에서는 실패값을 확인한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "일반 `writeWith` 호출자가 제공한 인코더의 예외는 호출자에게 전달될 수 있다. 상위 비동기 작업은 해당 요청을 실패로 완료하고, 같은 경로의 재시도 여부는 호출자가 결정한다.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000036",
+      "kind": "blank",
+      "start_line": 61,
+      "end_line": 61,
+      "raw": "\n"
+    },
+    {
+      "id": "b000037",
+      "kind": "thematic_break",
+      "start_line": 62,
+      "end_line": 62,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000038",
+      "kind": "paragraph",
+      "start_line": 63,
+      "end_line": 63,
+      "raw": "수정: Codex (GPT-6) · 2026-12-26 00:10 KST · 이미지 기록 실패와 파일 상태 조회 오류의 반환 규칙을 명시한다.\n"
+    },
+    {
+      "id": "b000039",
+      "kind": "blank",
+      "start_line": 64,
+      "end_line": 64,
+      "raw": "\n"
+    },
+    {
+      "id": "b000040",
+      "kind": "heading",
+      "start_line": 65,
+      "end_line": 65,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000041",
+      "kind": "blank",
+      "start_line": 66,
+      "end_line": 66,
+      "raw": "\n"
+    },
+    {
+      "id": "b000042",
+      "kind": "list",
+      "start_line": 67,
+      "end_line": 67,
+      "raw": "- 변경: Codex | 2026-12-26T00:10:52+09:00 | 이미지 기록 실패와 파일 상태 조회 오류의 반환 규칙을 명시한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-26T00:10:52+09:00 | 이미지 기록 실패와 파일 상태 조회 오류의 반환 규칙을 명시한다.",
+          "checked": null
+        }
+      ]
     }
   ],
   "outline": [
@@ -372,6 +477,22 @@
       "title": "의존성 검토 및 검증",
       "anchor": "의존성-검토-및-검증",
       "start_line": 48
+    },
+    {
+      "block_id": "b000033",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "출력 실패와 기존 파일 보존",
+      "anchor": "출력-실패와-기존-파일-보존",
+      "start_line": 56
+    },
+    {
+      "block_id": "b000040",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 65
     }
   ],
   "indexes": {
@@ -438,6 +559,13 @@
         "text": "CTest는 범용 CRUD, 중복 생성, 크기 제한, 원본 보존, stale update, 삭제, staged publication, 트랜잭션 rollback, BLOB 부분 기록, 백업을 검증한다. `dependency_direction.py`는 SDK CMake 선언의 DAG와 provider의 상위 SDK 참조 금지, 주요 문서 경로의 직접 파일 I/O 회귀를 검사한다. macOS 패키지는 직접·private 소비자 모두에 설치 경로의 RPATH를 전달한다. 각 도메인의 형식 round-trip/손상/충돌 테스트와 별도 설치 소비자도 함께 실행한다. 소스 빌드, staged 설치 및 실행 검증은 사용자의 전역 설치 갱신이나 제품 실기기 검증과 구분한다.",
         "basis": "lexical_match",
         "context": "paragraph"
+      },
+      {
+        "block_id": "b000035",
+        "line": 59,
+        "text": "- 파일 상태를 확인하지 못한 경우 경로가 없다고 단정해 덮어쓰기를 진행하지 않는다. 절대 경로 변환과 공개 전 상태 조회에서 발생한 시스템 오류는 `FileError`의 오류 코드로 처리한다. 성공 여부만 반환하는 API에서는 실패값을 확인한다.",
+        "basis": "lexical_match",
+        "context": "list"
       }
     ],
     "commands": [],

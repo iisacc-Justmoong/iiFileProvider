@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/DynamicLinking.md",
-    "sha256": "42370fc7186ce2eacd98fb64cc3d9328dd4d740e2194cc776ef763f7d4639f9b",
-    "bytes": 1047,
-    "line_count": 13,
+    "sha256": "4fdf3083b48dd1004a48de0ec26d0d0369e4a2f228354ecac7859869373df5f9",
+    "bytes": 2662,
+    "line_count": 27,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -72,6 +72,116 @@
       "start_line": 13,
       "end_line": 13,
       "raw": "Emscripten 소비자 설정은 공유 사이드 모듈을 가져오기 전에 CMake의 공유 라이브러리 지원을 활성화한다. 앱의 메인 모듈 컴파일·링크 옵션은 빌더 또는 앱이 지정해야 한다.\n"
+    },
+    {
+      "id": "b000008",
+      "kind": "blank",
+      "start_line": 14,
+      "end_line": 14,
+      "raw": "\n"
+    },
+    {
+      "id": "b000009",
+      "kind": "heading",
+      "start_line": 15,
+      "end_line": 15,
+      "raw": "## 카탈로그와 객체 패키지 도구의 설치 위치\n",
+      "level": 2,
+      "title": "카탈로그와 객체 패키지 도구의 설치 위치"
+    },
+    {
+      "id": "b000010",
+      "kind": "blank",
+      "start_line": 16,
+      "end_line": 16,
+      "raw": "\n"
+    },
+    {
+      "id": "b000011",
+      "kind": "list",
+      "start_line": 17,
+      "end_line": 20,
+      "raw": "- 공유 라이브러리로 빌드한 `ii-file-provider`와 `iiFileProviderObjectPackage`는 실행 파일에서 설치 라이브러리 디렉터리까지의 상대 경로를 사용한다. macOS는 `@executable_path`, 지원하는 ELF 기반 데스크톱 환경은 `$ORIGIN`에서 시작한다. 일반적인 설치 구조에서는 `bin`에서 `../lib`를 찾는다.\n- 실행 파일만 따로 복사하지 않고 같은 빌드에서 생성한 라이브러리와 디렉터리 구조를 함께 보존한다. 다른 제품이 내장한 라이브러리가 같은 이름을 사용해도 필요한 네이티브 심벌의 제공 여부는 다를 수 있다.\n- macOS의 CTest 작업 공간에서는 직접 실행하는 시험과 Python이 실행하는 도구가 같은 빌드의 Catalog와 Native 라이브러리를 우선 사용한다. 이 변경은 시험 프로세스와 자식 프로세스에 한정된다.\n- `iiFileProvider.installed_tool_runtime`은 임시 설치 디렉터리를 옮긴 후 로더 경로 환경 변수를 제거하고 카탈로그 초기화와 단일 파일의 객체 패키지 가져오기를 확인한다. 따라서 시험 환경에 주입한 경로가 설치본의 누락된 검색 경로를 가리지 않는다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "공유 라이브러리로 빌드한 `ii-file-provider`와 `iiFileProviderObjectPackage`는 실행 파일에서 설치 라이브러리 디렉터리까지의 상대 경로를 사용한다. macOS는 `@executable_path`, 지원하는 ELF 기반 데스크톱 환경은 `$ORIGIN`에서 시작한다. 일반적인 설치 구조에서는 `bin`에서 `../lib`를 찾는다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "실행 파일만 따로 복사하지 않고 같은 빌드에서 생성한 라이브러리와 디렉터리 구조를 함께 보존한다. 다른 제품이 내장한 라이브러리가 같은 이름을 사용해도 필요한 네이티브 심벌의 제공 여부는 다를 수 있다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "macOS의 CTest 작업 공간에서는 직접 실행하는 시험과 Python이 실행하는 도구가 같은 빌드의 Catalog와 Native 라이브러리를 우선 사용한다. 이 변경은 시험 프로세스와 자식 프로세스에 한정된다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "`iiFileProvider.installed_tool_runtime`은 임시 설치 디렉터리를 옮긴 후 로더 경로 환경 변수를 제거하고 카탈로그 초기화와 단일 파일의 객체 패키지 가져오기를 확인한다. 따라서 시험 환경에 주입한 경로가 설치본의 누락된 검색 경로를 가리지 않는다.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000012",
+      "kind": "blank",
+      "start_line": 21,
+      "end_line": 21,
+      "raw": "\n"
+    },
+    {
+      "id": "b000013",
+      "kind": "thematic_break",
+      "start_line": 22,
+      "end_line": 22,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000014",
+      "kind": "paragraph",
+      "start_line": 23,
+      "end_line": 23,
+      "raw": "수정: Codex (GPT-6) · 2026-12-26 00:54 KST · 설치 위치를 옮긴 도구의 라이브러리 검색 순서와 시험 조건을 명시한다.\n"
+    },
+    {
+      "id": "b000015",
+      "kind": "blank",
+      "start_line": 24,
+      "end_line": 24,
+      "raw": "\n"
+    },
+    {
+      "id": "b000016",
+      "kind": "heading",
+      "start_line": 25,
+      "end_line": 25,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000017",
+      "kind": "blank",
+      "start_line": 26,
+      "end_line": 26,
+      "raw": "\n"
+    },
+    {
+      "id": "b000018",
+      "kind": "list",
+      "start_line": 27,
+      "end_line": 27,
+      "raw": "- 변경: Codex | 2026-12-26T00:54:06+09:00 | 설치 위치를 옮긴 도구의 라이브러리 검색 순서와 시험 조건을 명시한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-26T00:54:06+09:00 | 설치 위치를 옮긴 도구의 라이브러리 검색 순서와 시험 조건을 명시한다.",
+          "checked": null
+        }
+      ]
     }
   ],
   "outline": [
@@ -82,6 +192,22 @@
       "title": "동적 라이브러리 빌드",
       "anchor": "동적-라이브러리-빌드",
       "start_line": 1
+    },
+    {
+      "block_id": "b000009",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "카탈로그와 객체 패키지 도구의 설치 위치",
+      "anchor": "카탈로그와-객체-패키지-도구의-설치-위치",
+      "start_line": 15
+    },
+    {
+      "block_id": "b000016",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 25
     }
   ],
   "indexes": {
