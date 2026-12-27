@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/build/iiSDKBuilder/host-refresh-20261227/kits/macos-arm64/Release/sdk/iiFileProviderCoreIO/isolated/build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

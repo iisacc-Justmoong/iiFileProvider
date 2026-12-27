@@ -1,0 +1,7 @@
+/Volumes/Workspace/SDK/iiFileProvider/Compatibility/build/iiSDKBuilder/host-refresh-20261227/kits/macos-arm64/Release/prefix/iiFileProviderCompatibility.staging/lib/libiiFileProviderCompatibility.dylib
+/Volumes/Workspace/SDK/iiFileProvider/Compatibility/build/iiSDKBuilder/host-refresh-20261227/kits/macos-arm64/Release/prefix/iiFileProviderCompatibility.staging/include/iiFileProviderCompatibility.h
+/Volumes/Workspace/SDK/iiFileProvider/Compatibility/build/iiSDKBuilder/host-refresh-20261227/kits/macos-arm64/Release/prefix/iiFileProviderCompatibility.staging/lib/cmake/iiFileProviderCompatibility/iiFileProviderCompatibilityTargets.cmake
+/Volumes/Workspace/SDK/iiFileProvider/Compatibility/build/iiSDKBuilder/host-refresh-20261227/kits/macos-arm64/Release/prefix/iiFileProviderCompatibility.staging/lib/cmake/iiFileProviderCompatibility/iiFileProviderCompatibilityTargets-release.cmake
+/Volumes/Workspace/SDK/iiFileProvider/Compatibility/build/iiSDKBuilder/host-refresh-20261227/kits/macos-arm64/Release/prefix/iiFileProviderCompatibility.staging/lib/cmake/iiFileProviderCompatibility/iiFileProviderCompatibilityConfig.cmake
+/Volumes/Workspace/SDK/iiFileProvider/Compatibility/build/iiSDKBuilder/host-refresh-20261227/kits/macos-arm64/Release/prefix/iiFileProviderCompatibility.staging/lib/cmake/iiFileProviderCompatibility/iiFileProviderCompatibilityConfigVersion.cmake
+/Volumes/Workspace/SDK/iiFileProvider/Compatibility/build/iiSDKBuilder/host-refresh-20261227/kits/macos-arm64/Release/prefix/iiFileProviderCompatibility.staging/include/iisdk/iiFileProvider

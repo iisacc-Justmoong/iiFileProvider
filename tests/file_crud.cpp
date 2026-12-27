@@ -127,10 +127,16 @@ int main(int argc, char **argv) try {
     require(File::remove(path), "delete document");
     const auto stageDirectory = directory.filePath("stage-directory");
     const auto finalDirectory = directory.filePath("final-directory");
+    fails(FileCode::InvalidPath, [&] { File::publishDirectory(stageDirectory, finalDirectory); });
     File::createDirectories(stageDirectory);
+    File::create(QDir(stageDirectory).filePath("payload"), "original");
     File::publishDirectory(stageDirectory, finalDirectory);
     File::createDirectories(stageDirectory);
+    File::create(QDir(stageDirectory).filePath("payload"), "pending");
     fails(FileCode::AlreadyExists, [&] { File::publishDirectory(stageDirectory, finalDirectory); });
+    require(File::read(QDir(finalDirectory).filePath("payload")) == "original"
+                && File::read(QDir(stageDirectory).filePath("payload")) == "pending",
+            "a rejected publication must preserve both the destination and the retry input");
     fails(FileCode::NotFound, [&] { (void)File::read(path); });
     const auto remaining = QDir(directory.path()).entryList(QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot);
     require(remaining == QStringList{".iisacc-temporary.lock"}

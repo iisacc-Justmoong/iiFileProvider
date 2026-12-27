@@ -258,8 +258,10 @@ void File::publishDirectory(const QString &temporary, const QString &path) {
                                 AT_FDCWD, FileDevice::encodeName(target).constData(), 1);
 #elif defined(_WIN32)
     if (MoveFileExW(reinterpret_cast<LPCWSTR>(source.utf16()), reinterpret_cast<LPCWSTR>(target.utf16()), 0)) return;
-    const auto error = GetLastError();
-    fail(error == ERROR_ALREADY_EXISTS || error == ERROR_FILE_EXISTS ? FileCode::AlreadyExists : FileCode::IoError,
+    // Capture the rename error immediately. The earlier filesystem status
+    // belongs to the source probe and uses a different error domain.
+    const DWORD moveError = GetLastError();
+    fail(moveError == ERROR_ALREADY_EXISTS || moveError == ERROR_FILE_EXISTS ? FileCode::AlreadyExists : FileCode::IoError,
          "cannot publish directory without replacement");
 #else
     fail(FileCode::IoError, "exclusive directory publication is unavailable");

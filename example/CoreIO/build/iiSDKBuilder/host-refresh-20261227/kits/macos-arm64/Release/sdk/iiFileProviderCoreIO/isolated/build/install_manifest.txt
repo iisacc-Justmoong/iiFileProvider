@@ -1,0 +1,8 @@
+/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/build/iiSDKBuilder/host-refresh-20261227/kits/macos-arm64/Release/prefix/iiFileProviderCoreIO.staging/lib/libiiFileProviderCoreIO.dylib
+/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/build/iiSDKBuilder/host-refresh-20261227/kits/macos-arm64/Release/prefix/iiFileProviderCoreIO.staging/include/iiFileProviderCoreIO.h
+/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/build/iiSDKBuilder/host-refresh-20261227/kits/macos-arm64/Release/prefix/iiFileProviderCoreIO.staging/lib/cmake/iiFileProviderCoreIO/iiFileProviderCoreIOTargets.cmake
+/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/build/iiSDKBuilder/host-refresh-20261227/kits/macos-arm64/Release/prefix/iiFileProviderCoreIO.staging/lib/cmake/iiFileProviderCoreIO/iiFileProviderCoreIOTargets-release.cmake
+/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/build/iiSDKBuilder/host-refresh-20261227/kits/macos-arm64/Release/prefix/iiFileProviderCoreIO.staging/lib/cmake/iiFileProviderCoreIO/iiFileProviderCoreIOConfig.cmake
+/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/build/iiSDKBuilder/host-refresh-20261227/kits/macos-arm64/Release/prefix/iiFileProviderCoreIO.staging/lib/cmake/iiFileProviderCoreIO/iiFileProviderCoreIOConfigVersion.cmake
+/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/build/iiSDKBuilder/host-refresh-20261227/kits/macos-arm64/Release/prefix/iiFileProviderCoreIO.staging/share/iiFileProviderCoreIO/README.md
+/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/build/iiSDKBuilder/host-refresh-20261227/kits/macos-arm64/Release/prefix/iiFileProviderCoreIO.staging/include/iisdk/iiFileProvider

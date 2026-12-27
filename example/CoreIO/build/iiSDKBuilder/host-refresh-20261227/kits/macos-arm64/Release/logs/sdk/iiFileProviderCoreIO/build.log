@@ -1,0 +1,5 @@
+[1/5] Building CXX object CMakeFiles/iiFileProviderCoreIO.dir/App/Channel.cpp.o
+[2/5] Building CXX object CMakeFiles/iiFileProviderCoreIO.dir/App/AtomicFile.cpp.o
+[3/5] Building CXX object CMakeFiles/iiFileProviderCoreIOExample.dir/examples/loop_io.cpp.o
+[4/5] Linking CXX shared library libiiFileProviderCoreIO.dylib
+[5/5] Linking CXX executable iiFileProviderCoreIOExample

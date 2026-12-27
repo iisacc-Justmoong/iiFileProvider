@@ -1,0 +1,139 @@
+{
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"install",
+			"_iisdk_iifileprovider_module_imports"
+		],
+		"files" : 
+		[
+			"CMakeLists.txt",
+			"/Volumes/Workspace/SDK/iiFileProvider/cmake/ModuleImports.cmake"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 35,
+				"parent" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 38,
+				"parent" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 39,
+				"parent" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 42,
+				"parent" : 0
+			},
+			{
+				"file" : 0,
+				"line" : -1,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 1,
+				"line" : 37,
+				"parent" : 5
+			},
+			{
+				"command" : 0,
+				"file" : 1,
+				"line" : 33,
+				"parent" : 6
+			}
+		]
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 12
+	},
+	"installers" : 
+	[
+		{
+			"backtrace" : 1,
+			"component" : "Unspecified",
+			"destination" : "lib",
+			"paths" : 
+			[
+				"libiiFileProviderCompatibility.dylib"
+			],
+			"targetId" : "iiFileProviderCompatibility::@6890427a1f51a3e7e1df",
+			"targetIndex" : 0,
+			"type" : "target"
+		},
+		{
+			"backtrace" : 2,
+			"component" : "Unspecified",
+			"destination" : "include",
+			"paths" : 
+			[
+				{
+					"from" : "src",
+					"to" : "."
+				}
+			],
+			"type" : "directory"
+		},
+		{
+			"backtrace" : 3,
+			"component" : "Unspecified",
+			"destination" : "lib/cmake/iiFileProviderCompatibility",
+			"exportName" : "iiFileProviderCompatibilityTargets",
+			"exportTargets" : 
+			[
+				{
+					"id" : "iiFileProviderCompatibility::@6890427a1f51a3e7e1df",
+					"index" : 0
+				}
+			],
+			"paths" : 
+			[
+				"CMakeFiles/Export/ebdbf1eff8578fc72b60d8fbbaf74c76/iiFileProviderCompatibilityTargets.cmake"
+			],
+			"type" : "export"
+		},
+		{
+			"backtrace" : 4,
+			"component" : "Unspecified",
+			"destination" : "lib/cmake/iiFileProviderCompatibility",
+			"paths" : 
+			[
+				"build/iiSDKBuilder/host-refresh-20261227/kits/macos-arm64/Release/sdk/iiFileProviderCompatibility/isolated/build/iiFileProviderCompatibilityConfig.cmake",
+				"build/iiSDKBuilder/host-refresh-20261227/kits/macos-arm64/Release/sdk/iiFileProviderCompatibility/isolated/build/iiFileProviderCompatibilityConfigVersion.cmake"
+			],
+			"type" : "file"
+		},
+		{
+			"backtrace" : 7,
+			"component" : "Unspecified",
+			"destination" : "include/iisdk",
+			"paths" : 
+			[
+				"/Volumes/Workspace/SDK/iiFileProvider/cmake/../src/ModuleImports/iiFileProvider"
+			],
+			"type" : "file"
+		}
+	],
+	"paths" : 
+	{
+		"build" : ".",
+		"source" : "."
+	}
+}
