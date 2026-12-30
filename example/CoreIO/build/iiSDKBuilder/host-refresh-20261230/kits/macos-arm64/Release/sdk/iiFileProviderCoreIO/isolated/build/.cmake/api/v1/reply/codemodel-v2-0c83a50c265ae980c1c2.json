@@ -1,0 +1,151 @@
+{
+	"configurations" : 
+	[
+		{
+			"abstractTargets" : 
+			[
+				{
+					"directoryIndex" : 0,
+					"id" : "SQLite3::SQLite3::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-SQLite3__SQLite3-Release-b1f2ca2db158e6222023.json",
+					"name" : "SQLite3::SQLite3",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "Threads::Threads::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-Threads__Threads-Release-f3a34cf0b4c4b6ea241c.json",
+					"name" : "Threads::Threads",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iiFileProvider::Native::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iiFileProvider__Native-Release-b9e22674ccd1a8a3b9e6.json",
+					"name" : "iiFileProvider::Native",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iiSDKCore::Contracts::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iiSDKCore__Contracts-Release-0490dcaeec55943c159c.json",
+					"name" : "iiSDKCore::Contracts",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iiSDKCore::Embedded::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iiSDKCore__Embedded-Release-fd137bd14c93b5624138.json",
+					"name" : "iiSDKCore::Embedded",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iiSDKCore::Observation::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iiSDKCore__Observation-Release-f994daab27133b038804.json",
+					"name" : "iiSDKCore::Observation",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iiSDKCore::Runtime::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iiSDKCore__Runtime-Release-a831d85832bd4cf97a8c.json",
+					"name" : "iiSDKCore::Runtime",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iiSDKCore::iiSDKCore::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iiSDKCore__iiSDKCore-Release-9928b7bb6426b9ba2e13.json",
+					"name" : "iiSDKCore::iiSDKCore",
+					"projectIndex" : 0
+				}
+			],
+			"directories" : 
+			[
+				{
+					"abstractTargetIndexes" : 
+					[
+						0,
+						1,
+						2,
+						3,
+						4,
+						5,
+						6,
+						7
+					],
+					"build" : ".",
+					"hasInstallRule" : true,
+					"jsonFile" : "directory-.-Release-0dceb6a41a11a02b10ec.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.31"
+					},
+					"projectIndex" : 0,
+					"source" : ".",
+					"targetIndexes" : 
+					[
+						0,
+						1
+					]
+				}
+			],
+			"name" : "Release",
+			"projects" : 
+			[
+				{
+					"abstractTargetIndexes" : 
+					[
+						0,
+						1,
+						2,
+						3,
+						4,
+						5,
+						6,
+						7
+					],
+					"directoryIndexes" : 
+					[
+						0
+					],
+					"name" : "iiFileProviderCoreIO",
+					"targetIndexes" : 
+					[
+						0,
+						1
+					]
+				}
+			],
+			"targets" : 
+			[
+				{
+					"directoryIndex" : 0,
+					"id" : "iiFileProviderCoreIO::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iiFileProviderCoreIO-Release-c61b101537440af8608f.json",
+					"name" : "iiFileProviderCoreIO",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "iiFileProviderCoreIOExample::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-iiFileProviderCoreIOExample-Release-a2d93520f6977461bbb9.json",
+					"name" : "iiFileProviderCoreIOExample",
+					"projectIndex" : 0
+				}
+			]
+		}
+	],
+	"kind" : "codemodel",
+	"paths" : 
+	{
+		"build" : "/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/build/iiSDKBuilder/host-refresh-20261230/kits/macos-arm64/Release/sdk/iiFileProviderCoreIO/isolated/build",
+		"source" : "/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO"
+	},
+	"version" : 
+	{
+		"major" : 2,
+		"minor" : 12
+	}
+}

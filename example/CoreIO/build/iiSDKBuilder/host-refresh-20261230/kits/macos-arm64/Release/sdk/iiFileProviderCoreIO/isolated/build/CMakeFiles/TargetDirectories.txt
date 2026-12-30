@@ -1,0 +1,8 @@
+/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/build/iiSDKBuilder/host-refresh-20261230/kits/macos-arm64/Release/sdk/iiFileProviderCoreIO/isolated/build/CMakeFiles/iiFileProviderCoreIO.dir
+/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/build/iiSDKBuilder/host-refresh-20261230/kits/macos-arm64/Release/sdk/iiFileProviderCoreIO/isolated/build/CMakeFiles/iiFileProviderCoreIOExample.dir
+/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/build/iiSDKBuilder/host-refresh-20261230/kits/macos-arm64/Release/sdk/iiFileProviderCoreIO/isolated/build/CMakeFiles/edit_cache.dir
+/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/build/iiSDKBuilder/host-refresh-20261230/kits/macos-arm64/Release/sdk/iiFileProviderCoreIO/isolated/build/CMakeFiles/rebuild_cache.dir
+/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/build/iiSDKBuilder/host-refresh-20261230/kits/macos-arm64/Release/sdk/iiFileProviderCoreIO/isolated/build/CMakeFiles/list_install_components.dir
+/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/build/iiSDKBuilder/host-refresh-20261230/kits/macos-arm64/Release/sdk/iiFileProviderCoreIO/isolated/build/CMakeFiles/install.dir
+/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/build/iiSDKBuilder/host-refresh-20261230/kits/macos-arm64/Release/sdk/iiFileProviderCoreIO/isolated/build/CMakeFiles/install/local.dir
+/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/build/iiSDKBuilder/host-refresh-20261230/kits/macos-arm64/Release/sdk/iiFileProviderCoreIO/isolated/build/CMakeFiles/install/strip.dir
