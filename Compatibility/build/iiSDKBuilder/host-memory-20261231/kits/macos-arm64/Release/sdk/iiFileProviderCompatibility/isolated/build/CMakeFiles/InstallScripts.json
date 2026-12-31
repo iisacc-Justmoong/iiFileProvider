@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/Volumes/Workspace/SDK/iiFileProvider/Compatibility/build/iiSDKBuilder/host-memory-20261231/kits/macos-arm64/Release/sdk/iiFileProviderCompatibility/isolated/build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

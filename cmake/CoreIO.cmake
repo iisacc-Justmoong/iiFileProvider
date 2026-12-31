@@ -1,0 +1,56 @@
+# Optional integration with Core. Only this target imports Core's channel runtime.
+option(IIFILEPROVIDER_BUILD_CORE_IO "Build the CoreIO channel adapter" ON)
+if(NOT IIFILEPROVIDER_BUILD_CORE_IO)
+    return()
+endif()
+if(NOT TARGET iiSDKCore::Runtime)
+    find_package(iiSDKCore 0.13 CONFIG REQUIRED COMPONENTS Runtime)
+endif()
+add_library(iiFileProviderCoreIO src/CoreIO/Channel.cpp src/CoreIO/AtomicFile.cpp)
+add_library(iiFileProvider::CoreIO ALIAS iiFileProviderCoreIO)
+set_target_properties(iiFileProviderCoreIO PROPERTIES EXPORT_NAME CoreIO CXX_EXTENSIONS OFF POSITION_INDEPENDENT_CODE ON WINDOWS_EXPORT_ALL_SYMBOLS ON)
+if(BUILD_SHARED_LIBS)
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        set_target_properties(iiFileProviderCoreIO PROPERTIES FRAMEWORK TRUE FRAMEWORK_VERSION A MACOSX_FRAMEWORK_IDENTIFIER "com.iisacc.iiFileProviderCoreIO")
+    elseif(APPLE)
+        set_property(TARGET iiFileProviderCoreIO APPEND PROPERTY INSTALL_RPATH "@loader_path")
+    elseif(UNIX AND NOT EMSCRIPTEN)
+        set_property(TARGET iiFileProviderCoreIO APPEND PROPERTY INSTALL_RPATH "$ORIGIN")
+    endif()
+    if(EMSCRIPTEN)
+        target_compile_options(iiFileProviderCoreIO PRIVATE -fPIC -sSIDE_MODULE=1)
+        target_link_options(iiFileProviderCoreIO PRIVATE -sSIDE_MODULE=1)
+    endif()
+endif()
+target_compile_features(iiFileProviderCoreIO PUBLIC cxx_std_23)
+target_include_directories(iiFileProviderCoreIO PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/CoreIO>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+target_link_libraries(iiFileProviderCoreIO PUBLIC iiSDKCore::iiSDKCore iiFileProvider::iiFileProvider)
+if(NOT MSVC)
+    target_compile_options(iiFileProviderCoreIO PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+endif()
+install(TARGETS iiFileProviderCoreIO EXPORT iiFileProviderCoreIOTargets
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} FRAMEWORK DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(FILES src/CoreIO/iiFileProviderCoreIO.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(EXPORT iiFileProviderCoreIOTargets NAMESPACE iiFileProvider::
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProvider)
+export(EXPORT iiFileProviderCoreIOTargets NAMESPACE iiFileProvider::)
+if(BUILD_TESTING)
+add_executable(iiFileProviderCoreIOExample example/CoreIO/examples/loop_io.cpp)
+target_link_libraries(iiFileProviderCoreIOExample PRIVATE iiFileProvider::CoreIO)
+    add_executable(iiFileProviderCoreIOTests example/CoreIO/tests/contracts.cpp)
+    target_link_libraries(iiFileProviderCoreIOTests PRIVATE iiFileProvider::CoreIO)
+    add_test(NAME iiFileProvider.CoreIO COMMAND iiFileProviderCoreIOTests)
+    if(BUILD_SHARED_LIBS AND NOT CMAKE_CROSSCOMPILING)
+        add_test(NAME iiFileProvider.CoreIOSharedType COMMAND "${CMAKE_COMMAND}"
+            "-DTARGET_TYPE=$<TARGET_PROPERTY:iiFileProviderCoreIO,TYPE>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/example/CoreIO/tests/shared_target_type.cmake")
+        add_test(NAME iiFileProvider.CoreIOSharedLink COMMAND "${CMAKE_COMMAND}"
+            "-DIMAGE=$<TARGET_FILE:iiFileProviderCoreIOTests>" "-DEXPECTED=$<TARGET_FILE:iiFileProviderCoreIO>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/shared_link.cmake")
+    endif()
+    add_test(NAME iiFileProvider.CoreIOExample COMMAND iiFileProviderCoreIOExample)
+    set_tests_properties(iiFileProvider.CoreIO iiFileProvider.CoreIOExample PROPERTIES TIMEOUT 90
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/example/CoreIO/resources")
+endif()

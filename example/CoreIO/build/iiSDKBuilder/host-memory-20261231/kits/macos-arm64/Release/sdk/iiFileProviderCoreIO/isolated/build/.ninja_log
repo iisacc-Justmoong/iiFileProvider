@@ -1,0 +1,6 @@
+# ninja log v7
+0	1173	1798680029775684305	CMakeFiles/iiFileProviderCoreIO.dir/App/Channel.cpp.o	e561c1688b4de6ed
+1	1361	1798680029776153387	CMakeFiles/iiFileProviderCoreIO.dir/App/AtomicFile.cpp.o	7f6207be8449d102
+1	1362	1798680029776391762	CMakeFiles/iiFileProviderCoreIOExample.dir/examples/loop_io.cpp.o	bb314dafea9203e5
+1361	1720	1798680031136254167	libiiFileProviderCoreIO.dylib	236a272bf34ee7e3
+1720	1924	1798680031494952649	iiFileProviderCoreIOExample	a89e97c41172b84e

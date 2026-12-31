@@ -1,7 +1,7 @@
 #include "FileCatalog.h"
 #include "TemporaryLease.h"
 #include "Presentation_p.h"
-#include "../../Native/src/Filesystem/CanonicalPath.h"
+#include "../Filesystem/CanonicalPath.h"
 #include <nlohmann/json.hpp>
 #include <utf8proc.h>
 #include <sqlite3.h>

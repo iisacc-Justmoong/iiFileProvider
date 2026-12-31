@@ -1,4 +1,4 @@
-#include "../src/Filesystem/DocumentScopeAndroid.h"
+#include "../../src/Filesystem/DocumentScopeAndroid.h"
 #include <jni.h>
 #include <fcntl.h>
 #include <unistd.h>

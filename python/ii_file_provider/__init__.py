@@ -26,8 +26,8 @@ def _native():
     global _library
     if _library is not None:
         return _library
-    name = "iiFileProviderNative.dll" if os.name == "nt" else (
-        "libiiFileProviderNative.dylib" if sys.platform == "darwin" else "libiiFileProviderNative.so")
+    name = "iiFileProvider.dll" if os.name == "nt" else (
+        "libiiFileProvider.dylib" if sys.platform == "darwin" else "libiiFileProvider.so")
     candidates = []
     if os.environ.get("IIFILEPROVIDER_NATIVE_LIBRARY"):
         candidates.append(Path(os.environ["IIFILEPROVIDER_NATIVE_LIBRARY"]))
@@ -35,10 +35,10 @@ def _native():
     for parent in Path(__file__).resolve().parents:
         candidates.extend((parent / "lib" / name, parent / "bin" / name, parent / name))
         if sys.platform == "darwin":
-            candidates.extend(sorted((parent / "lib").glob("libiiFileProviderNative*.dylib")))
-            candidates.extend(sorted((parent / "Frameworks").glob("libiiFileProviderNative*.dylib")))
+            candidates.extend(sorted((parent / "lib").glob("libiiFileProvider.*.dylib")))
+            candidates.extend(sorted((parent / "Frameworks").glob("libiiFileProvider.*.dylib")))
         elif os.name != "nt":
-            candidates.extend(sorted((parent / "lib").glob("libiiFileProviderNative.so.*")))
+            candidates.extend(sorted((parent / "lib").glob("libiiFileProvider.so.*")))
     prefix = Path.home() / ".local" / "SDK" / "iiFileProvider"
     candidates.extend((prefix / "lib" / name, prefix / "bin" / name))
     for candidate in candidates:

@@ -7,11 +7,11 @@ endif()
 option(IIFILEPROVIDER_USE_BUNDLED_SQLITE
     "Build the pinned SQLite source for targets without a system SQLite SDK"
     ${_iifp_bundle_sqlite_default})
-option(IIFILEPROVIDER_SQLITE_QT_FEATURES
-    "Enable SQLite query features used by the bundled Qt SQLite driver"
+option(IIFILEPROVIDER_SQLITE_QUERY_EXTENSIONS
+    "Enable SQLite query features for advanced indexes"
     OFF)
-if(IIFILEPROVIDER_SQLITE_QT_FEATURES AND NOT IIFILEPROVIDER_USE_BUNDLED_SQLITE)
-    message(FATAL_ERROR "Qt-compatible SQLite features require the bundled SQLite source")
+if(IIFILEPROVIDER_SQLITE_QUERY_EXTENSIONS AND NOT IIFILEPROVIDER_USE_BUNDLED_SQLITE)
+    message(FATAL_ERROR "Extended SQLite queries require the bundled SQLite source")
 endif()
 find_package(Threads REQUIRED)
 if(NOT IIFILEPROVIDER_USE_BUNDLED_SQLITE)
@@ -56,12 +56,12 @@ else()
     set_property(TARGET iiFileProviderSQLite3 APPEND PROPERTY INSTALL_RPATH "@loader_path")
 endif()
 target_compile_definitions(iiFileProviderSQLite3 PRIVATE
-    # Qt's static SQLite driver requests column metadata. Supplying it from
+    # Static consumers request column metadata. Supplying it from
     # the same pinned SQLite avoids pulling a second, partly bound amalgamation
     # into a consumer executable with its own uninitialized allocator state.
     SQLITE_ENABLE_COLUMN_METADATA SQLITE_ENABLE_FTS5 SQLITE_THREADSAFE=1 SQLITE_OMIT_LOAD_EXTENSION)
-if(IIFILEPROVIDER_SQLITE_QT_FEATURES)
-    # Qt's bundled driver enables these query extensions. Keep them opt-in for
+if(IIFILEPROVIDER_SQLITE_QUERY_EXTENSIONS)
+    # These optional extensions affect the bundled query engine. Keep them opt-in for
     # consumers that select this shared runtime as the driver's replacement;
     # dynamic extension loading remains intentionally disabled by the provider.
     target_compile_definitions(iiFileProviderSQLite3 PRIVATE
@@ -86,11 +86,7 @@ install(TARGETS iiFileProviderSQLite3 EXPORT iiFileProviderSQLite3Targets
 install(FILES "${_iifp_sqlite_source}/sqlite3.h"
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/iiFileProvider/sqlite)
 install(EXPORT iiFileProviderSQLite3Targets NAMESPACE SQLite3::
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProviderSQLite3)
-configure_package_config_file("${CMAKE_CURRENT_LIST_DIR}/iiFileProviderSQLite3Config.cmake.in"
-    "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderSQLite3Config.cmake"
-    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProviderSQLite3)
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderSQLite3Config.cmake"
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProviderSQLite3)
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProvider)
+export(EXPORT iiFileProviderSQLite3Targets NAMESPACE SQLite3::)
 install(FILES "${_iifp_sqlite_source}/LICENSE" "${_iifp_sqlite_source}/provenance.json"
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/iiFileProviderNative/sqlite)
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/iiFileProvider/sqlite)

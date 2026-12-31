@@ -1,0 +1,152 @@
+{
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"install",
+			"_iisdk_iifileprovider_module_imports"
+		],
+		"files" : 
+		[
+			"CMakeLists.txt",
+			"/Volumes/Workspace/SDK/iiFileProvider/cmake/ModuleImports.cmake"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 39,
+				"parent" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 42,
+				"parent" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 43,
+				"parent" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 48,
+				"parent" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 50,
+				"parent" : 0
+			},
+			{
+				"file" : 0,
+				"line" : -1,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 1,
+				"line" : 37,
+				"parent" : 6
+			},
+			{
+				"command" : 0,
+				"file" : 1,
+				"line" : 33,
+				"parent" : 7
+			}
+		]
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 12
+	},
+	"installers" : 
+	[
+		{
+			"backtrace" : 1,
+			"component" : "Unspecified",
+			"destination" : "lib",
+			"paths" : 
+			[
+				"libiiFileProviderCoreIO.dylib"
+			],
+			"targetId" : "iiFileProviderCoreIO::@6890427a1f51a3e7e1df",
+			"targetIndex" : 0,
+			"type" : "target"
+		},
+		{
+			"backtrace" : 2,
+			"component" : "Unspecified",
+			"destination" : "include",
+			"paths" : 
+			[
+				"App/iiFileProviderCoreIO.h"
+			],
+			"type" : "file"
+		},
+		{
+			"backtrace" : 3,
+			"component" : "Unspecified",
+			"destination" : "lib/cmake/iiFileProviderCoreIO",
+			"exportName" : "iiFileProviderCoreIOTargets",
+			"exportTargets" : 
+			[
+				{
+					"id" : "iiFileProviderCoreIO::@6890427a1f51a3e7e1df",
+					"index" : 0
+				}
+			],
+			"paths" : 
+			[
+				"CMakeFiles/Export/13c00be5c763f4f258e9769dfdd4ac09/iiFileProviderCoreIOTargets.cmake"
+			],
+			"type" : "export"
+		},
+		{
+			"backtrace" : 4,
+			"component" : "Unspecified",
+			"destination" : "lib/cmake/iiFileProviderCoreIO",
+			"paths" : 
+			[
+				"build/iiSDKBuilder/host-memory-20261231/kits/macos-arm64/Release/sdk/iiFileProviderCoreIO/isolated/build/iiFileProviderCoreIOConfig.cmake",
+				"build/iiSDKBuilder/host-memory-20261231/kits/macos-arm64/Release/sdk/iiFileProviderCoreIO/isolated/build/iiFileProviderCoreIOConfigVersion.cmake"
+			],
+			"type" : "file"
+		},
+		{
+			"backtrace" : 5,
+			"component" : "Unspecified",
+			"destination" : "share/iiFileProviderCoreIO",
+			"paths" : 
+			[
+				"README.md"
+			],
+			"type" : "file"
+		},
+		{
+			"backtrace" : 8,
+			"component" : "Unspecified",
+			"destination" : "include/iisdk",
+			"paths" : 
+			[
+				"/Volumes/Workspace/SDK/iiFileProvider/cmake/../src/ModuleImports/iiFileProvider"
+			],
+			"type" : "file"
+		}
+	],
+	"paths" : 
+	{
+		"build" : ".",
+		"source" : "."
+	}
+}

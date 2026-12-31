@@ -1,4 +1,6 @@
 #include <iiFileProviderNativeDevice.h>
+#include <PathInfo.h>
+#include <FileDigest.h>
 #include <iiFileProviderNativeDirectory.h>
 #include <iiFileProviderNative.h>
 #include <iiFileProviderPresentation.h>
@@ -17,6 +19,27 @@ static void check(bool b,const char* why){if(!b)throw std::runtime_error(why);}
 int main(int argc,char**argv)try{
  TemporaryDirectory root(argc>1?argv[1]:".");auto path=root.path()/u8"한글.bin";
  Device file;file.open(path,{.write=true,.exclusive=true});check(file.write("first",5)==5,"write");file.close();
+ {
+  using namespace iiFileProvider::fsio;
+  const PathInfo source(text(path)), parent(text(root.path()));
+  check(normalizeName("e\xcc\x81")=="é" && normalizeName("Straße",true)=="strasse","Unicode normalization");
+  check(searchTerms("Élève 123, 山!") == std::vector<std::string>{"eleve","123","山"},"word folding");
+  Digest digest;
+  digest.update("fi");
+  check(digest.hex()==sha256("fi"),"partial digest");
+  digest.update("rst");
+  check(digest.hex()==sha256("first") && digest.hex()==sha256File(path),"ordered digest");
+  check(normalizeName("é",false,true)=="e\xcc\x81","canonical decomposition");
+  check(source.changeStamp().has_value() && !PathInfo(parent.join("missing")).changeStamp(),"change stamp");
+  check(source.modifiedMillis().has_value() && !PathInfo(parent.join("missing")).modifiedMillis(),"file time");
+  check(source.regular() && !source.linked() && source.bytes()==5,"file status");
+  check(source.name()=="한글.bin" && parent.join(source.name())==text(path),"UTF-8 location");
+  check(parent.relative(text(path))==source.name(),"relative path");
+  check(createDirectoryExclusive(parent.join("reserved"))&&!createDirectoryExclusive(parent.join("reserved")), "exclusive directory ownership");
+  check(PathInfo(parent.join("absent")).canonical().empty(),"no speculative canonical paths");
+  check(parent.names({.suffix=".bin"})==std::vector<std::string>{"한글.bin"},"filtered listing");
+  check(parent.relative(text(root.path().parent_path()))=="..","escape preserved");
+ }
  {const auto hashPath=root.path()/"hash-stream.bin";File::create(hashPath,"abcXYZ");
   Device input(false);input.open(hashPath,{.read=true,.noFollow=true});
   check(sha256Stream(input,3)=="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",

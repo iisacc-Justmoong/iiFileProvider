@@ -7,8 +7,8 @@ if(EXISTS "${_root}")
 endif()
 file(MAKE_DIRECTORY "${_root}")
 set(_stage "${_root}/installed")
-if(NOT DEFINED QT_FEATURES)
-    set(QT_FEATURES OFF)
+if(NOT DEFINED QUERY_EXTENSIONS)
+    set(QUERY_EXTENSIONS OFF)
 endif()
 function(run_checked)
     execute_process(COMMAND ${ARGV} RESULT_VARIABLE result
@@ -19,7 +19,7 @@ function(run_checked)
 endfunction()
 run_checked("${CMAKE_COMMAND}" -S "${SOURCE_ROOT}" -B "${_root}/build"
     -DIIFILEPROVIDER_USE_BUNDLED_SQLITE=ON -DIIFILEPROVIDER_BUILD_QT_API=OFF
-    "-DIIFILEPROVIDER_SQLITE_QT_FEATURES=${QT_FEATURES}"
+    "-DIIFILEPROVIDER_SQLITE_QUERY_EXTENSIONS=${QUERY_EXTENSIONS}"
     -DIIFILEPROVIDER_BUILD_CORE_IO=OFF -DBUILD_TESTING=OFF
     "-DCMAKE_CXX_COMPILER=${CXX_COMPILER}" -DCMAKE_BUILD_TYPE=Release
     "-DCMAKE_INSTALL_PREFIX=${_stage}")
@@ -43,12 +43,12 @@ target_link_libraries(consumer PRIVATE iiFileProvider::Catalog)
 target_compile_definitions(consumer PRIVATE CATALOG_TEST_DIRECTORY="${CMAKE_BINARY_DIR}")
 enable_testing()
 add_test(NAME portable-sqlite-consumer COMMAND consumer)
-if(REQUIRE_QT_FEATURES)
+if(REQUIRE_QUERY_EXTENSIONS)
     find_package(iiFileProviderSQLite3 CONFIG REQUIRED)
-    if(NOT iiFileProviderSQLite3_QT_FEATURES)
+    if(NOT iiFileProviderSQLite3_QUERY_EXTENSIONS)
         message(FATAL_ERROR "The relocated SQLite package lost its Qt feature selection")
     endif()
-    add_executable(sqlite-qt-features "${SOURCE_ROOT}/tests/sqlite_qt_features.cpp")
+    add_executable(sqlite-qt-features "${SOURCE_ROOT}/tests/sqlite_query_extensions.cpp")
     target_compile_features(sqlite-qt-features PRIVATE cxx_std_23)
     target_link_libraries(sqlite-qt-features PRIVATE SQLite3::SQLite3)
     add_test(NAME portable-sqlite-qt-features COMMAND sqlite-qt-features)
@@ -88,7 +88,7 @@ file(REMOVE_RECURSE "${_root}/relocated")
 file(RENAME "${_stage}" "${_root}/relocated")
 run_checked("${CMAKE_COMMAND}" -S "${_root}/consumer" -B "${_root}/consumer/build"
     "-DSOURCE_ROOT=${SOURCE_ROOT}" "-DCMAKE_CXX_COMPILER=${CXX_COMPILER}"
-    "-DREQUIRE_QT_FEATURES=${QT_FEATURES}"
+    "-DREQUIRE_QUERY_EXTENSIONS=${QUERY_EXTENSIONS}"
     "-DCMAKE_PREFIX_PATH=${_root}/relocated" -DCMAKE_BUILD_TYPE=Release
     -DCMAKE_FIND_USE_PACKAGE_REGISTRY=OFF)
 run_checked("${CMAKE_COMMAND}" --build "${_root}/consumer/build" --parallel 2)

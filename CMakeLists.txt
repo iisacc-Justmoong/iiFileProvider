@@ -1,5 +1,5 @@
-cmake_minimum_required(VERSION 3.24)
-project(iiFileProvider VERSION 0.8.0 LANGUAGES C CXX)
+cmake_minimum_required(VERSION 3.31)
+project(iiFileProvider VERSION 0.11.1 LANGUAGES C CXX)
 include(./cmake/ModuleImports.cmake)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF) # NDK kits omit clang-scan-deps; no named modules are used.
 if(MSVC)
@@ -22,14 +22,6 @@ include(CMakePackageConfigHelpers)
 install(DIRECTORY platform/android/src/ DESTINATION ${CMAKE_INSTALL_DATADIR}/iiFileProvider/android/src)
 install(FILES cmake/iiFileProviderAndroid.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProvider)
 install(FILES swift/IisaccFileProvider.swift DESTINATION ${CMAKE_INSTALL_DATADIR}/iiFileProvider/swift)
-configure_package_config_file(cmake/iiFileProviderSwiftConfig.cmake.in
-    "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderSwiftConfig.cmake"
-    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProviderSwift)
-write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderSwiftConfigVersion.cmake"
-    VERSION ${PROJECT_VERSION} COMPATIBILITY SameMajorVersion ARCH_INDEPENDENT)
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderSwiftConfig.cmake"
-    "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderSwiftConfigVersion.cmake"
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProviderSwift)
 include(CTest)
 include(cmake/SourceHeaders.cmake)
 option(BUILD_SHARED_LIBS "Build iiFileProvider components as shared libraries" ON)
@@ -56,12 +48,11 @@ function(iifp_configure_shared target)
         target_link_options(${target} PRIVATE -sSIDE_MODULE=1)
     endif()
 endfunction()
-option(IIFILEPROVIDER_BUILD_NATIVE_API "Build the Qt-free streaming and C adapters" ON)
 option(IIFILEPROVIDER_NATIVE_STATIC "Build a static native provider for embedded runtimes" OFF)
 if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
-    if(IIFILEPROVIDER_BUILD_NATIVE_API AND NOT IIFILEPROVIDER_NATIVE_STATIC AND NOT EMSCRIPTEN AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
-        set(_iifp_test_runner "${CMAKE_COMMAND}" -E env "IIFILEPROVIDER_NATIVE_LIBRARY=$<TARGET_FILE:iiFileProviderNative>"
+    if(NOT IIFILEPROVIDER_NATIVE_STATIC AND NOT EMSCRIPTEN AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        set(_iifp_test_runner "${CMAKE_COMMAND}" -E env "IIFILEPROVIDER_NATIVE_LIBRARY=$<TARGET_FILE:iiFileProvider>"
             "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/resource_runner.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/python" "${CMAKE_CURRENT_SOURCE_DIR}/resources")
     else()
@@ -79,28 +70,27 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
             "-DSOURCE_ROOT=${CMAKE_CURRENT_SOURCE_DIR}"
             "-DBINARY_ROOT=${CMAKE_CURRENT_BINARY_DIR}"
             "-DCXX_COMPILER=${CMAKE_CXX_COMPILER}"
-            "-DQT_FEATURES=${IIFILEPROVIDER_SQLITE_QT_FEATURES}"
+            "-DQUERY_EXTENSIONS=${IIFILEPROVIDER_SQLITE_QUERY_EXTENSIONS}"
             "-DCTEST_COMMAND=${CMAKE_CTEST_COMMAND}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/portable_sqlite.cmake")
     set_tests_properties(iiFileProvider.portable_sqlite PROPERTIES TIMEOUT 360)
 endif()
-if(BUILD_TESTING AND IIFILEPROVIDER_USE_BUNDLED_SQLITE AND IIFILEPROVIDER_SQLITE_QT_FEATURES AND NOT CMAKE_CROSSCOMPILING)
+if(BUILD_TESTING AND IIFILEPROVIDER_USE_BUNDLED_SQLITE AND IIFILEPROVIDER_SQLITE_QUERY_EXTENSIONS AND NOT CMAKE_CROSSCOMPILING)
     # This in-memory consumer verifies query behavior of the selected runtime;
     # it does not open a user database or launch a product application.
-    add_executable(iiFileProvider_sqlite_qt_features tests/sqlite_qt_features.cpp)
-    target_compile_features(iiFileProvider_sqlite_qt_features PRIVATE cxx_std_23)
-    target_link_libraries(iiFileProvider_sqlite_qt_features PRIVATE SQLite3::SQLite3)
-    add_test(NAME iiFileProvider.sqlite_qt_features COMMAND iiFileProvider_sqlite_qt_features)
+    add_executable(iiFileProvider_sqlite_query_extensions tests/sqlite_query_extensions.cpp)
+    target_compile_features(iiFileProvider_sqlite_query_extensions PRIVATE cxx_std_23)
+    target_link_libraries(iiFileProvider_sqlite_query_extensions PRIVATE SQLite3::SQLite3)
+    add_test(NAME iiFileProvider.sqlite_query_extensions COMMAND iiFileProvider_sqlite_query_extensions)
 endif()
-if(IIFILEPROVIDER_BUILD_NATIVE_API)
-    add_subdirectory(Native)
-    install(DIRECTORY python/ii_file_provider DESTINATION ${CMAKE_INSTALL_DATADIR}/iiFileProvider/python PATTERN __pycache__ EXCLUDE)
+
+include(cmake/Provider.cmake)
+if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
+    add_executable(iiFileProviderFileDigestTests tests/file_digest.cpp)
+    target_link_libraries(iiFileProviderFileDigestTests PRIVATE iiFileProvider::iiFileProvider)
+    add_test(NAME iiFileProvider.FileDigest COMMAND ${_iifp_test_runner} $<TARGET_FILE:iiFileProviderFileDigestTests> @WORK@)
 endif()
-option(IIFILEPROVIDER_BUILD_CORE_IO "Deprecated: build the Core I/O consumer separately" OFF)
-if(IIFILEPROVIDER_BUILD_CORE_IO)
-    message(FATAL_ERROR "Core I/O is a separate consumer project: configure example/CoreIO independently")
-endif()
-option(IIFILEPROVIDER_BUILD_QT_API "Build the existing Qt value/file adapters" ON)
+include(cmake/CoreIO.cmake)
 
 add_library(iiFileProviderTemporary src/Temporary/TemporaryLease.cpp)
 iifp_configure_shared(iiFileProviderTemporary)
@@ -115,22 +105,12 @@ target_compile_features(iiFileProviderTemporary PUBLIC cxx_std_23)
 target_include_directories(iiFileProviderTemporary PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src> $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
-install(TARGETS iiFileProviderTemporary EXPORT iiFileProviderTemporaryTargets
+install(TARGETS iiFileProviderTemporary EXPORT iiFileProviderTargets
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} FRAMEWORK DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(FILES src/Temporary/TemporaryLease.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-install(EXPORT iiFileProviderTemporaryTargets NAMESPACE iiFileProvider:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProviderTemporary)
-configure_package_config_file(cmake/iiFileProviderTemporaryConfig.cmake.in
-    "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderTemporaryConfig.cmake"
-    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProviderTemporary)
-write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderTemporaryConfigVersion.cmake"
-    VERSION ${PROJECT_VERSION} COMPATIBILITY SameMajorVersion)
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderTemporaryConfig.cmake"
-    "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderTemporaryConfigVersion.cmake"
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProviderTemporary)
-
 # Native classification and provisioning reuse this SDK's already-vendored
-# JSON and Unicode implementations; neither target imports a higher SDK or Qt.
+# JSON and Unicode implementations; neither target imports a higher SDK.
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/Native/third_party/dependencies.json" _catalog_dependencies)
 string(JSON _catalog_dependency_count LENGTH "${_catalog_dependencies}" files)
 math(EXPR _catalog_dependency_last "${_catalog_dependency_count}-1")
@@ -154,13 +134,13 @@ target_include_directories(iiFileProviderCatalog PUBLIC
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
     PRIVATE Native/third_party Native/third_party/utf8proc)
 target_link_libraries(iiFileProviderCatalog PRIVATE SQLite3::SQLite3 Threads::Threads iiFileProvider::Temporary)
-if(TARGET iiFileProviderNative)
-    target_link_libraries(iiFileProviderCatalog PRIVATE iiFileProvider::Native)
+if(TARGET iiFileProvider)
+    target_link_libraries(iiFileProviderCatalog PRIVATE iiFileProvider::iiFileProvider)
     target_compile_definitions(iiFileProviderCatalog PRIVATE IIFILEPROVIDER_HAS_PRESENTATION)
 endif()
-option(IIFILEPROVIDER_BUILD_DIRECTORY_METADATA "Build directory-owned metadata and path-only indexes" ${IIFILEPROVIDER_BUILD_NATIVE_API})
+option(IIFILEPROVIDER_BUILD_DIRECTORY_METADATA "Build directory-owned metadata and path-only indexes" ON)
 if(IIFILEPROVIDER_BUILD_DIRECTORY_METADATA)
-    if(NOT TARGET iiFileProviderNative)
+    if(NOT TARGET iiFileProvider)
         message(FATAL_ERROR "Directory metadata requires the iiFileProvider native API")
     endif()
     target_sources(iiFileProviderCatalog PRIVATE src/Catalog/DirectoryMetadataIndex.cpp src/Catalog/DirectoryMetadataIndex.h
@@ -184,23 +164,23 @@ if(IIFILEPROVIDER_BUILD_DIRECTORY_METADATA)
         iifp_fixture_test(iiFileProvider.directory_metadata_reconciliation iiFileProvider_directory_metadata_reconciliation @WORK@)
         set_tests_properties(iiFileProvider.directory_metadata_reconciliation PROPERTIES TIMEOUT 180)
         add_executable(iiFileProvider_directory_metadata_replica_binding tests/directory_metadata_replica_binding.cpp)
-        target_link_libraries(iiFileProvider_directory_metadata_replica_binding PRIVATE iiFileProvider::Catalog iiFileProvider::Native)
+        target_link_libraries(iiFileProvider_directory_metadata_replica_binding PRIVATE iiFileProvider::Catalog iiFileProvider::iiFileProvider)
         iifp_fixture_test(iiFileProvider.directory_metadata_replica_binding iiFileProvider_directory_metadata_replica_binding @WORK@)
         set_tests_properties(iiFileProvider.directory_metadata_replica_binding PROPERTIES TIMEOUT 180)
         add_executable(iiFileProvider_directory_metadata_replica_edit tests/directory_metadata_replica_edit.cpp)
-        target_link_libraries(iiFileProvider_directory_metadata_replica_edit PRIVATE iiFileProvider::Catalog iiFileProvider::Native)
+        target_link_libraries(iiFileProvider_directory_metadata_replica_edit PRIVATE iiFileProvider::Catalog iiFileProvider::iiFileProvider)
         iifp_fixture_test(iiFileProvider.directory_metadata_replica_edit iiFileProvider_directory_metadata_replica_edit @WORK@)
         set_tests_properties(iiFileProvider.directory_metadata_replica_edit PROPERTIES TIMEOUT 180)
         add_executable(iiFileProvider_directory_metadata_replica_advance tests/directory_metadata_replica_advance.cpp)
-        target_link_libraries(iiFileProvider_directory_metadata_replica_advance PRIVATE iiFileProvider::Catalog iiFileProvider::Native)
+        target_link_libraries(iiFileProvider_directory_metadata_replica_advance PRIVATE iiFileProvider::Catalog iiFileProvider::iiFileProvider)
         iifp_fixture_test(iiFileProvider.directory_metadata_replica_advance iiFileProvider_directory_metadata_replica_advance @WORK@)
         set_tests_properties(iiFileProvider.directory_metadata_replica_advance PROPERTIES TIMEOUT 180)
         add_executable(iiFileProvider_directory_metadata_host_edit tests/directory_metadata_host_edit.cpp)
-        target_link_libraries(iiFileProvider_directory_metadata_host_edit PRIVATE iiFileProvider::Catalog iiFileProvider::Native)
+        target_link_libraries(iiFileProvider_directory_metadata_host_edit PRIVATE iiFileProvider::Catalog iiFileProvider::iiFileProvider)
         iifp_fixture_test(iiFileProvider.directory_metadata_host_edit iiFileProvider_directory_metadata_host_edit @WORK@)
         set_tests_properties(iiFileProvider.directory_metadata_host_edit PROPERTIES TIMEOUT 180)
         add_executable(iiFileProvider_directory_metadata_replica_rebind tests/directory_metadata_replica_rebind.cpp)
-        target_link_libraries(iiFileProvider_directory_metadata_replica_rebind PRIVATE iiFileProvider::Catalog iiFileProvider::Native)
+        target_link_libraries(iiFileProvider_directory_metadata_replica_rebind PRIVATE iiFileProvider::Catalog iiFileProvider::iiFileProvider)
         iifp_fixture_test(iiFileProvider.directory_metadata_replica_rebind iiFileProvider_directory_metadata_replica_rebind @WORK@)
         set_tests_properties(iiFileProvider.directory_metadata_replica_rebind PROPERTIES TIMEOUT 180)
         if(BUILD_SHARED_LIBS AND NOT IIFILEPROVIDER_NATIVE_STATIC AND NOT EMSCRIPTEN)
@@ -234,23 +214,14 @@ if(IIFILEPROVIDER_BUILD_DIRECTORY_METADATA)
                 list(APPEND _iifp_metadata_fixture_tests iiFileProvider.python_directory_metadata_index iiFileProvider.python_directory_metadata_replica_binding iiFileProvider.python_directory_metadata_replica_edit iiFileProvider.python_directory_metadata_host_edit iiFileProvider.python_directory_metadata_replica_rebind)
             endif()
             set_tests_properties(${_iifp_metadata_fixture_tests} PROPERTIES ENVIRONMENT_MODIFICATION
-                "DYLD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:iiFileProviderCatalog>;DYLD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:iiFileProviderNative>")
+                "DYLD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:iiFileProviderCatalog>;DYLD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:iiFileProvider>")
         endif()
     endif()
 endif()
-install(TARGETS iiFileProviderCatalog EXPORT iiFileProviderCatalogTargets
+install(TARGETS iiFileProviderCatalog EXPORT iiFileProviderTargets
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} FRAMEWORK DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(FILES src/Catalog/FileCatalog.h src/Catalog/FileSearchIndex.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-install(EXPORT iiFileProviderCatalogTargets NAMESPACE iiFileProvider:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProviderCatalog)
-configure_package_config_file(cmake/iiFileProviderCatalogConfig.cmake.in
-    "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderCatalogConfig.cmake"
-    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProviderCatalog)
-write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderCatalogConfigVersion.cmake"
-    VERSION ${PROJECT_VERSION} COMPATIBILITY SameMajorVersion)
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderCatalogConfig.cmake"
-    "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderCatalogConfigVersion.cmake"
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProviderCatalog)
 install(FILES Native/third_party/licenses/nlohmann-json/LICENSE.MIT
     DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/iiFileProviderCatalog/nlohmann-json)
 install(FILES Native/third_party/utf8proc/LICENSE.md
@@ -332,7 +303,7 @@ if(BUILD_TESTING)
         iifp_fixture_test(iiFileProvider.${_test} iiFileProvider_${_test})
         set_tests_properties(iiFileProvider.${_test} PROPERTIES TIMEOUT 120)
     endforeach()
-    if(BUILD_SHARED_LIBS AND TARGET iiFileProviderNative AND NOT IIFILEPROVIDER_NATIVE_STATIC AND NOT EMSCRIPTEN AND NOT CMAKE_CROSSCOMPILING)
+    if(BUILD_SHARED_LIBS AND TARGET iiFileProvider AND NOT IIFILEPROVIDER_NATIVE_STATIC AND NOT EMSCRIPTEN AND NOT CMAKE_CROSSCOMPILING)
         iifp_python_fixture_test(iiFileProvider.python_object_replacement "${CMAKE_CURRENT_SOURCE_DIR}/tests/python_object_replacement.py")
         set_tests_properties(iiFileProvider.python_object_replacement PROPERTIES TIMEOUT 120
             ENVIRONMENT "IIFILEPROVIDER_OBJECTS_LIBRARY=$<TARGET_FILE:iiFileProviderObjects>")
@@ -350,10 +321,10 @@ if(BUILD_TESTING)
             "${CMAKE_COMMAND}" "${CMAKE_CXX_COMPILER}" "$<CONFIG>" "${CMAKE_TOOLCHAIN_FILE}")
         set_tests_properties(iiFileProvider.installed_object_replacement PROPERTIES TIMEOUT 300 RUN_SERIAL TRUE)
     endif()
-    if(TARGET iiFileProviderNative)
+    if(TARGET iiFileProvider)
         add_executable(iiFileProvider_presentation_catalog tests/presentation_catalog.cpp)
         target_include_directories(iiFileProvider_presentation_catalog PRIVATE Native/third_party)
-        target_link_libraries(iiFileProvider_presentation_catalog PRIVATE iiFileProvider::Catalog iiFileProvider::Native)
+        target_link_libraries(iiFileProvider_presentation_catalog PRIVATE iiFileProvider::Catalog iiFileProvider::iiFileProvider)
         iifp_fixture_test(iiFileProvider.presentation_catalog iiFileProvider_presentation_catalog @WORK@)
     endif()
     add_executable(iiFileProvider_file_catalog tests/file_catalog.cpp)
@@ -376,7 +347,7 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(iiFileProvider_file_catalog_objects tests/file_catalog_objects.cpp)
     target_compile_definitions(iiFileProvider_file_catalog_objects PRIVATE CATALOG_TEST_DIRECTORY="${CMAKE_CURRENT_BINARY_DIR}")
-    target_compile_definitions(iiFileProvider_file_catalog_objects PRIVATE IIFILEPROVIDER_TEST_PRESENTATION=$<BOOL:${IIFILEPROVIDER_BUILD_NATIVE_API}>)
+    target_compile_definitions(iiFileProvider_file_catalog_objects PRIVATE IIFILEPROVIDER_TEST_PRESENTATION=$<BOOL:ON>)
     target_link_libraries(iiFileProvider_file_catalog_objects PRIVATE iiFileProvider::Catalog iiFileProvider::Objects iiFileProvider::Temporary)
     iifp_fixture_test(iiFileProvider.file_catalog_objects iiFileProvider_file_catalog_objects)
     set_tests_properties(iiFileProvider.file_catalog_objects PROPERTIES TIMEOUT 120)
@@ -474,16 +445,10 @@ if(BUILD_TESTING)
     iifp_fixture_test(iiFileProvider.object_store iiFileProvider_object_store)
     set_tests_properties(iiFileProvider.object_store PROPERTIES TIMEOUT 60)
 endif()
-install(TARGETS iiFileProviderObjects EXPORT iiFileProviderObjectsTargets
+install(TARGETS iiFileProviderObjects EXPORT iiFileProviderTargets
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} FRAMEWORK DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(FILES src/Objects/ObjectStore.h src/Objects/ObjectStoreC.h src/Objects/LegacyMetadataArchive.h src/Objects/ObjectSource.h src/Objects/ObjectPackager.h src/Objects/OntologyFileSystem.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-install(EXPORT iiFileProviderObjectsTargets NAMESPACE iiFileProvider:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProviderObjects)
-configure_package_config_file(cmake/iiFileProviderObjectsConfig.cmake.in
-    "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderObjectsConfig.cmake"
-    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProviderObjects)
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderObjectsConfig.cmake"
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProviderObjects)
 install(FILES docs/OBJECT_STORE.md docs/FILE_JOURNAL.md docs/FILE_JOURNAL_VALIDATION.md docs/ONTOLOGY_FILESYSTEM.md docs/ONTOLOGY_VALIDATION.md DESTINATION ${CMAKE_INSTALL_DATADIR}/iiFileProvider/docs)
 
 if(BUILD_TESTING AND BUILD_SHARED_LIBS AND NOT CMAKE_CROSSCOMPILING)
@@ -502,166 +467,19 @@ if(BUILD_TESTING AND BUILD_SHARED_LIBS AND NOT CMAKE_CROSSCOMPILING)
     endforeach()
 endif()
 
-if(BUILD_TESTING AND IIFILEPROVIDER_BUILD_NATIVE_API AND NOT CMAKE_CROSSCOMPILING)
+if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     iifp_python_fixture_test(iiFileProvider.python_adapter
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/python_adapter.py $<TARGET_FILE:iiFileProviderNative> @WORK@)
-endif()
-if(IIFILEPROVIDER_BUILD_QT_API)
-find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Core)
-if(NOT TARGET iiFileProvider::Native)
-    find_package(iiFileProviderNative 0.10.0 CONFIG REQUIRED)
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/python_adapter.py $<TARGET_FILE:iiFileProvider> @WORK@)
 endif()
 
-set(_iifp_qt_library_kind SHARED)
-# A dynamic iOS adapter would embed a separate copy of static Qt Core and
-# separate QObject/thread state from the consuming application.
-if(NOT BUILD_SHARED_LIBS OR CMAKE_SYSTEM_NAME STREQUAL "iOS")
-    set(_iifp_qt_library_kind STATIC)
-endif()
-add_library(iiFileProvider ${_iifp_qt_library_kind} src/API/iiFileProvider.h src/API/iiFileProvider.cpp
-    src/API/Export.h src/Identity/AuthenticationToken.h src/Identity/AuthenticationToken.cpp src/Identity/FileAuthor.h src/Identity/FileAuthor.cpp src/API/JsonContract.h
-    src/Identity/Authorship.h src/Identity/Authorship.cpp src/Identity/FileLink.h src/Identity/FileLink.cpp src/Files/File.h src/Files/File.cpp src/Files/AtomicFileCommit.cpp
-    src/Catalog/Database.h src/Catalog/Database.cpp src/Files/StagedFile.h src/Files/StagedFile.cpp src/Files/iiFileProviderDevice.h src/Files/FileDevice.cpp)
-if(BUILD_TESTING AND CMAKE_SYSTEM_NAME STREQUAL "iOS")
-    add_test(NAME iiFileProvider.IosQtAdapterStatic COMMAND "${CMAKE_COMMAND}"
-        "-DTARGET_TYPE=$<TARGET_PROPERTY:iiFileProvider,TYPE>"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/ios_qt_target_type.cmake")
-endif()
-iifp_configure_shared(iiFileProvider)
-add_library(iiFileProvider::iiFileProvider ALIAS iiFileProvider)
-if(BUILD_TESTING)
-    find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Gui)
-    if(WIN32)
-        add_library(iiFileProviderWindowsHeaderMacros OBJECT tests/windows_header_macros.cpp)
-        target_link_libraries(iiFileProviderWindowsHeaderMacros PRIVATE iiFileProvider::iiFileProvider)
-    endif()
-    if(APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
-        foreach(dependency WrapOpenGL::WrapOpenGL Qt6::Gui)
-            if(TARGET ${dependency})
-                foreach(property INTERFACE_LINK_LIBRARIES INTERFACE_LINK_OPTIONS)
-                    get_target_property(links ${dependency} ${property})
-                    if(links)
-                        list(FILTER links EXCLUDE REGEX "AGL")
-                        set_property(TARGET ${dependency} PROPERTY ${property} "${links}")
-                    endif()
-                endforeach()
-            endif()
-        endforeach()
-    endif()
-    add_executable(iiFileProvider_file_devices tests/file_devices.cpp tests/device_resource.qrc)
-    set_target_properties(iiFileProvider_file_devices PROPERTIES AUTORCC ON)
-    target_link_libraries(iiFileProvider_file_devices PRIVATE iiFileProvider Qt6::Gui)
-    iifp_fixture_test(iiFileProvider.file_devices iiFileProvider_file_devices @WORK@)
-endif()
-target_compile_features(iiFileProvider PUBLIC cxx_std_23)
-target_compile_definitions(iiFileProvider PRIVATE IIFILEPROVIDER_BUILDING_LIBRARY)
-if(_iifp_qt_library_kind STREQUAL "STATIC")
-    target_compile_definitions(iiFileProvider PUBLIC IIFILEPROVIDER_STATIC)
-endif()
-target_link_libraries(iiFileProvider PUBLIC Qt6::Core iiFileProvider::Catalog)
-target_link_libraries(iiFileProvider PRIVATE SQLite3::SQLite3 iiFileProvider::Temporary)
-target_link_libraries(iiFileProvider PRIVATE iiFileProvider::Native)
-if(WIN32)
-    target_sources(iiFileProvider PRIVATE src/Files/RecycleWindows.cpp src/Files/RecycleWindows_p.h)
-    target_link_libraries(iiFileProvider PRIVATE ole32 shell32 uuid)
-    if(MINGW)
-        target_sources(iiFileProvider PRIVATE src/Files/RecycleWindowsObserver.cpp src/Files/RecycleWindowsObserver.h)
-        if(BUILD_TESTING)
-            add_executable(iiFileProvider_windows_recycle_observer tests/windows_recycle_observer.cpp
-                src/Files/RecycleWindowsObserver.cpp)
-            target_compile_features(iiFileProvider_windows_recycle_observer PRIVATE cxx_std_23)
-            target_link_libraries(iiFileProvider_windows_recycle_observer PRIVATE ole32 uuid Threads::Threads)
-            add_test(NAME iiFileProvider.windows_recycle_observer COMMAND iiFileProvider_windows_recycle_observer)
-            set_tests_properties(iiFileProvider.windows_recycle_observer PROPERTIES TIMEOUT 20)
-        endif()
-    endif()
-endif()
-target_compile_definitions(iiFileProvider PRIVATE IIFILEPROVIDER_HAS_PRESENTATION)
-target_include_directories(iiFileProvider PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src> $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>
-    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
-)
-set_target_properties(iiFileProvider PROPERTIES
-    CXX_EXTENSIONS OFF
-    CXX_VISIBILITY_PRESET hidden
-    VISIBILITY_INLINES_HIDDEN YES
-    VERSION ${PROJECT_VERSION}
-    # File devices now inherit QIODevice directly; never load them as the old QFile ABI.
-    SOVERSION 0.8
-    INSTALL_RPATH_USE_LINK_PATH TRUE
-)
-
-if(BUILD_TESTING)
-    find_package(Python3 COMPONENTS Interpreter REQUIRED)
-    add_executable(iiFileProvider_source_access tests/source_access.cpp)
-    target_link_libraries(iiFileProvider_source_access PRIVATE iiFileProvider::iiFileProvider iiFileProvider::Native Threads::Threads)
-    iifp_fixture_test(iiFileProvider.source_access iiFileProvider_source_access @WORK@)
-    set_tests_properties(iiFileProvider.source_access PROPERTIES TIMEOUT 20)
-    add_executable(iiFileProvider_object_authorship tests/object_authorship.cpp)
-    target_compile_definitions(iiFileProvider_object_authorship PRIVATE OBJECT_TEST_DIRECTORY="${CMAKE_CURRENT_BINARY_DIR}")
-    target_link_libraries(iiFileProvider_object_authorship PRIVATE iiFileProvider::Objects iiFileProvider::iiFileProvider)
-    iifp_fixture_test(iiFileProvider.object_authorship iiFileProvider_object_authorship)
-    add_test(NAME iiFileProvider.dependency_direction
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/dependency_direction.py)
-    add_executable(iiFileProvider_database tests/database.cpp)
-    target_link_libraries(iiFileProvider_database PRIVATE iiFileProvider::iiFileProvider)
-    iifp_fixture_test(iiFileProvider.database iiFileProvider_database)
-    add_executable(iiFileProvider_file_crud tests/file_crud.cpp)
-    target_link_libraries(iiFileProvider_file_crud PRIVATE iiFileProvider::iiFileProvider iiFileProvider::Temporary)
-    iifp_fixture_test(iiFileProvider.file_crud iiFileProvider_file_crud)
-    add_executable(iiFileProvider_ctest_support tests/ctest_support.cpp)
-    target_compile_features(iiFileProvider_ctest_support PRIVATE cxx_std_23)
-    add_test(NAME iiFileProvider.ctest_support COMMAND iiFileProvider_ctest_support)
-    add_test(NAME iiFileProvider.ctest_dependency
-        COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/ctest_dependency.py)
-    add_executable(iiFileProvider_authorship tests/authorship.cpp)
-    target_link_libraries(iiFileProvider_authorship PRIVATE iiFileProvider::iiFileProvider)
-    set_target_properties(iiFileProvider_authorship PROPERTIES CXX_EXTENSIONS OFF)
-    iifp_fixture_test(iiFileProvider.authorship iiFileProvider_authorship)
-    add_executable(iiFileProvider_file_links tests/file_links.cpp)
-    target_link_libraries(iiFileProvider_file_links PRIVATE iiFileProvider::iiFileProvider)
-    set_target_properties(iiFileProvider_file_links PROPERTIES CXX_EXTENSIONS OFF)
-    iifp_fixture_test(iiFileProvider.file_links iiFileProvider_file_links)
-    set_tests_properties(iiFileProvider.file_links PROPERTIES TIMEOUT 30)
-    add_executable(iiFileProvider_author_contract tests/author_contract.cpp)
-    target_link_libraries(iiFileProvider_author_contract PRIVATE iiFileProvider::iiFileProvider)
-    target_compile_definitions(iiFileProvider_author_contract PRIVATE
-        IIFILEPROVIDER_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
-    set_target_properties(iiFileProvider_author_contract PROPERTIES CXX_EXTENSIONS OFF)
-    iifp_fixture_test(iiFileProvider.author_contract iiFileProvider_author_contract)
-    set_tests_properties(iiFileProvider.author_contract PROPERTIES TIMEOUT 30)
-    add_executable(iiFileProvider_hello_world tests/hello_world.cpp)
-    target_link_libraries(iiFileProvider_hello_world PRIVATE iiFileProvider::iiFileProvider)
-    set_target_properties(iiFileProvider_hello_world PROPERTIES CXX_EXTENSIONS OFF)
-    iifp_fixture_test(iiFileProvider.hello_world iiFileProvider_hello_world)
-endif()
-
-set(_package_dir "${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProvider")
-configure_package_config_file(
-    cmake/iiFileProviderConfig.cmake.in
-    "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderConfig.cmake"
-    INSTALL_DESTINATION "${_package_dir}"
-)
-write_basic_package_version_file(
-    "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderConfigVersion.cmake"
-    VERSION ${PROJECT_VERSION}
-    COMPATIBILITY SameMajorVersion
-)
-install(TARGETS iiFileProvider EXPORT iiFileProviderTargets
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    FRAMEWORK DESTINATION ${CMAKE_INSTALL_LIBDIR}
-)
-install(FILES src/API/iiFileProvider.h src/API/Export.h src/Identity/AuthenticationToken.h src/Identity/FileAuthor.h src/Identity/Authorship.h src/Identity/FileLink.h src/Files/File.h src/Files/iiFileProviderDevice.h src/Catalog/Database.h src/Files/StagedFile.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-install(EXPORT iiFileProviderTargets NAMESPACE iiFileProvider:: DESTINATION "${_package_dir}")
-install(FILES
-    "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderConfig.cmake"
-    "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderConfigVersion.cmake"
-    DESTINATION "${_package_dir}"
-)
-install(FILES docs/FILE_AUTHOR_CONTRACT.md DESTINATION "${CMAKE_INSTALL_DATADIR}/iiFileProvider/docs")
-install(FILES docs/FILE_LINKS.md DESTINATION "${CMAKE_INSTALL_DATADIR}/iiFileProvider/docs")
-install(FILES docs/PERFORMANCE.md DESTINATION "${CMAKE_INSTALL_DATADIR}/iiFileProvider/docs")
-
-endif()
+# All provider services share an owning package. CoreIO is loaded only on request
+# so the lower-level storage API remains usable without a Core dependency.
+set(_package "${CMAKE_INSTALL_LIBDIR}/cmake/iiFileProvider")
+install(EXPORT iiFileProviderTargets NAMESPACE iiFileProvider:: DESTINATION "${_package}")
+export(EXPORT iiFileProviderTargets NAMESPACE iiFileProvider::)
+configure_package_config_file(cmake/iiFileProviderConfig.cmake.in
+    "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderConfig.cmake" INSTALL_DESTINATION "${_package}")
+write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderConfigVersion.cmake"
+    VERSION ${PROJECT_VERSION} COMPATIBILITY SameMajorVersion)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderConfig.cmake"
+              "${CMAKE_CURRENT_BINARY_DIR}/iiFileProviderConfigVersion.cmake" DESTINATION "${_package}")

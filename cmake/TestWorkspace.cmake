@@ -2,10 +2,10 @@
 # same install name. Apply the selected build to both direct tests and CLI
 # children of the Python runner, without changing the caller's environment.
 function(iifp_fixture_libraries name)
-    if(APPLE AND NOT IOS AND TARGET iiFileProviderCatalog AND TARGET iiFileProviderNative)
+    if(APPLE AND NOT IOS AND TARGET iiFileProviderCatalog AND TARGET iiFileProvider)
         set_property(TEST "${name}" APPEND PROPERTY ENVIRONMENT_MODIFICATION
             "DYLD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:iiFileProviderCatalog>"
-            "DYLD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:iiFileProviderNative>")
+            "DYLD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:iiFileProvider>")
     endif()
 endfunction()
 

@@ -1,0 +1,377 @@
+{
+	"artifacts" : 
+	[
+		{
+			"path" : "libiiFileProviderCoreIO.dylib"
+		}
+	],
+	"backtrace" : 1,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library",
+			"install",
+			"add_link_options",
+			"project",
+			"target_link_libraries",
+			"set_target_properties",
+			"include",
+			"find_package",
+			"target_compile_options",
+			"target_include_directories",
+			"target_compile_features"
+		],
+		"files" : 
+		[
+			"CMakeLists.txt",
+			"build/iiSDKBuilder/host-memory-20261231/kits/macos-arm64/Release/sdk/iiFileProviderCoreIO/isolated/build/iisdkbuilder-verify.cmake",
+			"/Volumes/Workspace/SDK/iiSDKCore/build/iiSDKBuilder/host-memory-20261231/kits/macos-arm64/Release/prefix/iiSDKCore/lib/cmake/iiSDKCore/iiSDKCoreTargets.cmake",
+			"/Volumes/Workspace/SDK/iiSDKCore/build/iiSDKBuilder/host-memory-20261231/kits/macos-arm64/Release/prefix/iiSDKCore/lib/cmake/iiSDKCore/iiSDKCoreConfig.cmake"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 16,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 39,
+				"parent" : 0
+			},
+			{
+				"command" : 3,
+				"file" : 0,
+				"line" : 3,
+				"parent" : 0
+			},
+			{
+				"file" : 1,
+				"parent" : 3
+			},
+			{
+				"command" : 2,
+				"file" : 1,
+				"line" : 3,
+				"parent" : 4
+			},
+			{
+				"command" : 4,
+				"file" : 0,
+				"line" : 35,
+				"parent" : 0
+			},
+			{
+				"command" : 7,
+				"file" : 0,
+				"line" : 12,
+				"parent" : 0
+			},
+			{
+				"file" : 3,
+				"parent" : 7
+			},
+			{
+				"command" : 6,
+				"file" : 3,
+				"line" : 64,
+				"parent" : 8
+			},
+			{
+				"file" : 2,
+				"parent" : 9
+			},
+			{
+				"command" : 5,
+				"file" : 2,
+				"line" : 61,
+				"parent" : 10
+			},
+			{
+				"command" : 8,
+				"file" : 0,
+				"line" : 37,
+				"parent" : 0
+			},
+			{
+				"command" : 9,
+				"file" : 0,
+				"line" : 33,
+				"parent" : 0
+			},
+			{
+				"command" : 10,
+				"file" : 0,
+				"line" : 32,
+				"parent" : 0
+			}
+		]
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 12
+	},
+	"compileDependencies" : 
+	[
+		{
+			"backtrace" : 6,
+			"id" : "iiSDKCore::iiSDKCore::@6890427a1f51a3e7e1df"
+		},
+		{
+			"backtrace" : 6,
+			"id" : "iiFileProvider::Native::@6890427a1f51a3e7e1df"
+		}
+	],
+	"compileGroups" : 
+	[
+		{
+			"compileCommandFragments" : 
+			[
+				{
+					"fragment" : "-O3 -DNDEBUG -std=c++23 -arch arm64 -mmacosx-version-min=12.0 -fPIC"
+				},
+				{
+					"backtrace" : 12,
+					"fragment" : "-Wall"
+				},
+				{
+					"backtrace" : 12,
+					"fragment" : "-Wextra"
+				},
+				{
+					"backtrace" : 12,
+					"fragment" : "-Wpedantic"
+				},
+				{
+					"backtrace" : 12,
+					"fragment" : "-Wconversion"
+				}
+			],
+			"defines" : 
+			[
+				{
+					"backtrace" : 6,
+					"define" : "IIFILEPROVIDER_HAS_DOCUMENT_WORKFLOWS=1"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "IISDK_IMPORT_IIFILEPROVIDER_NATIVE=1"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "IISDK_IMPORT_IISDKCORE_CONTRACTS=1"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "IISDK_IMPORT_IISDKCORE_OBSERVATION=1"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "IISDK_IMPORT_IISDKCORE_RUNTIME=1"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "IISDK_IMPORT_IISDKCORE_VALUES=1"
+				},
+				{
+					"define" : "iiFileProviderCoreIO_EXPORTS"
+				}
+			],
+			"includes" : 
+			[
+				{
+					"backtrace" : 13,
+					"path" : "/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/App"
+				},
+				{
+					"backtrace" : 6,
+					"path" : "/Volumes/Workspace/SDK/iiFileProvider/build/iiSDKBuilder/host-memory-20261231/kits/macos-arm64/Release/prefix/iiFileProvider/include"
+				},
+				{
+					"backtrace" : 6,
+					"path" : "/Volumes/Workspace/SDK/iiFileProvider/build/iiSDKBuilder/host-memory-20261231/kits/macos-arm64/Release/prefix/iiFileProvider/include/iisdk"
+				},
+				{
+					"backtrace" : 6,
+					"isSystem" : true,
+					"path" : "/Volumes/Workspace/SDK/iiSDKCore/build/iiSDKBuilder/host-memory-20261231/kits/macos-arm64/Release/prefix/iiSDKCore/include"
+				},
+				{
+					"backtrace" : 6,
+					"isSystem" : true,
+					"path" : "/Volumes/Workspace/SDK/iiSDKCore/build/iiSDKBuilder/host-memory-20261231/kits/macos-arm64/Release/prefix/iiSDKCore/include/iiSDKCore"
+				},
+				{
+					"backtrace" : 6,
+					"isSystem" : true,
+					"path" : "/Volumes/Workspace/SDK/iiSDKCore/build/iiSDKBuilder/host-memory-20261231/kits/macos-arm64/Release/prefix/iiSDKCore/include/iisdk"
+				}
+			],
+			"language" : "CXX",
+			"languageStandard" : 
+			{
+				"backtraces" : 
+				[
+					14
+				],
+				"standard" : "23"
+			},
+			"sourceIndexes" : 
+			[
+				0,
+				1
+			]
+		}
+	],
+	"id" : "iiFileProviderCoreIO::@6890427a1f51a3e7e1df",
+	"install" : 
+	{
+		"destinations" : 
+		[
+			{
+				"backtrace" : 2,
+				"path" : "lib"
+			},
+			{
+				"backtrace" : 2,
+				"path" : "lib"
+			}
+		],
+		"prefix" : 
+		{
+			"path" : "/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/build/iiSDKBuilder/host-memory-20261231/kits/macos-arm64/Release/prefix/iiFileProviderCoreIO"
+		}
+	},
+	"interfaceCompileDependencies" : 
+	[
+		{
+			"backtrace" : 6,
+			"id" : "iiSDKCore::iiSDKCore::@6890427a1f51a3e7e1df"
+		},
+		{
+			"backtrace" : 6,
+			"id" : "iiFileProvider::Native::@6890427a1f51a3e7e1df"
+		}
+	],
+	"interfaceIncludes" : 
+	[
+		{
+			"path" : "/Volumes/Workspace/SDK/iiFileProvider/example/CoreIO/App"
+		},
+		{
+			"path" : "/Volumes/Workspace/SDK/iiFileProvider/cmake/../src/ModuleImports"
+		}
+	],
+	"interfaceLinkLibraries" : 
+	[
+		{
+			"backtrace" : 6,
+			"id" : "iiSDKCore::iiSDKCore::@6890427a1f51a3e7e1df"
+		},
+		{
+			"backtrace" : 6,
+			"id" : "iiFileProvider::Native::@6890427a1f51a3e7e1df"
+		}
+	],
+	"link" : 
+	{
+		"commandFragments" : 
+		[
+			{
+				"fragment" : "-dynamiclib -Wl,-headerpad_max_install_names",
+				"role" : "flags"
+			},
+			{
+				"backtrace" : 5,
+				"fragment" : "-Xlinker",
+				"role" : "flags"
+			},
+			{
+				"backtrace" : 5,
+				"fragment" : "-dead_strip_dylibs",
+				"role" : "flags"
+			},
+			{
+				"fragment" : "-Wl,-rpath,/Volumes/Workspace/SDK/iiSDKCore/build/iiSDKBuilder/host-memory-20261231/kits/macos-arm64/Release/prefix/iiSDKCore/lib -Wl,-rpath,/Volumes/Workspace/SDK/iiFileProvider/build/iiSDKBuilder/host-memory-20261231/kits/macos-arm64/Release/prefix/iiFileProvider/lib",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 6,
+				"fragment" : "/Volumes/Workspace/SDK/iiSDKCore/build/iiSDKBuilder/host-memory-20261231/kits/macos-arm64/Release/prefix/iiSDKCore/lib/libiiSDKCore.0.20.0.dylib",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 6,
+				"fragment" : "/Volumes/Workspace/SDK/iiFileProvider/build/iiSDKBuilder/host-memory-20261231/kits/macos-arm64/Release/prefix/iiFileProvider/lib/libiiFileProviderNative.0.11.1.dylib",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 11,
+				"fragment" : "/Volumes/Workspace/SDK/iiSDKCore/build/iiSDKBuilder/host-memory-20261231/kits/macos-arm64/Release/prefix/iiSDKCore/lib/libiiSDKCoreObservation.0.20.0.dylib",
+				"role" : "libraries"
+			}
+		],
+		"language" : "CXX"
+	},
+	"linkLibraries" : 
+	[
+		{
+			"backtrace" : 6,
+			"id" : "iiSDKCore::iiSDKCore::@6890427a1f51a3e7e1df"
+		},
+		{
+			"backtrace" : 6,
+			"id" : "iiFileProvider::Native::@6890427a1f51a3e7e1df"
+		}
+	],
+	"name" : "iiFileProviderCoreIO",
+	"nameOnDisk" : "libiiFileProviderCoreIO.dylib",
+	"paths" : 
+	{
+		"build" : ".",
+		"source" : "."
+	},
+	"sourceGroups" : 
+	[
+		{
+			"name" : "Source Files",
+			"sourceIndexes" : 
+			[
+				0,
+				1
+			]
+		}
+	],
+	"sources" : 
+	[
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "App/Channel.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "App/AtomicFile.cpp",
+			"sourceGroupIndex" : 0
+		}
+	],
+	"type" : "SHARED_LIBRARY"
+}

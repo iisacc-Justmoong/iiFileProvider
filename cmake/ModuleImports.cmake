@@ -3,12 +3,10 @@
 function(_iisdk_iifileprovider_module_imports)
     set(_root "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../src/ModuleImports")
     set(_entries
-        "iiFileProvider|IISDK_IMPORT_IIFILEPROVIDER_QT"
-        "iiFileProviderNative|IISDK_IMPORT_IIFILEPROVIDER_NATIVE"
+        "iiFileProvider|IISDK_IMPORT_IIFILEPROVIDER_NATIVE"
         "iiFileProviderCatalog|IISDK_IMPORT_IIFILEPROVIDER_CATALOG"
         "iiFileProviderObjects|IISDK_IMPORT_IIFILEPROVIDER_OBJECTS"
         "iiFileProviderTemporary|IISDK_IMPORT_IIFILEPROVIDER_TEMP"
-        "iiFileProviderCompatibility|IISDK_IMPORT_IIFILEPROVIDER_COMPATIBILITY"
         "iiFileProviderCoreIO|IISDK_IMPORT_IIFILEPROVIDER_COREIO")
     set(_includedir "${CMAKE_INSTALL_INCLUDEDIR}")
     if(NOT _includedir)
