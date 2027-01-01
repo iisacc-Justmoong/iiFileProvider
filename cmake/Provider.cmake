@@ -22,6 +22,15 @@ endif()
 add_library(iiFileProvider ${_native_kind} src/Storage/Storage.cpp src/Core/FileProviderC.cpp src/Core/Authorship.cpp src/Core/File.cpp src/Lock/Compatibility.cpp src/Crypto/Sha256.cpp src/Crypto/FileDigest.cpp src/Presentation/Presentation.cpp src/Presentation/PresentationImage.cpp src/Temporary/TemporaryLease.cpp Native/third_party/utf8proc/utf8proc.c)
 target_sources(iiFileProvider PRIVATE src/Presentation/ChangeTokenCoordinator.cpp src/Presentation/ChangeTokenCoordinator.h)
 add_library(iiFileProvider::iiFileProvider ALIAS iiFileProvider)
+if(WIN32 AND NOT _native_kind STREQUAL "STATIC")
+    # Transitional Windows consumers still load the Qt adapter as
+    # iiFileProvider.dll. Give the native implementation a distinct basename
+    # only in that installation. Link and runtime names must agree.
+    option(IIFILEPROVIDER_WINDOWS_SIDEBYSIDE "Coexist with the Windows Qt adapter" OFF)
+    if(IIFILEPROVIDER_WINDOWS_SIDEBYSIDE)
+        set_target_properties(iiFileProvider PROPERTIES OUTPUT_NAME iiFileProviderNative)
+    endif()
+endif()
 if(_native_kind STREQUAL "STATIC")
     target_compile_definitions(iiFileProvider PUBLIC IIFILEPROVIDER_STATIC_DEFINE)
 endif()
@@ -194,12 +203,16 @@ if(BUILD_TESTING)
   # Redirect the provider's heap imports only inside these test processes.
   add_library(iiFileProviderWindowsAllocationProbe OBJECT Native/tests/windows_shared_allocation_probe.cpp)
   target_compile_features(iiFileProviderWindowsAllocationProbe PRIVATE cxx_std_23)
+  target_compile_definitions(iiFileProviderWindowsAllocationProbe PRIVATE
+      IIFP_TEST_NATIVE_FILENAME="$<TARGET_FILE_NAME:iiFileProvider>")
   foreach(_target IN ITEMS iiFileProviderNativeBlobRangesTest iiFileProviderNativeBlobRangeAllocationTest)
    target_sources(${_target} PRIVATE $<TARGET_OBJECTS:iiFileProviderWindowsAllocationProbe>)
   endforeach()
   add_executable(iiFileProviderWindowsAllocationProbeTest Native/tests/windows_shared_allocation_probe_test.cpp
       $<TARGET_OBJECTS:iiFileProviderWindowsAllocationProbe>)
   target_link_libraries(iiFileProviderWindowsAllocationProbeTest PRIVATE iiFileProvider::iiFileProvider)
+  target_compile_definitions(iiFileProviderWindowsAllocationProbeTest PRIVATE
+      IIFP_TEST_NATIVE_FILENAME="$<TARGET_FILE_NAME:iiFileProvider>")
   add_test(NAME iiFileProvider.Native.WindowsAllocationProbe COMMAND iiFileProviderWindowsAllocationProbeTest)
   add_test(NAME iiFileProvider.Native.WindowsAllocationWrongDll COMMAND iiFileProviderWindowsAllocationProbeTest)
   set_tests_properties(iiFileProvider.Native.WindowsAllocationProbe PROPERTIES
@@ -242,7 +255,8 @@ if(BUILD_TESTING)
  iifp_fixture_test(iiFileProvider.Native.PresentationRetry iiFileProviderPresentationRetryTest @WORK@)
  set_tests_properties(iiFileProvider.Native.PresentationRetry PROPERTIES TIMEOUT 30)
  if(WIN32 AND _native_kind STREQUAL "SHARED")
-  target_compile_definitions(iiFileProviderPresentationRetryTest PRIVATE IIFP_TEST_EXPECT_PROVIDER_DLL=1)
+  target_compile_definitions(iiFileProviderPresentationRetryTest PRIVATE IIFP_TEST_EXPECT_PROVIDER_DLL=1
+      IIFP_TEST_NATIVE_FILENAME="$<TARGET_FILE_NAME:iiFileProvider>")
   set_tests_properties(iiFileProvider.Native.PresentationRetry PROPERTIES
       ENVIRONMENT "IIFP_EXPECTED_NATIVE_DLL=$<TARGET_FILE:iiFileProvider>")
   iifp_fixture_test(iiFileProvider.Native.PresentationRetryWrongDll iiFileProviderPresentationRetryTest @WORK@)

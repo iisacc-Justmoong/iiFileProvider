@@ -9,3 +9,10 @@
 **/*.iisacc.json
 .DS_Store
 resources/
+
+# Build input for long Windows paths.
+!/resources/
+/resources/*
+!/resources/Windows/
+/resources/Windows/*
+!/resources/Windows/long-paths.manifest

@@ -65,12 +65,6 @@ int main(int argc,char **argv) try {
         rejects([&] {(void)reopened.replicaRebind(request);});
     }
     auto publish=request;publish.action=ReplicaRebindRequest::Action::Publish;
-#ifdef _WIN32
-    rejects([&] {(void)receiver.replicaRebind(publish);});
-    auto abort=request;abort.action=ReplicaRebindRequest::Action::Abort;
-    check(receiver.replicaRebind(abort).phase==ReplicaRebindResult::Phase::Aborted,"unsupported rebind could not be aborted");
-    check(receiver.read(asset)==previous,"unsupported rebind changed the confirmed document");
-#else
     const auto published=receiver.replicaRebind(publish);
     check(published.phase==ReplicaRebindResult::Phase::Published && !published.documentIdentity.empty(),"replica rebind was not published");
     check(read(client/(asset+".iisacc.json"))==proposed && read(client/asset)==payload,"replica publication changed the wrong file");
@@ -133,6 +127,5 @@ int main(int argc,char **argv) try {
     check(stale.previousDocument==secondOld && stale.document==secondNew &&
           DirectoryMetadataIndex::hostMetadataEditsPending(client),"stale verified original lost its recovery evidence");
     rejects([&] {(void)reopened.read(secondAsset);});
-#endif
     std::cout<<"replica metadata rebind contract passed\n";return 0;
 } catch(const std::exception &error) {std::cerr<<error.what()<<'\n';return 1;}

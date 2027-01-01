@@ -119,7 +119,7 @@
       "document_id": "urn:iisacc:document:0a94fb336fb20197cdb71ead05408810ad26627b866f70e39a32d3ed0f83b00a",
       "source": "docs/FILE_PRESENTATION.md",
       "agent_json": "docs/FILE_PRESENTATION.agent.json",
-      "source_sha256": "58d97394a06bf531baa504ca5c83ad5192b319eb8aa354f3bb573afa542d785e",
+      "source_sha256": "2f7fcc907501ee1d30c502d0c0314f608bb40cffbb022a8781ee64a7616c85a0",
       "role": "guide"
     },
     {
@@ -231,7 +231,7 @@
       "document_id": "urn:iisacc:document:4d47f2b5ba165c01d201856fa10b1718f06fbdfdcda1c5585e2690cf2ce2c3f5",
       "source": "docs/Windows.md",
       "agent_json": "docs/Windows.agent.json",
-      "source_sha256": "6a5d6cbad365f26a5d76122abff24effe1cc9e2e5e6d77d94411365ac5402ced",
+      "source_sha256": "7767063fe3ebb42e8ce0ac9668247dfe01a3b69ad9f2995c251b11908d661e56",
       "role": "guide"
     },
     {
@@ -245,7 +245,7 @@
       "document_id": "urn:iisacc:document:abd3735efa1d29a5c094f74d875dc4a34d7223293b3cd95072dcddfd070f4701",
       "source": "docs/WindowsChangeTokens.md",
       "agent_json": "docs/WindowsChangeTokens.agent.json",
-      "source_sha256": "062afb2a26c5e985f8d095b8b579f0472f388086c5ac3aa3fda96a614bb1d4fa",
+      "source_sha256": "d44f1225fab7f5faaea6405da87c3f5444d55dc8a614d9ba7536b4f2d1988fab",
       "role": "history"
     },
     {

@@ -1,5 +1,6 @@
 #include "TemporaryLease.h"
 #include "TemporaryDirectory.h"
+#include "../Filesystem/CanonicalPath.h"
 #include <cerrno>
 #include <cstdlib>
 #include <stdexcept>
@@ -203,10 +204,14 @@ public:
 TemporaryLease::TemporaryLease(const fs::path &directory, Mode mode) : m_impl(std::make_unique<Impl>()) {
     validate(directory, mode);
 #ifdef _WIN32
-    directDirectory(directory);
+    // Validate the caller's spelling before switching to the extended Win32
+    // namespace. A job directory may fit MAX_PATH while its sentinel does not.
+    // Keep the same spelling for the component checks and both pinned handles.
+    const auto ioDirectory = native::detail::extendedForIo(directory);
+    directDirectory(ioDirectory);
     // Without FILE_SHARE_DELETE the pinned parent/sentinel cannot be renamed
     // or deleted underneath a participating writer or cleaner.
-    m_impl->directory = CreateFileW(directory.c_str(), FILE_READ_ATTRIBUTES,
+    m_impl->directory = CreateFileW(ioDirectory.c_str(), FILE_READ_ATTRIBUTES,
         FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
         FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
     if (m_impl->directory == INVALID_HANDLE_VALUE) io("cannot pin temporary lease directory", GetLastError());
@@ -214,7 +219,7 @@ TemporaryLease::TemporaryLease(const fs::path &directory, Mode mode) : m_impl(st
     if (!GetFileInformationByHandle(m_impl->directory, &parent)) io("cannot inspect temporary lease directory", GetLastError());
     if (!(parent.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || parent.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)
         fail("temporary lease parent is redirected");
-    m_impl->file = CreateFileW((directory / sentinel).c_str(), GENERIC_READ | GENERIC_WRITE,
+    m_impl->file = CreateFileW((ioDirectory / sentinel).c_str(), GENERIC_READ | GENERIC_WRITE,
         FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_ALWAYS, FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
     if (m_impl->file == INVALID_HANDLE_VALUE) io("cannot open temporary lease sentinel", GetLastError());
     BY_HANDLE_FILE_INFORMATION info{};

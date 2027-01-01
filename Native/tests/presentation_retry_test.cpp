@@ -30,7 +30,7 @@ int main(int argc, char **argv) {
         require(argc == 2, "fixture directory required");
 #if defined(IIFP_TEST_EXPECT_PROVIDER_DLL)
         wchar_t loaded[32768]{}, expected[32768]{};
-        const auto module = GetModuleHandleW(L"iiFileProviderNative.dll");
+        const auto module = GetModuleHandleA(IIFP_TEST_NATIVE_FILENAME);
         const auto length = module ? GetModuleFileNameW(module, loaded, static_cast<DWORD>(std::size(loaded))) : 0;
         const auto expectedLength = GetEnvironmentVariableW(
             L"IIFP_EXPECTED_NATIVE_DLL", expected, static_cast<DWORD>(std::size(expected)));

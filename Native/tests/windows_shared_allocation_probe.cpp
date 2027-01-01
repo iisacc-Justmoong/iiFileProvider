@@ -57,7 +57,7 @@ bool redirectHeapImports(HMODULE module) noexcept {
 
 struct InstallProbe {
     InstallProbe() noexcept {
-        const auto provider = GetModuleHandleW(L"iiFileProviderNative.dll");
+        const auto provider = GetModuleHandleA(IIFP_TEST_NATIVE_FILENAME);
         if (!provider || !redirectHeapImports(provider)) {
             std::fputs("Windows shared provider allocator test probe could not be installed\n", stderr);
             std::abort();

@@ -23,3 +23,16 @@ a directory with queued child previews and restores all of its original files.
 
 
 최신 구성·실행 결과와 복구 조치는 [Windows 빌드 및 실행](WindowsBuildAndRun.md)에 기록한다.
+
+## 임시 작업 잠금과 긴 경로
+
+- Windows에서 `TemporaryLease`는 호출자가 넘긴 절대 경로의 정규형을 검증한 후 기존 `extendedForIo`로 긴 드라이브 경로와 UNC 경로를 처리한다. 경로 구성 요소 검사, 상위 디렉터리 핸들, `.iisacc-temporary.lock` 파일 모두 같은 경로 표기를 쓴다.
+- Society의 파일 작업에서는 디렉터리 이름이 길이 제한 안에 들어와도 작업 ID와 잠금 파일 이름 때문에 전체 경로가 260자 이상일 수 있다. 호출 프로세스에 `longPathAware` 매니페스트가 없어도 일반 경로와 확장 경로로 연 잠금이 서로를 배제해야 한다.
+- `iiFileProvider.temporary_lease`는 긴 디렉터리와 잠금 파일을 추가한 뒤에만 한계에 이르는 디렉터리를 각각 검사한다. 경로 재지정, 상대 경로와 비어 있지 않은 잠금 파일은 계속 거부한다.
+
+---
+수정: Codex (GPT-6) · 2027-01-01 05:52 KST · Windows의 일반 경로와 확장 경로에서 임시 작업 잠금이 일치해야 하는 조건과 회귀 시험을 기록한다.
+
+## 작성·변경 기록
+
+- 변경: Codex | 2027-01-01T05:52:07+09:00 | Windows의 일반 경로와 확장 경로에서 임시 작업 잠금이 일치해야 하는 조건과 회귀 시험을 기록한다.

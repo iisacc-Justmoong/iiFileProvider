@@ -85,7 +85,13 @@ std::optional<std::int64_t> PathInfo::modifiedMillis() const {
     const auto stamp=fs::last_write_time(value_,error);
     if(error) return {};
     using namespace std::chrono;
-    return duration_cast<milliseconds>(fs::file_time_type::clock::to_sys(stamp).time_since_epoch()).count();
+#if defined(_MSC_VER)
+    // MSVC's file_clock exposes to_utc, not to_sys. Let chrono select the conversion.
+    const auto time = clock_cast<system_clock>(stamp);
+#else
+    const auto time = fs::file_time_type::clock::to_sys(stamp);
+#endif
+    return duration_cast<milliseconds>(time.time_since_epoch()).count();
 }
 std::string PathInfo::suffix() const {
     const auto ext=text(value_.extension());

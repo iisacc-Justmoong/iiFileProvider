@@ -1,5 +1,7 @@
 #include <FileDigest.h>
 #include <FileOperations.h>
+#include <PathInfo.h>
+#include <chrono>
 #include <iiFileProviderNative.h>
 #include <stdexcept>
 
@@ -10,7 +12,15 @@ int main(int argc, char** argv) {
     const auto path = std::filesystem::path(argv[1]) / "digest";
     std::string data(131077, 'x');
     data[65537] = 0;
+    using namespace std::chrono;
+    const auto before = floor<milliseconds>(system_clock::now()).time_since_epoch().count();
     File::create(path, data);
+    const auto modified = iiFileProvider::fsio::PathInfo(iiFileProvider::fsio::text(path)).modifiedMillis();
+    const auto after = floor<milliseconds>(system_clock::now()).time_since_epoch().count();
+    if (!modified || *modified < before-2000 || *modified > after+2000)
+        throw std::runtime_error("Modification time does not use Unix milliseconds");
+    if (iiFileProvider::fsio::PathInfo(iiFileProvider::fsio::text(path.parent_path()/"absent")).modifiedMillis())
+        throw std::runtime_error("Missing path has a timestamp");
     if (sha256File(path) != sha256(data)) throw std::runtime_error("Invalid file digest");
     namespace io = iiFileProvider::fsio;
     auto root=path.parent_path();

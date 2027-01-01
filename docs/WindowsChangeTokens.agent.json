@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/WindowsChangeTokens.md",
-    "sha256": "062afb2a26c5e985f8d095b8b579f0472f388086c5ac3aa3fda96a614bb1d4fa",
-    "bytes": 1363,
-    "line_count": 17,
+    "sha256": "d44f1225fab7f5faaea6405da87c3f5444d55dc8a614d9ba7536b4f2d1988fab",
+    "bytes": 5383,
+    "line_count": 41,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -86,6 +86,182 @@
       "start_line": 17,
       "end_line": 17,
       "raw": "[Microsoft의 파일별 변경 순번 계약](https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_read_file_usn_data)을 따른다.\n"
+    },
+    {
+      "id": "b000010",
+      "kind": "blank",
+      "start_line": 18,
+      "end_line": 18,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 19,
+      "end_line": 19,
+      "raw": "## NTFS 미리보기와 원본 변경의 구분\n",
+      "level": 2,
+      "title": "NTFS 미리보기와 원본 변경의 구분",
+      "id": "b000011"
+    },
+    {
+      "id": "b000012",
+      "kind": "blank",
+      "start_line": 20,
+      "end_line": 20,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 21,
+      "end_line": 21,
+      "raw": "Windows에서는 파일에 미리보기 스트림을 쓰면 기본 데이터가 그대로여도 NTFS 변경 시각이 바뀐다. 디렉터리 메타데이터 인덱스는 동일한 볼륨과 파일 ID에 대해 현재 프로세스의 미리보기 게시 기록이 관찰한 최종 변경 시각과 일치할 때만 이전 토큰을 재사용한다. 게시 잠금 대기 후 핸들의 변경 시각과 마지막 쓰기 시각을 다시 확인한다. 다른 프로세스의 변경이나 시각 불일치는 재검증 대상이다.\n",
+      "id": "b000013"
+    },
+    {
+      "id": "b000014",
+      "kind": "blank",
+      "start_line": 22,
+      "end_line": 22,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 23,
+      "end_line": 25,
+      "raw": "- 원본을 같은 크기로 수정한 후 마지막 쓰기 시각을 복원해도 이전 해시는 유효하지 않다. 이 동작과 미리보기 후 분류 문서의 불필요한 리비전 증가 방지를 `iiFileProvider.directory_metadata_index`에서 확인한다. 긴 작업 경로를 다루는 MSVC 시험 실행 파일에는 긴 경로 지원 매니페스트를 포함한다.\n- MSVC의 파일 시각은 `clock_cast`로 시스템 시각에 변환한다. 파일 시각과 원본 식별용 변경 토큰을 구분한다.\n- Windows 네이티브 단독 구성에서는 `iiFileProvider.dll`을 사용한다. 기존 Qt 어댑터가 이 이름을 차지하는 제품에 한해 `IIFILEPROVIDER_WINDOWS_SIDEBYSIDE=ON`으로 구성하면 네이티브 대상과 연결 라이브러리가 `iiFileProviderNative` 이름을 사용한다. 한 제품의 카탈로그와 네이티브 라이브러리를 같은 구성으로 배포한다. 할당과 미리보기 시험은 빌드 대상의 DLL 이름과 실제로 적재한 파일을 대조한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "원본을 같은 크기로 수정한 후 마지막 쓰기 시각을 복원해도 이전 해시는 유효하지 않다. 이 동작과 미리보기 후 분류 문서의 불필요한 리비전 증가 방지를 `iiFileProvider.directory_metadata_index`에서 확인한다. 긴 작업 경로를 다루는 MSVC 시험 실행 파일에는 긴 경로 지원 매니페스트를 포함한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "MSVC의 파일 시각은 `clock_cast`로 시스템 시각에 변환한다. 파일 시각과 원본 식별용 변경 토큰을 구분한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "Windows 네이티브 단독 구성에서는 `iiFileProvider.dll`을 사용한다. 기존 Qt 어댑터가 이 이름을 차지하는 제품에 한해 `IIFILEPROVIDER_WINDOWS_SIDEBYSIDE=ON`으로 구성하면 네이티브 대상과 연결 라이브러리가 `iiFileProviderNative` 이름을 사용한다. 한 제품의 카탈로그와 네이티브 라이브러리를 같은 구성으로 배포한다. 할당과 미리보기 시험은 빌드 대상의 DLL 이름과 실제로 적재한 파일을 대조한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000015"
+    },
+    {
+      "id": "b000016",
+      "kind": "blank",
+      "start_line": 26,
+      "end_line": 26,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 27,
+      "end_line": 27,
+      "raw": "## NTFS 분류 문서 교환과 동시 해시 조회\n",
+      "level": 2,
+      "title": "NTFS 분류 문서 교환과 동시 해시 조회",
+      "id": "b000017"
+    },
+    {
+      "id": "b000018",
+      "kind": "blank",
+      "start_line": 28,
+      "end_line": 28,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 29,
+      "end_line": 32,
+      "raw": "- Windows의 기존 분류 문서와 후보 문서를 교환할 때 대상 볼륨의 트랜잭션 지원을 먼저 조회한다. `iifp_directory_metadata_windows_exchange_available`은 이 조건을 호출자가 확인하는 진입점이다. 실제 게시에는 같은 트랜잭션 안의 세 번의 이름 변경과 커밋이 필요하다. 중간 이름은 기존 파일을 덮어쓰지 않는다. 교환이나 커밋이 실패하면 롤백하고, 메타데이터와 원본을 단순 복사로 덮어쓰지 않는다.\n- 호스트와 복제본은 파일의 식별자, 문서 본문, 승인 근거를 검사한다. 쓰기 중단, 삭제 공유가 허용되지 않은 열린 문서, 대상 교체, 승인되지 않은 변경과 재개를 호스트 편집 및 복제본 재연결 시험에서 검증한다. 기능을 지원하지 않는 저장소에서 무조건 작동한다고 가정할 수 없다.\n- 별도 스트림을 쓰는 도중 핸들에서 두 관측값이 일치하지 않으면 같은 핸들에서 최대 8회 읽고, 일치하지 않는 상태가 계속되면 실패한다. 현재 해시 조회 중에는 `SourceAccess`로 같은 파일의 미리보기 게시를 직렬화한다. 읽기 핸들이 열려 있어 NTFS의 마지막 변경 저널 기록이 지연되는 경우를 고려한 것이다. 인증된 복제본의 증거와 게시 직전 및 직후 판정은 원시 변경값을 직접 대조한다.\n- `iiFileProvider.directory_metadata_index`는 실제 래스터 미리보기를 연속 24회 게시하면서 같은 파일의 해시를 조회한다. 문서가 불필요하게 바뀌지 않아야 하며 이어지는 같은 크기의 실제 수정은 탐지해야 한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "Windows의 기존 분류 문서와 후보 문서를 교환할 때 대상 볼륨의 트랜잭션 지원을 먼저 조회한다. `iifp_directory_metadata_windows_exchange_available`은 이 조건을 호출자가 확인하는 진입점이다. 실제 게시에는 같은 트랜잭션 안의 세 번의 이름 변경과 커밋이 필요하다. 중간 이름은 기존 파일을 덮어쓰지 않는다. 교환이나 커밋이 실패하면 롤백하고, 메타데이터와 원본을 단순 복사로 덮어쓰지 않는다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "호스트와 복제본은 파일의 식별자, 문서 본문, 승인 근거를 검사한다. 쓰기 중단, 삭제 공유가 허용되지 않은 열린 문서, 대상 교체, 승인되지 않은 변경과 재개를 호스트 편집 및 복제본 재연결 시험에서 검증한다. 기능을 지원하지 않는 저장소에서 무조건 작동한다고 가정할 수 없다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "별도 스트림을 쓰는 도중 핸들에서 두 관측값이 일치하지 않으면 같은 핸들에서 최대 8회 읽고, 일치하지 않는 상태가 계속되면 실패한다. 현재 해시 조회 중에는 `SourceAccess`로 같은 파일의 미리보기 게시를 직렬화한다. 읽기 핸들이 열려 있어 NTFS의 마지막 변경 저널 기록이 지연되는 경우를 고려한 것이다. 인증된 복제본의 증거와 게시 직전 및 직후 판정은 원시 변경값을 직접 대조한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "`iiFileProvider.directory_metadata_index`는 실제 래스터 미리보기를 연속 24회 게시하면서 같은 파일의 해시를 조회한다. 문서가 불필요하게 바뀌지 않아야 하며 이어지는 같은 크기의 실제 수정은 탐지해야 한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000019"
+    },
+    {
+      "id": "b000020",
+      "kind": "blank",
+      "start_line": 33,
+      "end_line": 33,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 34,
+      "end_line": 34,
+      "raw": "---\n",
+      "id": "b000021"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 35,
+      "end_line": 36,
+      "raw": "수정: Codex (GPT-6) · 2027-01-01 01:33 KST · Windows 파일 시각과 NTFS 미리보기 토큰의 검증 및 두 DLL 구성의 구분을 기록한다.\n수정: Codex (GPT-6) · 2027-01-01 02:56 KST · Windows의 분류 문서 원자적 교환과 동시 미리보기 및 해시 조회 검증 조건을 추가한다.\n",
+      "id": "b000022"
+    },
+    {
+      "id": "b000023",
+      "kind": "blank",
+      "start_line": 37,
+      "end_line": 37,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 38,
+      "end_line": 38,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000024"
+    },
+    {
+      "id": "b000025",
+      "kind": "blank",
+      "start_line": 39,
+      "end_line": 39,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 40,
+      "end_line": 41,
+      "raw": "- 변경: Codex | 2027-01-01T01:33:56+09:00 | Windows 파일 시각과 NTFS 미리보기 토큰의 검증 및 두 DLL 구성의 구분을 기록한다.\n- 변경: Codex | 2027-01-01T02:56:06+09:00 | Windows의 분류 문서 원자적 교환과 동시 미리보기 및 해시 조회 검증 조건을 추가한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2027-01-01T01:33:56+09:00 | Windows 파일 시각과 NTFS 미리보기 토큰의 검증 및 두 DLL 구성의 구분을 기록한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2027-01-01T02:56:06+09:00 | Windows의 분류 문서 원자적 교환과 동시 미리보기 및 해시 조회 검증 조건을 추가한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000026"
     }
   ],
   "outline": [
@@ -96,10 +272,49 @@
       "title": "Windows 모델 변경 토큰",
       "anchor": "windows-모델-변경-토큰",
       "start_line": 1
+    },
+    {
+      "block_id": "b000011",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "NTFS 미리보기와 원본 변경의 구분",
+      "anchor": "ntfs-미리보기와-원본-변경의-구분",
+      "start_line": 19
+    },
+    {
+      "block_id": "b000017",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "NTFS 분류 문서 교환과 동시 해시 조회",
+      "anchor": "ntfs-분류-문서-교환과-동시-해시-조회",
+      "start_line": 27
+    },
+    {
+      "block_id": "b000024",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 38
     }
   ],
   "indexes": {
-    "directive_candidates": [],
+    "directive_candidates": [
+      {
+        "block_id": "b000019",
+        "line": 30,
+        "text": "- 호스트와 복제본은 파일의 식별자, 문서 본문, 승인 근거를 검사한다. 쓰기 중단, 삭제 공유가 허용되지 않은 열린 문서, 대상 교체, 승인되지 않은 변경과 재개를 호스트 편집 및 복제본 재연결 시험에서 검증한다. 기능을 지원하지 않는 저장소에서 무조건 작동한다고 가정할 수 없다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000019",
+        "line": 32,
+        "text": "- `iiFileProvider.directory_metadata_index`는 실제 래스터 미리보기를 연속 24회 게시하면서 같은 파일의 해시를 조회한다. 문서가 불필요하게 바뀌지 않아야 하며 이어지는 같은 크기의 실제 수정은 탐지해야 한다.",
+        "basis": "lexical_match",
+        "context": "list"
+      }
+    ],
     "commands": [],
     "links": [
       {
@@ -113,7 +328,7 @@
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true

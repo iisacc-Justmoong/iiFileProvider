@@ -23,6 +23,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <ktmw32.h>
 #include <io.h>
 #else
 #include <fcntl.h>
@@ -33,6 +34,24 @@
 #elif defined(__linux__)
 #include <sys/syscall.h>
 #endif
+#endif
+
+#ifdef _WIN32
+// Advertise support before a caller creates an intent. Fail closed on
+// unrecognized volumes and on systems without a local transaction manager.
+extern "C" __declspec(dllexport) int iifp_directory_metadata_windows_exchange_available(const wchar_t *root) {
+    if(!root || !*root)return 0;
+    wchar_t volume[MAX_PATH+1]{};
+    DWORD flags=0;
+    if(!GetVolumePathNameW(root,volume,MAX_PATH+1) ||
+       !GetVolumeInformationW(volume,nullptr,0,nullptr,nullptr,&flags,nullptr,0) ||
+       !(flags&FILE_SUPPORTS_TRANSACTIONS))return 0;
+    HANDLE transaction=CreateTransaction(nullptr,nullptr,0,0,0,0,nullptr);
+    if(transaction==INVALID_HANDLE_VALUE)return 0;
+    const auto ok=RollbackTransaction(transaction);
+    CloseHandle(transaction);
+    return ok!=0;
+}
 #endif
 
 namespace iiFileProvider {
@@ -173,23 +192,48 @@ std::string readBoundedDocument(const fs::path &target,std::size_t maximum) {
 std::string readDocument(const fs::path &target) { return readBoundedDocument(target,maximumDocumentBytes); }
 /// Snapshot the identity and state of an already opened native file handle.
 /// These values detect ordinary replacements and writes; they are not hashes.
-struct NativeVersion final { std::string identity,token; std::uint64_t size=0; };
+struct NativeVersion final {
+    std::string identity,token;
+    std::uint64_t size=0;
+    // Only the local digest cache may recognize a provider-authored preview.
+    // Authenticated replica bindings always use the exact native token.
+    std::string localDigestToken{};
+    const std::string &digestToken() const {return localDigestToken.empty()?token:localDigestToken;}
+};
 #ifdef _WIN32
 NativeVersion nativeVersion(HANDLE handle) {
-    BY_HANDLE_FILE_INFORMATION info{};
-    FILE_BASIC_INFO basic{};
-    if(handle==INVALID_HANDLE_VALUE || !GetFileInformationByHandle(handle,&info) ||
-       !GetFileInformationByHandleEx(handle,FileBasicInfo,&basic,sizeof(basic)) ||
-       (info.dwFileAttributes & (FILE_ATTRIBUTE_REPARSE_POINT|FILE_ATTRIBUTE_DIRECTORY))) fail("native file identity is unavailable");
-    const auto size=(std::uint64_t(info.nFileSizeHigh)<<32)|info.nFileSizeLow;
-    const auto modified=(std::uint64_t(info.ftLastWriteTime.dwHighDateTime)<<32)|info.ftLastWriteTime.dwLowDateTime;
-    if(basic.ChangeTime.QuadPart<=0 || basic.LastWriteTime.QuadPart<0 || std::uint64_t(basic.LastWriteTime.QuadPart)!=modified)
-        fail("native file changed during observation");
-    const auto identity=std::to_string(info.dwVolumeSerialNumber)+":"+std::to_string(info.nFileIndexHigh)+":"+std::to_string(info.nFileIndexLow);
-    // A write followed by restoration of mtime must not reuse the old replica
-    // token. If native change time is unavailable, fail instead of trusting it.
-    return {identity,identity+":"+std::to_string(size)+":"+std::to_string(modified)+":"+
-            std::to_string(basic.ChangeTime.QuadPart),size};
+    // A preview can finish while normalizeChangeTime waits for the stream
+    // writer. Observe a fresh pair on this handle, never mix two snapshots.
+    for(int attempt=0;attempt<8;++attempt) {
+        BY_HANDLE_FILE_INFORMATION info{};
+        FILE_BASIC_INFO basic{};
+        if(handle==INVALID_HANDLE_VALUE || !GetFileInformationByHandle(handle,&info) ||
+           !GetFileInformationByHandleEx(handle,FileBasicInfo,&basic,sizeof(basic)) ||
+           (info.dwFileAttributes & (FILE_ATTRIBUTE_REPARSE_POINT|FILE_ATTRIBUTE_DIRECTORY))) fail("native file identity is unavailable");
+        const auto size=(std::uint64_t(info.nFileSizeHigh)<<32)|info.nFileSizeLow;
+        const auto modified=(std::uint64_t(info.ftLastWriteTime.dwHighDateTime)<<32)|info.ftLastWriteTime.dwLowDateTime;
+        if(basic.ChangeTime.QuadPart<=0 || basic.LastWriteTime.QuadPart<0 || std::uint64_t(basic.LastWriteTime.QuadPart)!=modified)
+            continue;
+        const auto identity=std::to_string(info.dwVolumeSerialNumber)+":"+std::to_string(info.nFileIndexHigh)+":"+std::to_string(info.nFileIndexLow);
+        // The native preview stream shares the data fork's NTFS change time.
+        // Normalize only the exact publication this process observed. Any other
+        // change (even a write followed by restoring mtime) has its own token.
+        const auto ticks=basic.ChangeTime.QuadPart;
+        const auto fileIndex=(std::uint64_t(info.nFileIndexHigh)<<32)|info.nFileIndexLow;
+        const auto token=native::Presentation::normalizeChangeTime(info.dwVolumeSerialNumber,fileIndex,
+            ticks/10000000LL-11644473600LL,(ticks%10000000LL)*100LL);
+        FILE_BASIC_INFO checked{};
+        LARGE_INTEGER length{};
+        if(!token.starts_with(identity+":") || !GetFileSizeEx(handle,&length) ||
+           !GetFileInformationByHandleEx(handle,FileBasicInfo,&checked,sizeof(checked)) ||
+           (checked.FileAttributes & (FILE_ATTRIBUTE_REPARSE_POINT|FILE_ATTRIBUTE_DIRECTORY)))
+            fail("native file identity is unavailable after observation");
+        if(checked.ChangeTime.QuadPart!=ticks || checked.LastWriteTime.QuadPart!=basic.LastWriteTime.QuadPart ||
+           length.QuadPart<0 || std::uint64_t(length.QuadPart)!=size) continue;
+        const auto prefix=identity+":"+std::to_string(size)+":"+std::to_string(modified)+":";
+        return {identity,prefix+std::to_string(ticks),size,prefix+token.substr(identity.size()+1)};
+    }
+    fail("native file changed during preview observation");
 }
 NativeVersion nativeVersion(int descriptor) {
     return nativeVersion(reinterpret_cast<HANDLE>(_get_osfhandle(descriptor)));
@@ -459,7 +503,21 @@ void archiveEditDirectory(const fs::path &source,const fs::path &destination) {
 /// Exchange two existing files while retaining both names and bytes. Platforms
 /// without an atomic exchange fail before either file is modified.
 void exchangeHostDocuments(const fs::path &stage,const fs::path &target) {
-#ifdef __APPLE__
+#if defined(_WIN32)
+    // ReplaceFileW alone cannot atomically put the displaced original back
+    // under the staging name. Keep all three non-replacing moves in a single
+    // filesystem transaction. An occupied third name is never overwritten.
+    auto spare=stage;spare+=L".exchange";
+    const auto transaction=CreateTransaction(nullptr,nullptr,0,0,0,0,nullptr);
+    if(transaction==INVALID_HANDLE_VALUE)fail("cannot start a document exchange transaction");
+    const bool exchanged=MoveFileTransactedW(stage.c_str(),spare.c_str(),nullptr,nullptr,0,transaction) &&
+        MoveFileTransactedW(target.c_str(),stage.c_str(),nullptr,nullptr,0,transaction) &&
+        MoveFileTransactedW(spare.c_str(),target.c_str(),nullptr,nullptr,0,transaction) &&
+        CommitTransaction(transaction);
+    if(!exchanged)RollbackTransaction(transaction);
+    CloseHandle(transaction);
+    if(!exchanged)fail("host edit atomic exchange failed");
+#elif defined(__APPLE__)
     if(::renamex_np(stage.c_str(),target.c_str(),RENAME_SWAP)!=0)fail("host edit atomic exchange failed");
 #elif defined(__linux__) && defined(SYS_renameat2)
     if(::syscall(SYS_renameat2,AT_FDCWD,stage.c_str(),AT_FDCWD,target.c_str(),2)!=0)
@@ -1138,6 +1196,11 @@ HostMetadataEditResult DirectoryMetadataIndex::hostMetadataEdit(const HostMetada
     using Action=HostMetadataEditRequest::Action;
     using Phase=HostMetadataEditResult::Phase;
     (void)relative(request.asset);
+#ifdef _WIN32
+    if((request.action==Action::Prepare || request.action==Action::Publish) &&
+       !iifp_directory_metadata_windows_exchange_available(d->root.c_str()))
+        fail("host edit requires a volume supporting atomic exchange");
+#endif
     if(!sha256Text(request.operation) || !sha256Text(request.context))fail("host edit identifiers are invalid");
     if(request.action!=Action::Prepare && request.action!=Action::Inspect && request.action!=Action::Publish &&
        request.action!=Action::Complete && request.action!=Action::Abort)fail("host edit action is invalid");
@@ -1315,6 +1378,11 @@ ReplicaRebindResult DirectoryMetadataIndex::replicaRebind(const ReplicaRebindReq
     using Action=ReplicaRebindRequest::Action;
     using Phase=ReplicaRebindResult::Phase;
     (void)relative(request.asset);
+#ifdef _WIN32
+    if((request.action==Action::Prepare || request.action==Action::Publish) &&
+       !iifp_directory_metadata_windows_exchange_available(d->root.c_str()))
+        fail("replica rebind requires a volume supporting atomic exchange");
+#endif
     if(!sha256Text(request.operation))fail("replica rebind operation is invalid");
     if(request.action!=Action::Prepare && request.action!=Action::Inspect && request.action!=Action::Publish &&
        request.action!=Action::Bind && request.action!=Action::Finalize && request.action!=Action::Complete &&
@@ -1839,7 +1907,7 @@ std::string DirectoryMetadataIndex::indexAsset(const std::string &name,std::stop
             const auto bytes=readDocument(sidecar);
             const auto state=pathVersion(target);
             const auto metadata=document(bytes,name);verifyBinding(metadata,state,true);
-            if(metadata.contains("contentDigest") && metadata["contentDigest"]["contentVersion"]==state.token) {
+            if(metadata.contains("contentDigest") && metadata["contentDigest"]["contentVersion"]==state.digestToken()) {
                 interrupted();
                 if(pathVersion(d->asset(name,true)).token!=state.token || !d->indexed(location) ||
                    readDocument(d->metadata(name,true))!=bytes)fail("file changed during hash inspection");
@@ -1882,7 +1950,7 @@ std::string DirectoryMetadataIndex::indexAsset(const std::string &name,std::stop
                {"path",name},{"revision",std::uint64_t(1)},{"nativeIdentity",before.identity},
                {"metadata",metadata},{"collections",Json::array()}};
     }
-    const Json nextDigest{{"algorithm","sha256"},{"value",digest},{"contentVersion",before.token}};
+    const Json nextDigest{{"algorithm","sha256"},{"value",digest},{"contentVersion",before.digestToken()}};
     if(previous && value.contains("contentDigest") && value["contentDigest"]==nextDigest) return *previous;
     if(previous) {
         const auto version=value.at("revision").get<std::uint64_t>();
@@ -1922,10 +1990,17 @@ std::optional<std::string> DirectoryMetadataIndex::currentHash(const std::string
         return {};
     }
     const auto target=d->metadata(name,true),asset=d->asset(name,true);
+#ifdef _WIN32
+    // A live attributes handle can postpone NTFS's final USN record until
+    // after a concurrent presentation writer has observed its own stream.
+    // Exclude that writer before opening either snapshot handle.
+    native::SourceAccess access(asset);
+    std::lock_guard sourceLock(access);
+#endif
     const auto bytes=readDocument(target);
     const auto value=document(bytes,name);
     const auto state=pathVersion(asset);const auto replica=d->verify(name,value,bytes,state,true);
-    if(!replica && (!value.contains("contentDigest") || value["contentDigest"]["contentVersion"]!=state.token)) return {};
+    if(!replica && (!value.contains("contentDigest") || value["contentDigest"]["contentVersion"]!=state.digestToken())) return {};
     const auto hash=replica?replica->at("assetHash").get<std::string>():value["contentDigest"]["value"].get<std::string>();
     if(pathVersion(d->asset(name,true)).token!=state.token || !d->indexed(d->address(name)) ||
        readDocument(d->metadata(name,true))!=bytes || !d->hostActive(name,false).empty())fail("file or metadata changed during hash inspection");

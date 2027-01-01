@@ -1,10 +1,17 @@
 #pragma once
+#ifdef _WIN32
+#include <stddef.h>
+#endif
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Report the version of the JSON and allocation contract below. */
 int iifp_directory_metadata_api_version(void);
+#ifdef _WIN32
+/* Return 1 only if the Windows volume can transact a two-name exchange. */
+int iifp_directory_metadata_windows_exchange_available(const wchar_t *root);
+#endif
 /* Inspect an existing direct root without creating an index; returns -1 on error. */
 int iifp_directory_metadata_host_pending(const char *root);
 /* Inspect one exact ownership-record address without authenticating it; -1 is an error. */

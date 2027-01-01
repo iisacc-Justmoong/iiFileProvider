@@ -159,9 +159,10 @@ Opening a verified SocietyDrive registers the public sections, excluding Deleted
 with the native presentation monitor. It keeps the original native directory
 identity and the expected manifest identity, rejects redirected roots and skips
 private/control subtrees. Two stable observations precede external enrichment.
-Traversal is sliced into 128-entry inspections with at most one decoder per slice;
-unfinished traversals continue promptly, and completed passes repeat at two-second
-intervals. The monitor uses one native worker, at most 128 roots and a bounded
+Traversal is sliced into 128-entry inspections with at most one decoder per slice.
+Unfinished traversals continue promptly. After a pass, the default Society
+interval is two seconds. Windows checks section notifications at that interval
+and rechecks unchanged sections after 30 seconds. The monitor uses one native worker, at most 128 roots and a bounded
 observation table. It does not require an open Society window when a storage
 consumer or daemon owns the selected drive.
 
@@ -229,3 +230,26 @@ invalid-preview rejection. Catalog integration tests cover annotation edits,
 strict content versions and rollback of derived companions. Source ownership,
 package consumers, Python, Swift, platform bridges, Society regressions and their
 exact evidence boundaries are recorded in `FILE_PRESENTATION_VALIDATION.md`.
+
+## 파일 감시의 재시도와 Windows 변경 알림
+
+- 5ms 대기는 처리 중인 디렉터리나 다음 구역이 남은 정상 탐색 조각에만 적용한다. 루트에 접근할 수 없거나 경로가 우회되거나 루트의 파일 식별자가 달라지면 열거 위치와 감시 핸들을 버린다. 다음 검사는 해당 감시의 설정 간격을 적용한다. 탐색 예외도 5ms 반복으로 이어지지 않는다.
+- Windows에서는 공개 구역별로 [하위 디렉터리 변경 알림](https://learn.microsoft.com/en-us/windows/win32/fileio/obtaining-directory-change-notifications)을 등록한다. 컨테이너 최상위의 상태 파일, 잠금과 데이터베이스 저널 쓰기는 감시하지 않는다. 구역을 열거하기 전에 다음 알림을 등록하여 열거 중의 편집도 감지한다.
+- 조용한 구역은 알림 확인만 수행한다. 두 번째 안정성 확인, 실패한 작업의 재시도, 렌더러 버전 변경과 미완료 탐색은 별도로 처리한다. 알림 등록이 불가능하면 원래 주기에 따라 탐색한다. 알림이 없더라도 등록 후 30초가 지난 첫 검사에서 해당 구역을 다시 탐색한다. 실제 접근 전에는 루트와 대상 디렉터리를 다시 검증한다.
+- `iiFileProvider.Native.Presentation`은 150ms 간격에서 사용 거부 후 첫 390ms 동안 확인이 세 번을 넘지 않는지 검사한다. 접근이 복구되면 외부 파일의 미리보기가 생성되어야 한다. Windows에서는 변경 없는 구역을 계속 열거하지 않는지, 다른 구역의 새 파일과 중첩 경로의 외부 편집을 발견하는지도 확인한다.
+
+## Windows에서 읽기 핸들이 늦게 닫히는 경우
+
+- NTFS에서 프로그램이 원본 파일을 읽는 동안 미리보기의 대체 데이터 스트림을 쓸 수 있다. 다른 읽기 핸들이 나중에 닫히면 변경 저널 번호인 USN이 뒤늦게 바뀌기도 한다. 파일의 변경 시각과 저널 번호를 같은 정보로 취급하면 두 번째 미리보기 기록부터 같은 원본의 동기화 상태가 달라진다.
+- `normalizeChangeTime`은 호출자가 고정한 핸들에서 얻은 식별자와 변경 시각을 사용한다. 직전 미리보기 게시 직후에 관측한 변경 시각과 다음 게시 직전에 읽은 변경 시각이 일치하고 파일 크기와 수정 시각도 유지된 경우에만 기존 변경 시각을 이어 쓴다. 게시 도중 파일 식별자나 크기, 수정 시각이 달라지면 해당 연결을 제거한다.
+- `cacheChangeToken`은 파일 경로에서 확인한 USN을 별도로 대조한다. 저널 번호의 변화는 계속 캐시에 반영한다. 이 보정은 파일 내용에 대한 증명이 아니며 원본을 게시할 때 사용하는 원시 버전과 전체 해시 검사를 대체하지 않는다.
+- Windows의 `directory_metadata_index` 검사는 원본을 연 상태에서 한 픽셀짜리 실제 미리보기를 세 번 게시한다. 매번 읽기 핸들을 닫은 뒤 기존 해시를 확인한다. 이어서 동시에 미리보기를 쓰는 경우와 같은 길이의 다른 본문으로 덮어쓰고 수정 시각을 복원한 경우를 검사한다.
+
+---
+수정: Codex (GPT-6) · 2027-01-01 07:45 KST · Windows에서 늦게 닫힌 핸들의 저널 번호와 미리보기 변경 시각의 관리 기준을 구분한다.
+수정: Codex (GPT-6) · 2027-01-01 20:20 KST · 접근이 거부된 감시 루트의 재시도와 Windows 구역별 알림, 안정성 재확인 및 복구 검사를 기록한다.
+
+## 작성·변경 기록
+
+- 변경: Codex | 2027-01-01T07:45:09+09:00 | Windows에서 늦게 닫힌 핸들의 저널 번호와 미리보기 변경 시각의 관리 기준을 구분한다.
+- 변경: Codex | 2027-01-01T20:20:51+09:00 | 접근이 거부된 감시 루트의 재시도와 Windows 구역별 알림, 안정성 재확인 및 복구 검사를 기록한다.

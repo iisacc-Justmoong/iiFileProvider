@@ -39,7 +39,7 @@ void operator delete[](void *pointer, std::size_t) noexcept { std::free(pointer)
 
 int main() {
     wchar_t loaded[32768]{}, expected[32768]{};
-    const auto module = GetModuleHandleW(L"iiFileProviderNative.dll");
+    const auto module = GetModuleHandleA(IIFP_TEST_NATIVE_FILENAME);
     if (!module || !GetModuleFileNameW(module, loaded, static_cast<DWORD>(std::size(loaded)))) {
         std::cerr << "Provider test DLL was not loaded\n";
         return 1;

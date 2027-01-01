@@ -173,6 +173,22 @@ int main(int argc, char **argv) { try {
         TemporaryLease writer(deep,Mode::Shared);
         TemporaryLease cleaner(deep,Mode::TryExclusive);
         check(writer.locked() && !cleaner.locked(),"extended-length paths must preserve lease exclusion");
+        const auto unprefixed=ordinary/std::wstring(110,L'a')/std::wstring(110,L'b');
+        TemporaryLease plain(unprefixed,Mode::TryExclusive);
+        check(!plain.locked(),"a long ordinary path must use the same sentinel as its extended spelling");
+    }
+    // A Society job can have a short parent but exceed MAX_PATH once the
+    // sentinel is appended. This must work without a longPathAware manifest.
+    if (text.size()<245) {
+        const std::wstring component(245-text.size(),L'j');
+        fs::create_directory(extended/component);
+        {
+            TemporaryLease writer(ordinary/component,Mode::Shared);
+            TemporaryLease cleaner(extended/component,Mode::TryExclusive);
+            check(writer.locked() && !cleaner.locked(),"the sentinel may cross MAX_PATH before its parent");
+        }
+        fs::remove(extended/component/".iisacc-temporary.lock");
+        fs::remove(extended/component);
     }
     fs::remove_all(extended/std::wstring(110,L'a'));
 #endif

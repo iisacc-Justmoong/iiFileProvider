@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/FILE_PRESENTATION.md",
-    "sha256": "58d97394a06bf531baa504ca5c83ad5192b319eb8aa354f3bb573afa542d785e",
-    "bytes": 15258,
-    "line_count": 231,
+    "sha256": "2f7fcc907501ee1d30c502d0c0314f608bb40cffbb022a8781ee64a7616c85a0",
+    "bytes": 19307,
+    "line_count": 255,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -402,80 +402,80 @@
       "raw": "\n"
     },
     {
-      "id": "b000047",
       "kind": "paragraph",
       "start_line": 158,
-      "end_line": 166,
-      "raw": "Opening a verified SocietyDrive registers the public sections, excluding Deleted,\nwith the native presentation monitor. It keeps the original native directory\nidentity and the expected manifest identity, rejects redirected roots and skips\nprivate/control subtrees. Two stable observations precede external enrichment.\nTraversal is sliced into 128-entry inspections with at most one decoder per slice;\nunfinished traversals continue promptly, and completed passes repeat at two-second\nintervals. The monitor uses one native worker, at most 128 roots and a bounded\nobservation table. It does not require an open Society window when a storage\nconsumer or daemon owns the selected drive.\n"
+      "end_line": 167,
+      "raw": "Opening a verified SocietyDrive registers the public sections, excluding Deleted,\nwith the native presentation monitor. It keeps the original native directory\nidentity and the expected manifest identity, rejects redirected roots and skips\nprivate/control subtrees. Two stable observations precede external enrichment.\nTraversal is sliced into 128-entry inspections with at most one decoder per slice.\nUnfinished traversals continue promptly. After a pass, the default Society\ninterval is two seconds. Windows checks section notifications at that interval\nand rechecks unchanged sections after 30 seconds. The monitor uses one native worker, at most 128 roots and a bounded\nobservation table. It does not require an open Society window when a storage\nconsumer or daemon owns the selected drive.\n",
+      "id": "b000047"
     },
     {
       "id": "b000048",
       "kind": "blank",
-      "start_line": 167,
-      "end_line": 167,
+      "start_line": 168,
+      "end_line": 168,
       "raw": "\n"
     },
     {
       "id": "b000049",
       "kind": "paragraph",
-      "start_line": 168,
-      "end_line": 173,
+      "start_line": 169,
+      "end_line": 174,
       "raw": "The native Apple Files and FSKit bridges also notify the Swift provider after\ncontent replacement and descriptor write/close, including publication by rename.\nThe Qt preview cache consumes provider-generated PNGs. Its thumbnail key uses a\nnative change token normalized across the same process's own attribute writes,\nso a newly embedded thumbnail does not invalidate the other queued requests for\nthe same file. A later external edit still changes the key.\n"
     },
     {
       "id": "b000050",
       "kind": "blank",
-      "start_line": 174,
-      "end_line": 174,
+      "start_line": 175,
+      "end_line": 175,
       "raw": "\n"
     },
     {
       "id": "b000051",
       "kind": "paragraph",
-      "start_line": 175,
-      "end_line": 180,
+      "start_line": 176,
+      "end_line": 181,
       "raw": "iiSocietyHelper registers its actual IISC decoder through\n`Presentation::setRenderer(\".iisc\", renderer)`. The provider never imports or links\niiSharedCanvas upward. The callback reads a detached bounded preview and supplies\nPNG bytes. The existing Helper preview URL remains a private runtime cache URL,\nnow populated from the provider's embedded result. Canvas edits enqueue a fresh\nprojection after closing their working file.\n"
     },
     {
       "id": "b000052",
       "kind": "blank",
-      "start_line": 181,
-      "end_line": 181,
+      "start_line": 182,
+      "end_line": 182,
       "raw": "\n"
     },
     {
       "id": "b000053",
       "kind": "paragraph",
-      "start_line": 182,
-      "end_line": 194,
+      "start_line": 183,
+      "end_line": 195,
       "raw": "Native 0.8.3 exposes `SourceAccess`, a standard-C++ token keyed by the existing\nfile's native identity. A scoped lock coordinates in-place transactions with\nactual native/GUI reads and descriptor closure; an idle stream holds no lock.\nPresentation intake releases this access across a domain renderer callback. The\ncallback acquires access for copying/reading its source, releases it before\nrendering detached data, and never writes the source. Presentation reacquires\naccess and validates the original source version before publishing. If editing\nchanged the source meanwhile, the obsolete result is rejected. Unrelated files\nand hard links are covered by the source-access regression; a paused renderer\nmust allow a scoped writer and must not publish its old snapshot.\nConcurrent renderers may reuse a current validated projection. Only this\nprovider's normalized attribute publications are accepted as unchanged source\nmetadata; external changes still invalidate the in-flight result.\n"
     },
     {
       "id": "b000054",
       "kind": "blank",
-      "start_line": 195,
-      "end_line": 195,
+      "start_line": 196,
+      "end_line": 196,
       "raw": "\n"
     },
     {
       "id": "b000055",
       "kind": "paragraph",
-      "start_line": 196,
-      "end_line": 203,
+      "start_line": 197,
+      "end_line": 204,
       "raw": "Society's file inspector reads these details asynchronously. In the file list or\ngrid, Space opens/closes the LVRS preview surface; Escape closes it and Open\nretains normal file activation. Only a validated selected local child is read;\ninspection does not download a remote original, and late results from an older\nselection cannot replace the current details. This keyboard interaction is in\nSociety. System Finder support for custom document types additionally requires a\nregistered Quick Look extension; the common presentation document alone does not\nregister one.\n"
     },
     {
       "id": "b000056",
       "kind": "blank",
-      "start_line": 204,
-      "end_line": 204,
+      "start_line": 205,
+      "end_line": 205,
       "raw": "\n"
     },
     {
       "id": "b000057",
       "kind": "heading",
-      "start_line": 205,
-      "end_line": 205,
+      "start_line": 206,
+      "end_line": 206,
       "raw": "## Read-only classification\n",
       "level": 2,
       "title": "Read-only classification"
@@ -483,43 +483,43 @@
     {
       "id": "b000058",
       "kind": "blank",
-      "start_line": 206,
-      "end_line": 206,
+      "start_line": 207,
+      "end_line": 207,
       "raw": "\n"
     },
     {
       "id": "b000059",
       "kind": "paragraph",
-      "start_line": 207,
-      "end_line": 215,
+      "start_line": 208,
+      "end_line": 216,
       "raw": "`FileCatalog::classificationDocument(absoluteAssetPath)` exposes the published\nclassification without opening or creating a catalog database and without\nreading the original payload. The bounded companion is parsed and validated by\niiFileProvider itself. The result includes the persistent file key, annotation\nrevision, title, description, keywords, rating, color, custom fields and collection\nkeys/names. Catalog-local paths and unknown document fields are omitted. An empty\nstring means unclassified; malformed, oversized, redirected or concurrently\nchanged data throws. Pending annotation writes still belong to the author's\ncatalog journal; this read-only API reports the portable, published copy.\n"
     },
     {
       "id": "b000060",
       "kind": "blank",
-      "start_line": 216,
-      "end_line": 216,
+      "start_line": 217,
+      "end_line": 217,
       "raw": "\n"
     },
     {
       "id": "b000061",
       "kind": "paragraph",
-      "start_line": 217,
-      "end_line": 221,
+      "start_line": 218,
+      "end_line": 222,
       "raw": "Society's `SharedStorage::fileInformation` combines this projection with the\nverified presentation. Its explicit `ready` / `absent` / `invalid` classification\nstate prevents a damaged annotation from hiding an otherwise readable preview.\nDetails of the native, application and authenticated host interfaces are in\n[Society's file-information contract](../../iiSocietyContainer/docs/FilePresentation.md).\n"
     },
     {
       "id": "b000062",
       "kind": "blank",
-      "start_line": 222,
-      "end_line": 222,
+      "start_line": 223,
+      "end_line": 223,
       "raw": "\n"
     },
     {
       "id": "b000063",
       "kind": "heading",
-      "start_line": 223,
-      "end_line": 223,
+      "start_line": 224,
+      "end_line": 224,
       "raw": "## Verification\n",
       "level": 2,
       "title": "Verification"
@@ -527,16 +527,183 @@
     {
       "id": "b000064",
       "kind": "blank",
-      "start_line": 224,
-      "end_line": 224,
+      "start_line": 225,
+      "end_line": 225,
       "raw": "\n"
     },
     {
       "id": "b000065",
       "kind": "paragraph",
-      "start_line": 225,
-      "end_line": 231,
+      "start_line": 226,
+      "end_line": 232,
       "raw": "Native tests cover actual raster-to-PNG conversion, float32 PCM details/waveform,\ndomain renderer registration, external recursive intake, XML escaping, Unicode,\nsame-size/restored-mtime edits, portable embedding, source-byte preservation and\ninvalid-preview rejection. Catalog integration tests cover annotation edits,\nstrict content versions and rollback of derived companions. Source ownership,\npackage consumers, Python, Swift, platform bridges, Society regressions and their\nexact evidence boundaries are recorded in `FILE_PRESENTATION_VALIDATION.md`.\n"
+    },
+    {
+      "id": "b000066",
+      "kind": "blank",
+      "start_line": 233,
+      "end_line": 233,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 234,
+      "end_line": 234,
+      "raw": "## 파일 감시의 재시도와 Windows 변경 알림\n",
+      "level": 2,
+      "title": "파일 감시의 재시도와 Windows 변경 알림",
+      "id": "b000067"
+    },
+    {
+      "id": "b000068",
+      "kind": "blank",
+      "start_line": 235,
+      "end_line": 235,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 236,
+      "end_line": 239,
+      "raw": "- 5ms 대기는 처리 중인 디렉터리나 다음 구역이 남은 정상 탐색 조각에만 적용한다. 루트에 접근할 수 없거나 경로가 우회되거나 루트의 파일 식별자가 달라지면 열거 위치와 감시 핸들을 버린다. 다음 검사는 해당 감시의 설정 간격을 적용한다. 탐색 예외도 5ms 반복으로 이어지지 않는다.\n- Windows에서는 공개 구역별로 [하위 디렉터리 변경 알림](https://learn.microsoft.com/en-us/windows/win32/fileio/obtaining-directory-change-notifications)을 등록한다. 컨테이너 최상위의 상태 파일, 잠금과 데이터베이스 저널 쓰기는 감시하지 않는다. 구역을 열거하기 전에 다음 알림을 등록하여 열거 중의 편집도 감지한다.\n- 조용한 구역은 알림 확인만 수행한다. 두 번째 안정성 확인, 실패한 작업의 재시도, 렌더러 버전 변경과 미완료 탐색은 별도로 처리한다. 알림 등록이 불가능하면 원래 주기에 따라 탐색한다. 알림이 없더라도 등록 후 30초가 지난 첫 검사에서 해당 구역을 다시 탐색한다. 실제 접근 전에는 루트와 대상 디렉터리를 다시 검증한다.\n- `iiFileProvider.Native.Presentation`은 150ms 간격에서 사용 거부 후 첫 390ms 동안 확인이 세 번을 넘지 않는지 검사한다. 접근이 복구되면 외부 파일의 미리보기가 생성되어야 한다. Windows에서는 변경 없는 구역을 계속 열거하지 않는지, 다른 구역의 새 파일과 중첩 경로의 외부 편집을 발견하는지도 확인한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "5ms 대기는 처리 중인 디렉터리나 다음 구역이 남은 정상 탐색 조각에만 적용한다. 루트에 접근할 수 없거나 경로가 우회되거나 루트의 파일 식별자가 달라지면 열거 위치와 감시 핸들을 버린다. 다음 검사는 해당 감시의 설정 간격을 적용한다. 탐색 예외도 5ms 반복으로 이어지지 않는다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "Windows에서는 공개 구역별로 [하위 디렉터리 변경 알림](https://learn.microsoft.com/en-us/windows/win32/fileio/obtaining-directory-change-notifications)을 등록한다. 컨테이너 최상위의 상태 파일, 잠금과 데이터베이스 저널 쓰기는 감시하지 않는다. 구역을 열거하기 전에 다음 알림을 등록하여 열거 중의 편집도 감지한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "조용한 구역은 알림 확인만 수행한다. 두 번째 안정성 확인, 실패한 작업의 재시도, 렌더러 버전 변경과 미완료 탐색은 별도로 처리한다. 알림 등록이 불가능하면 원래 주기에 따라 탐색한다. 알림이 없더라도 등록 후 30초가 지난 첫 검사에서 해당 구역을 다시 탐색한다. 실제 접근 전에는 루트와 대상 디렉터리를 다시 검증한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "`iiFileProvider.Native.Presentation`은 150ms 간격에서 사용 거부 후 첫 390ms 동안 확인이 세 번을 넘지 않는지 검사한다. 접근이 복구되면 외부 파일의 미리보기가 생성되어야 한다. Windows에서는 변경 없는 구역을 계속 열거하지 않는지, 다른 구역의 새 파일과 중첩 경로의 외부 편집을 발견하는지도 확인한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000069"
+    },
+    {
+      "id": "b000070",
+      "kind": "blank",
+      "start_line": 240,
+      "end_line": 240,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 241,
+      "end_line": 241,
+      "raw": "## Windows에서 읽기 핸들이 늦게 닫히는 경우\n",
+      "level": 2,
+      "title": "Windows에서 읽기 핸들이 늦게 닫히는 경우",
+      "id": "b000071"
+    },
+    {
+      "id": "b000072",
+      "kind": "blank",
+      "start_line": 242,
+      "end_line": 242,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 243,
+      "end_line": 246,
+      "raw": "- NTFS에서 프로그램이 원본 파일을 읽는 동안 미리보기의 대체 데이터 스트림을 쓸 수 있다. 다른 읽기 핸들이 나중에 닫히면 변경 저널 번호인 USN이 뒤늦게 바뀌기도 한다. 파일의 변경 시각과 저널 번호를 같은 정보로 취급하면 두 번째 미리보기 기록부터 같은 원본의 동기화 상태가 달라진다.\n- `normalizeChangeTime`은 호출자가 고정한 핸들에서 얻은 식별자와 변경 시각을 사용한다. 직전 미리보기 게시 직후에 관측한 변경 시각과 다음 게시 직전에 읽은 변경 시각이 일치하고 파일 크기와 수정 시각도 유지된 경우에만 기존 변경 시각을 이어 쓴다. 게시 도중 파일 식별자나 크기, 수정 시각이 달라지면 해당 연결을 제거한다.\n- `cacheChangeToken`은 파일 경로에서 확인한 USN을 별도로 대조한다. 저널 번호의 변화는 계속 캐시에 반영한다. 이 보정은 파일 내용에 대한 증명이 아니며 원본을 게시할 때 사용하는 원시 버전과 전체 해시 검사를 대체하지 않는다.\n- Windows의 `directory_metadata_index` 검사는 원본을 연 상태에서 한 픽셀짜리 실제 미리보기를 세 번 게시한다. 매번 읽기 핸들을 닫은 뒤 기존 해시를 확인한다. 이어서 동시에 미리보기를 쓰는 경우와 같은 길이의 다른 본문으로 덮어쓰고 수정 시각을 복원한 경우를 검사한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "NTFS에서 프로그램이 원본 파일을 읽는 동안 미리보기의 대체 데이터 스트림을 쓸 수 있다. 다른 읽기 핸들이 나중에 닫히면 변경 저널 번호인 USN이 뒤늦게 바뀌기도 한다. 파일의 변경 시각과 저널 번호를 같은 정보로 취급하면 두 번째 미리보기 기록부터 같은 원본의 동기화 상태가 달라진다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "`normalizeChangeTime`은 호출자가 고정한 핸들에서 얻은 식별자와 변경 시각을 사용한다. 직전 미리보기 게시 직후에 관측한 변경 시각과 다음 게시 직전에 읽은 변경 시각이 일치하고 파일 크기와 수정 시각도 유지된 경우에만 기존 변경 시각을 이어 쓴다. 게시 도중 파일 식별자나 크기, 수정 시각이 달라지면 해당 연결을 제거한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "`cacheChangeToken`은 파일 경로에서 확인한 USN을 별도로 대조한다. 저널 번호의 변화는 계속 캐시에 반영한다. 이 보정은 파일 내용에 대한 증명이 아니며 원본을 게시할 때 사용하는 원시 버전과 전체 해시 검사를 대체하지 않는다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "Windows의 `directory_metadata_index` 검사는 원본을 연 상태에서 한 픽셀짜리 실제 미리보기를 세 번 게시한다. 매번 읽기 핸들을 닫은 뒤 기존 해시를 확인한다. 이어서 동시에 미리보기를 쓰는 경우와 같은 길이의 다른 본문으로 덮어쓰고 수정 시각을 복원한 경우를 검사한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000073"
+    },
+    {
+      "id": "b000074",
+      "kind": "blank",
+      "start_line": 247,
+      "end_line": 247,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 248,
+      "end_line": 248,
+      "raw": "---\n",
+      "id": "b000075"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 249,
+      "end_line": 250,
+      "raw": "수정: Codex (GPT-6) · 2027-01-01 07:45 KST · Windows에서 늦게 닫힌 핸들의 저널 번호와 미리보기 변경 시각의 관리 기준을 구분한다.\n수정: Codex (GPT-6) · 2027-01-01 20:20 KST · 접근이 거부된 감시 루트의 재시도와 Windows 구역별 알림, 안정성 재확인 및 복구 검사를 기록한다.\n",
+      "id": "b000076"
+    },
+    {
+      "id": "b000077",
+      "kind": "blank",
+      "start_line": 251,
+      "end_line": 251,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 252,
+      "end_line": 252,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000078"
+    },
+    {
+      "id": "b000079",
+      "kind": "blank",
+      "start_line": 253,
+      "end_line": 253,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 254,
+      "end_line": 255,
+      "raw": "- 변경: Codex | 2027-01-01T07:45:09+09:00 | Windows에서 늦게 닫힌 핸들의 저널 번호와 미리보기 변경 시각의 관리 기준을 구분한다.\n- 변경: Codex | 2027-01-01T20:20:51+09:00 | 접근이 거부된 감시 루트의 재시도와 Windows 구역별 알림, 안정성 재확인 및 복구 검사를 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2027-01-01T07:45:09+09:00 | Windows에서 늦게 닫힌 핸들의 저널 번호와 미리보기 변경 시각의 관리 기준을 구분한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2027-01-01T20:20:51+09:00 | 접근이 거부된 감시 루트의 재시도와 Windows 구역별 알림, 안정성 재확인 및 복구 검사를 기록한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000080"
     }
   ],
   "outline": [
@@ -586,7 +753,7 @@
       "level": 2,
       "title": "Read-only classification",
       "anchor": "read-only-classification",
-      "start_line": 205
+      "start_line": 206
     },
     {
       "block_id": "b000063",
@@ -594,7 +761,31 @@
       "level": 2,
       "title": "Verification",
       "anchor": "verification",
-      "start_line": 223
+      "start_line": 224
+    },
+    {
+      "block_id": "b000067",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "파일 감시의 재시도와 Windows 변경 알림",
+      "anchor": "파일-감시의-재시도와-windows-변경-알림",
+      "start_line": 234
+    },
+    {
+      "block_id": "b000071",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "Windows에서 읽기 핸들이 늦게 닫히는 경우",
+      "anchor": "windows에서-읽기-핸들이-늦게-닫히는-경우",
+      "start_line": 241
+    },
+    {
+      "block_id": "b000078",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 252
     }
   ],
   "indexes": {
@@ -607,6 +798,34 @@
         "context": "paragraph"
       },
       {
+        "block_id": "b000015",
+        "line": 45,
+        "text": "changes and normalizes only the provider's recorded attribute publication.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000021",
+        "line": 62,
+        "text": "Derived companions are published with owner-only read/write permission so their",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000025",
+        "line": 75,
+        "text": "- Backend: Swift source-only bridge; Content preview: Native Image I/O thumbnails and UTF-8 text/information cards using the same portable schema",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000025",
+        "line": 76,
+        "text": "- Backend: iiSocietyHelper domain adapter; Content preview: Bounded, read-only IISC frame-0 composites through the existing iiSharedCanvas renderer and PNG encoder",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
         "block_id": "b000025",
         "line": 77,
         "text": "- Backend: Unsupported, corrupt or over-budget content; Content preview: Explicit `information` card; never labeled as a rendered image/document",
@@ -614,9 +833,37 @@
         "context": "list"
       },
       {
+        "block_id": "b000027",
+        "line": 80,
+        "text": "bytes at most 1 MiB. Image/document decoding is admitted only up to 32 MiB source",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000027",
+        "line": 83,
+        "text": "Waveforms describe whether they cover all samples or only the leading sample",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000027",
+        "line": 87,
+        "text": "An information card written by the source-only Swift bridge receives one native",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
         "block_id": "b000033",
         "line": 103,
         "text": "Use `find_package(iiFileProviderNative 0.7 CONFIG REQUIRED)` and link",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000035",
+        "line": 116,
+        "text": "read-only name queries. The native library is loaded on the first completed write.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
@@ -642,25 +889,74 @@
         "context": "paragraph"
       },
       {
+        "block_id": "b000043",
+        "line": 149,
+        "text": "`presentation KEY` command expose verified detail/preview JSON. The metadata-only",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
         "block_id": "b000051",
-        "line": 176,
+        "line": 177,
         "text": "`Presentation::setRenderer(\".iisc\", renderer)`. The provider never imports or links",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000053",
-        "line": 187,
+        "line": 188,
         "text": "rendering detached data, and never writes the source. Presentation reacquires",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000053",
-        "line": 191,
+        "line": 192,
         "text": "must allow a scoped writer and must not publish its old snapshot.",
         "basis": "lexical_match",
         "context": "paragraph"
+      },
+      {
+        "block_id": "b000053",
+        "line": 193,
+        "text": "Concurrent renderers may reuse a current validated projection. Only this",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000055",
+        "line": 199,
+        "text": "retains normal file activation. Only a validated selected local child is read;",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000059",
+        "line": 216,
+        "text": "catalog journal; this read-only API reports the portable, published copy.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000069",
+        "line": 237,
+        "text": "- Windows에서는 공개 구역별로 [하위 디렉터리 변경 알림](https://learn.microsoft.com/en-us/windows/win32/fileio/obtaining-directory-change-notifications)을 등록한다. 컨테이너 최상위의 상태 파일, 잠금과 데이터베이스 저널 쓰기는 감시하지 않는다. 구역을 열거하기 전에 다음 알림을 등록하여 열거 중의 편집도 감지한다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000069",
+        "line": 238,
+        "text": "- 조용한 구역은 알림 확인만 수행한다. 두 번째 안정성 확인, 실패한 작업의 재시도, 렌더러 버전 변경과 미완료 탐색은 별도로 처리한다. 알림 등록이 불가능하면 원래 주기에 따라 탐색한다. 알림이 없더라도 등록 후 30초가 지난 첫 검사에서 해당 구역을 다시 탐색한다. 실제 접근 전에는 루트와 대상 디렉터리를 다시 검증한다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000073",
+        "line": 245,
+        "text": "- `cacheChangeToken`은 파일 경로에서 확인한 USN을 별도로 대조한다. 저널 번호의 변화는 계속 캐시에 반영한다. 이 보정은 파일 내용에 대한 증명이 아니며 원본을 게시할 때 사용하는 원시 버전과 전체 해시 검사를 대체하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
       }
     ],
     "commands": [],
@@ -670,13 +966,20 @@
         "label": "Society's file-information contract",
         "target": "../../iiSocietyContainer/docs/FilePresentation.md",
         "kind": "relative",
-        "line": 221
+        "line": 222
+      },
+      {
+        "block_id": "b000069",
+        "label": "하위 디렉터리 변경 알림",
+        "target": "https://learn.microsoft.com/en-us/windows/win32/fileio/obtaining-directory-change-notifications",
+        "kind": "external",
+        "line": 237
       }
     ],
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true

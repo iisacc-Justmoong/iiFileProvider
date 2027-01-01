@@ -16,6 +16,7 @@
 #include <deque>
 #include <fstream>
 #include <limits>
+#include <memory>
 #include <mutex>
 #include "ChangeTokenCoordinator.h"
 #include <optional>
@@ -59,6 +60,11 @@ detail::ChangeTokenCoordinator cacheTokenCoordinator;
 struct CacheToken final {
     std::string observed, normalized;
     std::optional<std::int64_t> observedSequence, normalizedSequence;
+    // Handle readers supply a timestamp, not a USN. Keep their chain
+    // separate from the journal-sensitive path cache.
+    std::string pinnedChange;
+    std::uint64_t size;
+    std::int64_t modified;
 };
 std::map<std::string, CacheToken> cacheTokens;
 std::string text(const fs::path &p) { const auto u = p.u8string(); return {u.begin(), u.end()}; }
@@ -531,13 +537,20 @@ PresentationRecord persist(const fs::path &path, const Source &before, const std
         auto publication = cacheTokenCoordinator.lock(before.identity);
         auto originalToken = before.changed;
         auto originalSequence = before.sequence;
+        auto pinnedChange = before.changed;
         {
             std::lock_guard lock(cacheTokenMutex);
             const auto previous = cacheTokens.find(before.identity);
-            if (previous != cacheTokens.end() && previous->second.observed == originalToken
-                && previous->second.observedSequence == before.sequence) {
-                originalToken = previous->second.normalized;
-                originalSequence = previous->second.normalizedSequence;
+            if (previous != cacheTokens.end() && previous->second.observed == before.changed
+                && previous->second.size == before.size && previous->second.modified == before.modified) {
+                // On NTFS a reader can hold the file past an ADS write. Its
+                // close advances the USN later, without a new ChangeTime.
+                // Keep that sequence change visible to cacheChangeToken().
+                pinnedChange = previous->second.pinnedChange;
+                if (previous->second.observedSequence == before.sequence) {
+                    originalToken = previous->second.normalized;
+                    originalSequence = previous->second.normalizedSequence;
+                }
             }
         }
         r.embedded = embed(path, r.document);
@@ -545,7 +558,12 @@ PresentationRecord persist(const fs::path &path, const Source &before, const std
         resultingToken = changeToken(path, after);
         std::lock_guard lock(cacheTokenMutex);
         if (cacheTokens.size() >= 65536 && !cacheTokens.contains(before.identity)) cacheTokens.erase(cacheTokens.begin());
-        cacheTokens[before.identity] = {after.changed, std::move(originalToken), after.sequence, originalSequence};
+        if (before.stamp == after.stamp) {
+            cacheTokens[before.identity] = {after.changed, std::move(originalToken), after.sequence, originalSequence,
+                                            std::move(pinnedChange), after.size, after.modified};
+        } else {
+            cacheTokens.erase(before.identity);
+        }
     }
     portable["sourceChangeToken"] = resultingToken; r.document = portable.dump();
     if (r.document.size() > Presentation::maximumDocumentBytes) fail("Portable presentation exceeds byte limit");
@@ -569,6 +587,33 @@ FileDetails detailsFor(const fs::path &p, const Source &s, std::string_view byte
     return details;
 }
 
+#ifdef _WIN32
+// A section handle is only a wake-up hint. Never watch the package root:
+// application heartbeats, SQL journals and locks live beside the sections.
+// Reopen periodically to recover from dropped events or directory replacement.
+struct IntakeNotification {
+    struct Close { void operator()(HANDLE h) const noexcept { FindCloseChangeNotification(h); } };
+    std::unique_ptr<void, Close> change;
+    Clock::time_point verifyAt{};
+    bool revisit = false;
+
+    bool due(Clock::time_point now) const noexcept {
+        return !change || revisit || now >= verifyAt || WaitForSingleObject(change.get(), 0) != WAIT_TIMEOUT;
+    }
+    void arm(const fs::path &path) {
+        // Re-arming before enumeration covers edits made during the walk. An
+        // unsupported volume simply retains the configured scan interval.
+        change.reset();
+        revisit = false;
+        const auto h = FindFirstChangeNotificationW(detail::extendedForIo(path).c_str(), TRUE,
+            FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME | FILE_NOTIFY_CHANGE_SIZE
+            | FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_ATTRIBUTES);
+        if (h != INVALID_HANDLE_VALUE) change.reset(h);
+        verifyAt = Clock::now() + std::chrono::seconds(30);
+    }
+};
+#endif
+
 class Worker {
     struct Seen { std::string stamp; Clock::time_point since; bool ready = false; };
     struct Watch {
@@ -582,6 +627,21 @@ class Worker {
         Clock::time_point next{};
         std::function<bool()> available;
         std::uint64_t rendererVersion = 0;
+#ifdef _WIN32
+        std::vector<IntakeNotification> notifications;
+#endif
+        void revisitSection() noexcept {
+#ifdef _WIN32
+            if (index && index <= notifications.size()) notifications[index - 1].revisit = true;
+#endif
+        }
+        void pause() {
+            cursor = {};
+            index = 0;
+#ifdef _WIN32
+            notifications.clear();
+#endif
+        }
     };
     std::mutex mutex;
     std::condition_variable changed;
@@ -595,18 +655,44 @@ class Worker {
         const auto relative = path.lexically_relative(root);
         return path == root || (!relative.empty() && !relative.is_absolute() && *relative.begin() != "..");
     }
-    void scan(Watch &w) {
-        if ((w.available && !w.available()) || !direct(w.root) || inspect(w.root, true).identity != w.identity) return;
-        if (w.rendererVersion != rendererRevision.load()) {
+    // Return true only after admitting a real slice. An unavailable root
+    // cannot advance a cursor and must not be rescheduled as a continuation.
+    bool scan(Watch &w) {
+        const auto version = rendererRevision.load();
+        if (w.rendererVersion != version) {
             for (auto &[path, seen] : w.seen) seen.ready = false;
-            w.rendererVersion = rendererRevision.load();
+            w.rendererVersion = version;
+#ifdef _WIN32
+            for (auto &section : w.notifications) section.revisit = true;
+#endif
+        }
+        if (w.cursor == fs::recursive_directory_iterator{}) {
+            if (w.index >= w.directories.size()) w.index = 0;
+#ifdef _WIN32
+            w.notifications.resize(w.directories.size());
+            const auto now = Clock::now();
+            while (w.index < w.directories.size() && !w.notifications[w.index].due(now)) ++w.index;
+            if (w.index == w.directories.size()) return false;
+#endif
+        }
+        if ((w.available && !w.available()) || !direct(w.root) || inspect(w.root, true).identity != w.identity) {
+            w.pause();
+            return false;
         }
         std::error_code error;
         if (w.cursor == fs::recursive_directory_iterator{}) {
-            if (w.index >= w.directories.size()) w.index = 0;
             const auto directory = w.root / w.directories[w.index++];
-            if (!fs::is_directory(fs::symlink_status(directory)) || !direct(directory)) return;
+            if (!fs::is_directory(fs::symlink_status(directory)) || !direct(directory)) {
+#ifdef _WIN32
+                w.notifications[w.index - 1].change.reset();
+#endif
+                return true;
+            }
+#ifdef _WIN32
+            w.notifications[w.index - 1].arm(directory);
+#endif
             w.cursor = fs::recursive_directory_iterator(directory, fs::directory_options::skip_permission_denied, error);
+            if (error) w.revisitSection();
         }
         // Slices keep a large drive from starving completed application saves.
         for (unsigned count = 0; count < 128 && w.cursor != fs::recursive_directory_iterator{}; ++count) {
@@ -624,17 +710,20 @@ class Worker {
                     if (found == w.seen.end() || found->second.stamp != observed) {
                         if (w.seen.size() >= 65536) w.seen.erase(w.seen.begin());
                         w.seen[p] = {observed, now, false};
+                        w.revisitSection(); // A quiet file still needs its second observation.
                     } else if (!found->second.ready && now - found->second.since >= std::min(w.interval, std::chrono::milliseconds(500))) {
-                        try { (void)Presentation::prepare(p); found->second.ready = true; } catch (...) {}
+                        try { (void)Presentation::prepare(p); found->second.ready = true; }
+                        catch (...) { w.revisitSection(); }
                         w.cursor.increment(error);
-                        if (error) w.cursor = {};
-                        return; // At most one decoder working set per intake slice.
-                    }
+                        if (error) { w.cursor = {}; w.revisitSection(); }
+                        return true; // At most one decoder working set per intake slice.
+                    } else if (!found->second.ready) w.revisitSection();
                 }
-            }
+            } else w.revisitSection();
             error.clear(); w.cursor.increment(error);
-            if (error) { w.cursor = {}; break; }
+            if (error) { w.cursor = {}; w.revisitSection(); break; }
         }
+        return true;
     }
     void run() {
         std::unique_lock lock(mutex);
@@ -661,10 +750,15 @@ class Worker {
                 next = std::min(next, watch->next);
             }
             if (due) {
-                due->next = Clock::now() + due->interval; active = true; activePath = due->root;
-                lock.unlock(); try { scan(*due); } catch (...) { due->cursor = {}; } lock.lock();
-                if (due->cursor != fs::recursive_directory_iterator{} || due->index < due->directories.size())
-                    due->next = Clock::now() + std::chrono::milliseconds(5);
+                active = true; activePath = due->root;
+                bool admitted = false;
+                lock.unlock();
+                try { admitted = scan(*due); }
+                catch (...) { due->cursor = {}; due->revisitSection(); }
+                lock.lock();
+                const bool more = admitted && (due->cursor != fs::recursive_directory_iterator{}
+                                                || due->index < due->directories.size());
+                due->next = Clock::now() + (more ? std::chrono::milliseconds(5) : due->interval);
                 active = false; activePath.clear(); changed.notify_all(); continue;
             }
             changed.wait_until(lock, next);
@@ -781,7 +875,7 @@ std::string Presentation::normalizeChangeTime(std::uint64_t device, std::uint64_
     auto reading = cacheTokenCoordinator.lock(identity);
     std::lock_guard lock(cacheTokenMutex);
     const auto found = cacheTokens.find(identity);
-    return found != cacheTokens.end() && found->second.observed == token ? found->second.normalized : token;
+    return found != cacheTokens.end() && found->second.observed == token ? found->second.pinnedChange : token;
 }
 std::optional<PresentationRecord> Presentation::load(const fs::path &input) {
     try { const auto p = sourcePath(input); return loadAt(p, inspect(p)); } catch (...) { return {}; }

@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/Windows.md",
-    "sha256": "6a5d6cbad365f26a5d76122abff24effe1cc9e2e5e6d77d94411365ac5402ced",
-    "bytes": 1674,
-    "line_count": 25,
+    "sha256": "7767063fe3ebb42e8ce0ac9668247dfe01a3b69ad9f2995c251b11908d661e56",
+    "bytes": 3005,
+    "line_count": 38,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -123,15 +123,127 @@
       "id": "b000014",
       "kind": "blank",
       "start_line": 23,
-      "end_line": 24,
-      "raw": "\r\n\r\n"
+      "end_line": 23,
+      "raw": "\r\n"
     },
     {
       "id": "b000015",
+      "kind": "blank",
+      "start_line": 24,
+      "end_line": 24,
+      "raw": "\r\n"
+    },
+    {
+      "id": "b000016",
       "kind": "paragraph",
       "start_line": 25,
       "end_line": 25,
       "raw": "최신 구성·실행 결과와 복구 조치는 [Windows 빌드 및 실행](WindowsBuildAndRun.md)에 기록한다.\r\n"
+    },
+    {
+      "id": "b000017",
+      "kind": "blank",
+      "start_line": 26,
+      "end_line": 26,
+      "raw": "\r\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 27,
+      "end_line": 27,
+      "raw": "## 임시 작업 잠금과 긴 경로\r\n",
+      "level": 2,
+      "title": "임시 작업 잠금과 긴 경로",
+      "id": "b000018"
+    },
+    {
+      "id": "b000019",
+      "kind": "blank",
+      "start_line": 28,
+      "end_line": 28,
+      "raw": "\r\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 29,
+      "end_line": 31,
+      "raw": "- Windows에서 `TemporaryLease`는 호출자가 넘긴 절대 경로의 정규형을 검증한 후 기존 `extendedForIo`로 긴 드라이브 경로와 UNC 경로를 처리한다. 경로 구성 요소 검사, 상위 디렉터리 핸들, `.iisacc-temporary.lock` 파일 모두 같은 경로 표기를 쓴다.\r\n- Society의 파일 작업에서는 디렉터리 이름이 길이 제한 안에 들어와도 작업 ID와 잠금 파일 이름 때문에 전체 경로가 260자 이상일 수 있다. 호출 프로세스에 `longPathAware` 매니페스트가 없어도 일반 경로와 확장 경로로 연 잠금이 서로를 배제해야 한다.\r\n- `iiFileProvider.temporary_lease`는 긴 디렉터리와 잠금 파일을 추가한 뒤에만 한계에 이르는 디렉터리를 각각 검사한다. 경로 재지정, 상대 경로와 비어 있지 않은 잠금 파일은 계속 거부한다.\r\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "Windows에서 `TemporaryLease`는 호출자가 넘긴 절대 경로의 정규형을 검증한 후 기존 `extendedForIo`로 긴 드라이브 경로와 UNC 경로를 처리한다. 경로 구성 요소 검사, 상위 디렉터리 핸들, `.iisacc-temporary.lock` 파일 모두 같은 경로 표기를 쓴다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "Society의 파일 작업에서는 디렉터리 이름이 길이 제한 안에 들어와도 작업 ID와 잠금 파일 이름 때문에 전체 경로가 260자 이상일 수 있다. 호출 프로세스에 `longPathAware` 매니페스트가 없어도 일반 경로와 확장 경로로 연 잠금이 서로를 배제해야 한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "`iiFileProvider.temporary_lease`는 긴 디렉터리와 잠금 파일을 추가한 뒤에만 한계에 이르는 디렉터리를 각각 검사한다. 경로 재지정, 상대 경로와 비어 있지 않은 잠금 파일은 계속 거부한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000020"
+    },
+    {
+      "id": "b000021",
+      "kind": "blank",
+      "start_line": 32,
+      "end_line": 32,
+      "raw": "\r\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 33,
+      "end_line": 33,
+      "raw": "---\r\n",
+      "id": "b000022"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 34,
+      "end_line": 34,
+      "raw": "수정: Codex (GPT-6) · 2027-01-01 05:52 KST · Windows의 일반 경로와 확장 경로에서 임시 작업 잠금이 일치해야 하는 조건과 회귀 시험을 기록한다.\r\n",
+      "id": "b000023"
+    },
+    {
+      "id": "b000024",
+      "kind": "blank",
+      "start_line": 35,
+      "end_line": 35,
+      "raw": "\r\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 36,
+      "end_line": 36,
+      "raw": "## 작성·변경 기록\r\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000025"
+    },
+    {
+      "id": "b000026",
+      "kind": "blank",
+      "start_line": 37,
+      "end_line": 37,
+      "raw": "\r\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 38,
+      "end_line": 38,
+      "raw": "- 변경: Codex | 2027-01-01T05:52:07+09:00 | Windows의 일반 경로와 확장 경로에서 임시 작업 잠금이 일치해야 하는 조건과 회귀 시험을 기록한다.\r\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2027-01-01T05:52:07+09:00 | Windows의 일반 경로와 확장 경로에서 임시 작업 잠금이 일치해야 하는 조건과 회귀 시험을 기록한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000027"
     }
   ],
   "outline": [
@@ -158,22 +270,66 @@
       "title": "Directory publication",
       "anchor": "directory-publication",
       "start_line": 13
+    },
+    {
+      "block_id": "b000018",
+      "parent_id": "b000009",
+      "level": 2,
+      "title": "임시 작업 잠금과 긴 경로",
+      "anchor": "임시-작업-잠금과-긴-경로",
+      "start_line": 27
+    },
+    {
+      "block_id": "b000025",
+      "parent_id": "b000009",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 36
     }
   ],
   "indexes": {
     "directive_candidates": [
+      {
+        "block_id": "b000005",
+        "line": 9,
+        "text": "Windows에서 Unicode 경로의 패키지 생성은 `_wsopen_s`의 `_O_EXCL`로 원자적으로 수행한다. 기존 패키지 덮어쓰기는 거부하며 `object_store` 런타임 테스트가 이를 검증한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
       {
         "block_id": "b000008",
         "line": 12,
         "text": "Windows에서는 파일과 모든 상위 경로의 reparse point를 네이티브 속성 조회로 검사한다. MinGW의 `canonical()` 결과만으로 디렉터리 심볼릭 링크를 판별하지 않는다. 패키징 테스트는 파일 링크와 상위 디렉터리 링크를 각각 생성하여 거부 동작을 검증한다.",
         "basis": "lexical_match",
         "context": "paragraph"
+      },
+      {
+        "block_id": "b000020",
+        "line": 30,
+        "text": "- Society의 파일 작업에서는 디렉터리 이름이 길이 제한 안에 들어와도 작업 ID와 잠금 파일 이름 때문에 전체 경로가 260자 이상일 수 있다. 호출 프로세스에 `longPathAware` 매니페스트가 없어도 일반 경로와 확장 경로로 연 잠금이 서로를 배제해야 한다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000023",
+        "line": 34,
+        "text": "수정: Codex (GPT-6) · 2027-01-01 05:52 KST · Windows의 일반 경로와 확장 경로에서 임시 작업 잠금이 일치해야 하는 조건과 회귀 시험을 기록한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000027",
+        "line": 38,
+        "text": "- 변경: Codex | 2027-01-01T05:52:07+09:00 | Windows의 일반 경로와 확장 경로에서 임시 작업 잠금이 일치해야 하는 조건과 회귀 시험을 기록한다.",
+        "basis": "lexical_match",
+        "context": "list"
       }
     ],
     "commands": [],
     "links": [
       {
-        "block_id": "b000015",
+        "block_id": "b000016",
         "label": "Windows 빌드 및 실행",
         "target": "WindowsBuildAndRun.md",
         "kind": "relative",
@@ -183,7 +339,7 @@
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true

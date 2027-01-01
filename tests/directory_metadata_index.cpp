@@ -1,5 +1,8 @@
 #include "DirectoryMetadataIndex.h"
 #include "FileCatalog.h"
+#ifdef _WIN32
+#include <iiFileProviderPresentation.h>
+#endif
 #include "TestWorkspace.h"
 #include <sqlite3.h>
 #include <chrono>
@@ -300,6 +303,54 @@ int main(int argc,char **argv) try {
               "move transferred metadata to an unrelated file");
         check(index.erase("nested/owner.txt",original),"guarded move fixture cleanup failed");
     }
+#ifdef _WIN32
+    {
+        DirectoryMetadataIndex index(root,DirectoryMetadataIndex::Access::ReadWrite);
+        const auto asset=root/"nested/stream-preview.txt";
+        const std::string payload(4097,'a');
+        writeFile(asset,payload);
+        const auto first=index.indexAsset("nested/stream-preview.txt");
+        // An NTFS preview stream is derived, including when a renderer refreshes
+        // it while the digest document is already indexed.
+        const auto preview=iiFileProvider::native::Presentation::prepare(asset);
+        check(!preview.document.empty(),"Windows preview was not published");
+        check(index.indexAsset("nested/stream-preview.txt")==first,"a preview rewrote the digest document");
+        // Simulate the render thread publishing NTFS streams while a reader
+        // verifies the cached hash. Use a real, single-pixel BGRA bitmap.
+        const auto image=root/"nested/render.bmp";
+        std::string bmp(58, '\0');
+        bmp[0]='B';bmp[1]='M';bmp[2]=58;bmp[10]=54;bmp[14]=40;
+        bmp[18]=1;bmp[22]=1;bmp[26]=1;bmp[28]=32;bmp[34]=4;bmp[57]=char(255);
+        writeFile(image,bmp);
+        const auto raster=iiFileProvider::native::Presentation::prepare(image).preview;
+        const auto expected=index.currentHash("nested/stream-preview.txt");
+        check(expected.has_value(),"missing initial digest");
+        // NTFS records the closing USN only when this other handle is
+        // released. A second preview must not introduce the first preview's
+        // raw change time into a digest backed by the same file bytes.
+        for(int i=0;i<3;++i) {
+            std::ifstream reader(asset,std::ios::binary);
+            check(bool(reader),"cannot hold the preview source open");
+            const auto rendered=iiFileProvider::native::Presentation::attach(asset,raster,{{"whileOpen",std::to_string(i)}});
+            reader.close();
+            check(!rendered.document.empty(),"reader-held preview did not publish");
+            check(index.currentHash("nested/stream-preview.txt")==expected,"delayed close changed a preview-only digest");
+        }
+        auto writer=std::async(std::launch::async,[&] {
+            for(int i=0;i<24;++i)
+                (void)iiFileProvider::native::Presentation::attach(asset,raster,{{"pass",std::to_string(i)}});
+        });
+        do {
+            check(index.currentHash("nested/stream-preview.txt")==expected,"provider preview invalidated the digest");
+        } while(writer.wait_for(std::chrono::milliseconds(0))!=std::future_status::ready);
+        writer.get();
+        check(index.indexAsset("nested/stream-preview.txt")==first,"concurrent previews rewrote the document");
+        const auto timestamp=fs::last_write_time(asset);
+        writeFile(asset,std::string(payload.size(),'b')); fs::last_write_time(asset,timestamp);
+        check(!index.currentHash("nested/stream-preview.txt"),"restored mtime concealed an actual edit");
+        check(index.erase("nested/stream-preview.txt",first),"preview fixture cleanup failed");
+    }
+#endif
     // A requested file is indexed as a streamed SHA-256 and local metadata,
     // never as payload chunks. An unchanged hash is an idempotent operation.
     {

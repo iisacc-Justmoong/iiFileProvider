@@ -1,9 +1,11 @@
 #include "iiFileProviderNative.h"
 #include "iiFileProviderPresentation.h"
 #include <nlohmann/json.hpp>
+#include <atomic>
 #include <chrono>
 #include <fstream>
 #include <iostream>
+#include <memory>
 #include <thread>
 #ifdef _WIN32
 #include <windows.h>
@@ -16,6 +18,61 @@
 using namespace iiFileProvider::native;
 namespace fs = std::filesystem;
 static void require(bool v, const char *message) { if (!v) throw std::runtime_error(message); }
+static void checkWatchCadence(const fs::path &drive) {
+    using namespace std::chrono_literals;
+    struct Admission {
+        std::atomic_int probes{};
+        std::atomic_int initialRejections{};
+        std::chrono::steady_clock::time_point firstProbe{}; // Only the intake worker writes this.
+        std::atomic_bool available{};
+    };
+    auto gate = std::make_shared<Admission>();
+    fs::create_directories(drive / "First");
+    fs::create_directories(drive / "Second" / "nested");
+    const auto item = drive / "Second" / "nested" / "from-outside.txt";
+    { std::ofstream output(item); output << "first version"; }
+    Presentation::watch(drive, {"First", "Second"}, 150ms, [gate] {
+        const auto now = std::chrono::steady_clock::now();
+        if (!gate->probes.load()) gate->firstProbe = now;
+        const bool available = gate->available.load();
+        if (!available && now - gate->firstProbe < 390ms) ++gate->initialRejections;
+        ++gate->probes;
+        return available;
+    });
+    struct StopWatch {
+        fs::path root;
+        ~StopWatch() { Presentation::cancelPending(root); }
+    } stop{drive};
+    const auto waitUntil = [](auto condition) {
+        const auto deadline = std::chrono::steady_clock::now() + 8s;
+        while (!condition() && std::chrono::steady_clock::now() < deadline) std::this_thread::sleep_for(20ms);
+        return condition();
+    };
+    require(waitUntil([&] { return gate->probes.load() > 0; }), "unavailable root probed");
+    std::this_thread::sleep_for(390ms);
+    const auto count = gate->initialRejections.load();
+    std::cout << "Unavailable root probes in first 390 ms, 150 ms interval = " << count << '\n';
+    require(count <= 3, "a rejected root must not retry as a 5 ms continuation");
+    require(!Presentation::load(item), "no writes to an unavailable root");
+    gate->available = true;
+    require(waitUntil([&] { return Presentation::load(item).has_value(); }), "resume two-observation intake");
+#ifdef _WIN32
+    // Allow the provider's own companion and NTFS stream notifications to settle.
+    std::this_thread::sleep_for(900ms);
+    const auto quiet = gate->probes.load();
+    std::this_thread::sleep_for(640ms);
+    require(gate->probes.load() <= quiet + 1, "unchanged Windows sections must not be rescanned every tick");
+    { std::ofstream output(item, std::ios::trunc); output << "different external contents"; }
+    require(waitUntil([&] {
+        const auto value = Presentation::load(item);
+        return value && value->details.size == fs::file_size(item);
+    }), "a nested external edit wakes a quiet watch");
+    const auto another = drive / "First" / "another.txt";
+    { std::ofstream output(another); output << "other section"; }
+    require(waitUntil([&] { return Presentation::load(another).has_value(); }),
+            "a later event in another section survives earlier notifications");
+#endif
+}
 #ifdef _WIN32
 static std::vector<unsigned char> dacl(const fs::path &path) {
     DWORD size=0;
@@ -194,6 +251,7 @@ int main(int argc, char **argv) {
             std::this_thread::sleep_for(std::chrono::milliseconds(30));
         require(Presentation::load(incoming).has_value(), "external Society intake creates details and embedded preview");
         Presentation::unwatch(drive);
+        checkWatchCadence(temporary.path() / "Cadence.societycontainer");
         require(!fs::exists(Presentation::companionPath(Presentation::companionPath(file))), "no recursive companion generation");
         require(Presentation::waitForIdle(std::chrono::seconds(15)), "shutdown jobs complete");
         std::cout << "Automatic creation, external intake, portable embedding, freshness, Unicode and source preservation passed\n";

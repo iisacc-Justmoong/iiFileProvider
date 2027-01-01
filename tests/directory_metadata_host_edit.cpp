@@ -1,3 +1,10 @@
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include "DirectoryMetadataIndexC.h"
+#endif
 #include "DirectoryMetadataIndex.h"
 #include "TestWorkspace.h"
 #include <chrono>
@@ -67,12 +74,19 @@ int main(int argc,char **argv) try {
     }
     auto publish=request;publish.action=HostMetadataEditRequest::Action::Publish;
 #ifdef _WIN32
+    check(!iifp_directory_metadata_windows_exchange_available(nullptr),"invalid transaction root accepted");
+    check(iifp_directory_metadata_windows_exchange_available(root.c_str()),"transaction support unavailable");
+    // A denied delete share must abort the transaction and keep both
+    // documents intact. A retry can then commit the same prepared operation.
+    const auto target=root/(asset+".iisacc.json");
+    const auto deny=CreateFileW(target.c_str(),GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE,
+        nullptr,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,nullptr);
+    check(deny!=INVALID_HANDLE_VALUE,"cannot hold the current document");
     rejects([&] {(void)host.hostMetadataEdit(publish);});
-    auto abort=request;abort.action=HostMetadataEditRequest::Action::Abort;
-    check(host.hostMetadataEdit(abort).phase==HostMetadataEditResult::Phase::Aborted,"unsupported publication was not safely aborted");
-    check(!host.hostMetadataEditPending(asset),"aborted host edit still blocks scanners");
-    check(host.read(asset)==original,"unsupported platform changed the document");
-#else
+    CloseHandle(deny);
+    check(host.hostMetadataEdit(request).phase==HostMetadataEditResult::Phase::Prepared,
+        "failed exchange did not retain the prepared versions");
+#endif
     check(host.hostMetadataEdit(publish).phase==HostMetadataEditResult::Phase::Published,"host edit was not conditionally published");
     check(read(root/(asset+".iisacc.json"))==proposed && read(root/asset)==payload,"publication changed the wrong file");
     rejects([&] {(void)host.read(asset);});
@@ -128,6 +142,5 @@ int main(int argc,char **argv) try {
     check(otherConflict.phase==HostMetadataEditResult::Phase::Conflict && otherConflict.expected==otherOriginal &&
           otherConflict.document==otherProposal && read(root/(other+".iisacc.json"))==external,
           "external metadata change was not preserved");
-#endif
     std::cout<<"host metadata edit contract passed\n";return 0;
 } catch(const std::exception &error) {std::cerr<<error.what()<<'\n';return 1;}
